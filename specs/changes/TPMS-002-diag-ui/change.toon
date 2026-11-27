@@ -1,0 +1,163 @@
+change:
+  id: TPMS-002
+  title: Bounded manual diagnostics and gated UI surfaces (fail-closed)
+  status: delivered
+  intent: Owner-directed addition of a bounded, explicitly-enabled, strictly read-only manual diagnostic session (disabled by default, at most one outstanding request, tick()-enforced session and reply timeouts, request budget cap, expiry requires operator re-enable) with a typed TPDataRequest (field 35) encoder, plus a credential-gated dashboard, honest display rendering and a fail-closed diagnostic transport compiled only behind opt-in build gates; manual-diagnostics-ui is a NEW capability (no connection path exists and the diag radio step is deliberately not implemented) and the delivered passive scanner is untouched.
+  audience_level: developer
+  relates_to:
+    - CON-001
+    - DOM-001
+    - ADR-002
+
+deltas:
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: The manual diagnostic session is bounded and disabled by default - it allows at most one outstanding request, enforces the whole-session and per-reply timeouts only through tick(), caps the session request budget, refuses further traffic after expiry until the operator disables and re-enables, and is read-only by construction (never writes to, configures or enrols a sensor).
+    scenarios:
+      - id: U1
+        when: a diagnostic session is constructed and no operator has enabled it
+        then: it is disabled, refuses to begin a request and produces no request bytes
+      - id: U2
+        when: an operator explicitly enables the session and begins one typed request
+        then: the session enters idle then awaiting_reply and exposes the encoded request bytes
+      - id: U6
+        when: the reply timeout expires (tick()-enforced) with a request outstanding
+        then: the session expires, the outstanding request is cleaned up, no new request may begin, and only an operator disable plus re-enable allows another request
+      - id: U7
+        when: the request budget (max_requests) is spent
+        then: further requests are refused and the session reports exhausted
+      - id: U8
+        when: the whole-session timeout expires and a reply arrives afterwards
+        then: no request is completed, the ok-reply counter stays zero, and the session stays expired until the operator re-enables
+      - id: U9
+        when: the operator disables the session while a request is outstanding
+        then: the outstanding request is cancelled, no request bytes remain and the state is disabled
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: A typed encoder produces the Protobuf TPDataRequest query (field 35, wire type 0) from the protocol-defined request enum, with no ad-hoc byte packing elsewhere.
+    scenarios:
+      - id: U3
+        when: each diagnostic request enum value is encoded
+        then: the bytes are the field-35 varint key 0x98 0x02 followed by the enum value, none encodes to length zero, and a too-small buffer returns zero
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: A diagnostic reply completes the outstanding request only when it decodes as a well-formed TPWheelUnitInfo; a malformed reply never completes a request and stays governed by the reply timeout.
+    scenarios:
+      - id: U4
+        when: a synthetic TPWheelUnitInfo reply (battery 3011 mV, one-byte TI CRC, two-byte MLX CRC) arrives while a request is outstanding
+        then: the request completes with 3011 mV and both CRCs preserved, the state is done, the counters increment and no request bytes remain outstanding
+      - id: U5
+        when: a malformed (truncated varint) reply arrives while a request is outstanding
+        then: the reply is not accepted, the request keeps awaiting until the reply timeout governs it, and expiry then cleans up
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: The diagnostic transport is a fail-closed seam compiled only behind -DTPMS_ENABLE_DIAG=1 and performs NO connection attempt; the radio step is recorded as not implemented.
+    scenarios:
+      - id: U10
+        when: the diag transport seam is compiled into the cardputer-diag opt-in environment
+        then: it performs no connection attempt and remains an explicitly recorded not-implemented seam, verified compile-only (no runtime behaviour, nothing physical)
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: The dashboard never opens an open access point - it starts only with operator-provided -DTPMS_DASHBOARD_SSID and -DTPMS_DASHBOARD_PASSWORD build-time credentials (nullptr or empty refused, no hardcoded secret) and serves read-only device-local status.
+    scenarios:
+      - id: U11
+        when: the dashboard is compiled into an opt-in environment without operator-provided credentials
+        then: it refuses to start rather than falling back to an open access point, verified compile-only (no runtime behaviour, nothing physical)
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: The display renders voltage at large type and battery or freshness only when a frame carried them; battery unavailable is kept small so it can never masquerade as a number.
+    scenarios:
+      - id: U12
+        when: the display renders a slot whose frame carried battery and freshness, and a slot whose frame carried none
+        then: unavailable is never rendered as a zero or sized like a reading, verified compile-only (no runtime behaviour, nothing physical)
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: The default cardputer firmware environment compiles every gated surface out via explicit -DTPMS_ENABLE_*=0 flags, and the passive-only fitness gate rejects any default-env gate enablement.
+    scenarios:
+      - id: U13
+        when: the default cardputer environment is built
+        then: dashboard, display and diag transport are all compiled out (explicit gate flags at 0), the default-env build succeeds, and the check-passive-only gate would fail any default-env gate enablement, verified compile-only
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: The change is strictly additive to the delivered passive scanner - the passive-only token allowlist and the positive setActiveScan(false) check are unchanged, and no client or connect construct exists anywhere reachable.
+    scenarios:
+      - id: U14
+        when: the delivered tree is checked by the unchanged passive-only fitness gate
+        then: the allowlist is unchanged from TPMS-001, passive scanning is still configured as a real (non-comment) setActiveScan(false) call, and the passive scanner path is unchanged
+
+acceptance:
+  - scenario: U1
+    test_id: host/diag_session_disabled_by_default
+    layer: unit
+  - scenario: U2
+    test_id: host/diag_session_requires_explicit_enable
+    layer: unit
+  - scenario: U3
+    test_id: host/diag_request_encodes_field35_varint
+    layer: unit
+  - scenario: U4
+    test_id: host/diag_session_reply_roundtrip_completes
+    layer: unit
+  - scenario: U5
+    test_id: host/diag_malformed_reply_does_not_complete_request
+    layer: unit
+  - scenario: U6
+    test_id: host/diag_session_reply_timeout_expires_and_blocks
+    layer: unit
+  - scenario: U7
+    test_id: host/diag_session_request_budget_is_bounded
+    layer: unit
+  - scenario: U8
+    test_id: host/diag_reply_after_expiry_is_never_completed
+    layer: unit
+  - scenario: U9
+    test_id: host/diag_disable_cancels_outstanding
+    layer: unit
+  - scenario: U10
+    test_id: manual/compile-only-cardputer-diag-env
+    layer: component-integration
+  - scenario: U11
+    test_id: manual/compile-only-cardputer-diag-env
+    layer: component-integration
+  - scenario: U12
+    test_id: manual/compile-only-cardputer-diag-env
+    layer: component-integration
+  - scenario: U13
+    test_id: manual/compile-only-default-env-gates-off
+    layer: component-integration
+  - scenario: U14
+    test_id: host/passive_adapter_never_connects
+    layer: component-integration
+
+tasks:
+  - id: T1
+    slice: bounded DiagSession state machine and typed TPDataRequest (field 35) encoder in the frozen core
+    status: done
+  - id: T2
+    slice: nine host acceptance cases for U1-U9 with the reply-timeout mutation proven red then green
+    status: done
+  - id: T3
+    slice: additive firmware gating - diag_transport, dashboard and ui_display forwarding translation units wired in main.cpp behind TPMS_ENABLE_* gates
+    status: done
+  - id: T4
+    slice: opt-in pio environments cardputer-ui and cardputer-diag, default cardputer env with explicit gate flags at 0
+    status: done
+  - id: T5
+    slice: independent-review fixes - dashboard credential gating (refuses open AP) and display honest voltage rendering (large type, unavailable never a number)
+    status: done
+  - id: T6
+    slice: check-passive-only default-env gate check plus default and opt-in compile verification after the cross-TU linkage fix
+    status: done
+
+non_goals:
+  - live GATT connection or the diagnostic radio step (needs an owner-approved operator-selected target, verified full UUIDs - the 16-bit 0212/0213 short ids are recorded upstream but the full UUIDs are UNKNOWN - a bounded asynchronous connect flow with host tests, and the VCSEC framing question answered or explicitly bounded)
+  - flashing the device
+  - any write, configure or enrol of sensors (the session is read-only by construction)
+  - pushing (no push was made; a PR opens only when the owner is ready)
+  - wheel-position assignment (explicitly deferred to TPMS-003)
+
+risks:
+  - no end-to-end user-visible flow has run and nothing is physically verified (no sensor, no hardware, no flash, no live connect, scan or write in this run); the dashboard, display and diag transport surfaces are compile-verified only
+  - awake-frame absence - no awake real frame exists anywhere in the evidence (upstream observed none in 3 hours), so the advertisement voltage path may be undeliverable
+  - the VCSEC framing, signing and session state around the diagnostic reply are unknown, and the full characteristic UUIDs are unknown
+  - board target is a documented fallback (esp32-s3-devkitc-1); the owner's exact Cardputer unit revision is unconfirmed
