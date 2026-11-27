@@ -13,13 +13,14 @@
 // opt-in PlatformIO environments and are additionally inert by construction
 // (the diagnostic radio step is not implemented and fails closed).
 //
-// TPMS-003 UX (this slice): wheel positions are explicit and assigned
-// MANUALLY through the USB serial console (stage + confirm + undo). Signal
-// strength is printed as a candidate hint only — it is never used to infer a
-// wheel position. The display (opt-in env) renders the same draw-op list the
-// host preview tool renders, with words plus colours for every state,
-// measurement age separate from packet age, and "unavailable" for any field a
-// frame did not carry. The web dashboard stays read-only.
+// TPMS-003 UX (journey IA): DISCOVER candidates -> ASSIGN a wheel explicitly
+// (stage + confirm + undo) -> WHEEL focused voltage -> COMPARE four wheels ->
+// DIAG honest status. The Cardputer keyboard is the primary control (opt-in
+// UI build, official M5Cardputer SDK; PHYSICALLY UNVERIFIED) and the USB
+// serial console is the secondary path with identical semantics through the
+// same host-tested controller. Signal strength is a candidate hint only — it
+// is never used to infer a wheel position. Unassigned wheels in COMPARE are
+// empty outlines: a candidate sensor never borrows a wheel position.
 //
 // The only radio behaviour here: every advertisement is decoded by the frozen
 // core API, folded into at most four sensor slots and rendered as one honest
@@ -39,12 +40,14 @@
 #include "tpms/protocol.h"
 #include "tpms/report.h"
 #include "tpms/state.h"
+#include "tpms/ui_controller.h"
 #include "tpms/wheels.h"
 
 #if TPMS_ENABLE_DASHBOARD
 #include "dashboard.h"
 #endif
 #if TPMS_ENABLE_DISPLAY
+#include "keyboard_input.h"
 #include "ui_display.h"
 #endif
 #if TPMS_ENABLE_DIAG
@@ -55,15 +58,14 @@ namespace {
 
 // Four wheels. Slot index 0..3 is assigned in order of first sighting: the
 // slot is therefore a pseudonym. A slot only becomes a wheel position when
-// an operator stages AND confirms a manual binding (tpms::WheelAssignment);
-// sighting order and signal strength are never used as identity.
+// an operator stages AND confirms a manual binding; sighting order and
+// signal strength are never used as identity.
 constexpr uint8_t kMaxSlots = 4;
 
 // Activity/counter summary cadence.
 constexpr uint32_t kActivityPeriodMs = 30000UL;
 
-// Display refresh cadence: compose + diff-paint twice a second. Radio work
-// happens on the NimBLE task; this loop never blocks on it.
+// Display refresh cadence: compose + diff-paint twice a second.
 constexpr uint32_t kDisplayPeriodMs = 500UL;
 
 // Passive scan timing (NimBLE-Arduino 1.4.x takes milliseconds). A 99 ms
@@ -97,12 +99,9 @@ SlotEntry gSlots[kMaxSlots] = {
     {false, NimBLEAddress(), tpms::SensorSlot(3, gSlotConfig)},
 };
 
-// Manual wheel assignment (TPMS-003): staged, confirmed and undoable by the
-// local operator only. No network, radio or sighting-order input reaches it.
-tpms::WheelAssignment gWheels;
-
-// Detail view target: kNoSlot means the four-wheel grid.
-uint8_t gDetailSlot = tpms::kNoSlot;
+// Journey IA controller: owns the wheel assignment; driven by the keyboard
+// (primary) and the serial console (secondary) with identical semantics.
+tpms::UiController gUi;
 
 NimBLEScan* gScan = nullptr;
 uint32_t gLastActivityMs = 0;
@@ -177,10 +176,8 @@ tpms::DiagSession gDiagSession{tpms::DiagSessionConfig{}};
 #endif  // TPMS_ENABLE_DIAG
 
 // ---------------------------------------------------------------------------
-// Operator console (device-local, USB serial). This is the assignment and
-// view-control surface: practical, worded, and safe to use while parked.
-// Every mutation of gWheels goes through stage + confirm; undo reverts the
-// last confirmed change. Nothing here talks to the radio.
+// Operator console (device-local, USB serial) — the SECONDARY control
+// surface, with semantics identical to the keyboard (same controller).
 // ---------------------------------------------------------------------------
 
 void printHelp() {
@@ -188,7 +185,7 @@ void printHelp() {
   printLine("  assign <FL|FR|RL|RR> <slot>   stage a wheel binding");
   printLine("  wheels clear                   stage clearing all bindings");
   printLine("  confirm | cancel | undo        apply / drop / revert staged");
-  printLine("  detail <slot> | detail off     single-wheel view (display)");
+  printLine("  detail <slot> | detail off     wheel view (display)");
 #if TPMS_ENABLE_DIAG
   printLine("  diag on | diag off | diag status");
 #endif
@@ -198,7 +195,7 @@ void printSlots() {
   char buf[kLineCap];
   for (uint8_t i = 0; i < gAssignedCount; ++i) {
     const tpms::SensorSlot::Status st = gSlots[i].slot.status(millis());
-    const tpms::Wheel wheel = gWheels.wheel_of(i);
+    const tpms::Wheel wheel = gUi.wheels().wheel_of(i);
     const int16_t rssi = st.last.frame.rssi_dbm;
     std::snprintf(buf, sizeof(buf),
                   "slot=%u wheel=%s rssi=%ddBm measured=%lums ago "
@@ -221,7 +218,7 @@ void printWheels() {
       tpms::Wheel::rear_left, tpms::Wheel::rear_right};
   char buf[kLineCap];
   for (tpms::Wheel wheel : order) {
-    const uint8_t slot = gWheels.slot_of(wheel);
+    const uint8_t slot = gUi.wheels().slot_of(wheel);
     if (slot == tpms::kNoSlot) {
       std::snprintf(buf, sizeof(buf), "wheel=%s slot=unassigned",
                     tpms::wheel_name(wheel));
@@ -231,14 +228,14 @@ void printWheels() {
     }
     printLine(buf);
   }
-  if (gWheels.has_pending()) {
-    if (gWheels.pending_is_clear()) {
+  if (gUi.wheels().has_pending()) {
+    if (gUi.wheels().pending_is_clear()) {
       printLine("pending: clear all wheels (confirm or cancel)");
     } else {
       std::snprintf(buf, sizeof(buf),
                     "pending: %s = slot %u (confirm or cancel)",
-                    tpms::wheel_name(gWheels.pending_wheel()),
-                    static_cast<unsigned>(gWheels.pending_slot()));
+                    tpms::wheel_name(gUi.wheels().pending_wheel()),
+                    static_cast<unsigned>(gUi.wheels().pending_slot()));
       printLine(buf);
     }
   } else {
@@ -253,7 +250,7 @@ void printCandidates() {
   uint8_t candidates[kMaxSlots];
   uint8_t count = 0;
   for (uint8_t i = 0; i < gAssignedCount; ++i) {
-    if (!gWheels.slot_assigned(i)) {
+    if (!gUi.wheels().slot_assigned(i)) {
       candidates[count++] = i;
     }
   }
@@ -311,7 +308,7 @@ void handleConsole(uint32_t now_ms) {
     } else if (std::strcmp(line, "candidates") == 0) {
       printCandidates();
     } else if (std::strcmp(line, "wheels clear") == 0) {
-      if (gWheels.stage_clear()) {
+      if (gUi.console_stage_clear()) {
         printLine("staged: clear all wheels — type confirm or cancel");
       } else {
         printLine("nothing to clear");
@@ -323,46 +320,44 @@ void handleConsole(uint32_t now_ms) {
         const tpms::Wheel wheel = tpms::wheel_from_name(wheel_word);
         if (wheel == tpms::Wheel::unassigned) {
           printLine("unknown wheel (use FL, FR, RL or RR)");
-        } else if (slot >= gAssignedCount) {
-          printLine("no such slot (see: slots)");
-        } else if (gWheels.stage(wheel, static_cast<uint8_t>(slot))) {
+        } else if (gUi.console_stage(wheel, static_cast<uint8_t>(slot),
+                                     gAssignedCount)) {
           char buf[64];
           std::snprintf(buf, sizeof(buf),
                         "staged: %s = slot %u — type confirm or cancel",
                         tpms::wheel_name(wheel), slot);
           printLine(buf);
         } else {
-          printLine("invalid slot");
+          printLine("no such slot (see: slots)");
         }
       } else {
         printLine("usage: assign <FL|FR|RL|RR> <slot>");
       }
     } else if (std::strcmp(line, "confirm") == 0) {
-      if (gWheels.confirm()) {
+      if (gUi.console_confirm()) {
         printLine("applied (undo reverts the last confirmed change)");
       } else {
         printLine("nothing staged");
       }
     } else if (std::strcmp(line, "cancel") == 0) {
-      gWheels.cancel();
+      gUi.console_cancel();
       printLine("staged change dropped");
     } else if (std::strcmp(line, "undo") == 0) {
-      if (gWheels.undo()) {
+      if (gUi.console_undo()) {
         printLine("last confirmed change reverted");
       } else {
         printLine("nothing to undo");
       }
     } else if (std::strncmp(line, "detail ", 7) == 0) {
       if (std::strcmp(line, "detail off") == 0) {
-        gDetailSlot = tpms::kNoSlot;
-        printLine("detail off (grid view)");
+        gUi.console_detail(tpms::kNoSlot, gAssignedCount);
+        printLine("detail off (compare view)");
       } else {
         unsigned slot = 0;
-        if (std::sscanf(line, "detail %u", &slot) == 1 &&
-            slot < gAssignedCount) {
-          gDetailSlot = static_cast<uint8_t>(slot);
+        if (std::sscanf(line, "detail %u", &slot) == 1) {
+          gUi.console_detail(static_cast<uint8_t>(slot), gAssignedCount);
           char buf[48];
-          std::snprintf(buf, sizeof(buf), "detail view: slot %u", slot);
+          std::snprintf(buf, sizeof(buf), "wheel view: slot %u", slot);
           printLine(buf);
         } else {
           printLine("usage: detail <slot> | detail off");
@@ -392,6 +387,12 @@ void handleConsole(uint32_t now_ms) {
 
 #if TPMS_ENABLE_DISPLAY
 void renderDisplay(uint32_t now_ms) {
+  // Keyboard first (edge-debounced): the primary control surface.
+  tpms::UiKey key;
+  if (tpms::keyboard_poll(&key, 1) > 0) {
+    gUi.key(key, gAssignedCount);
+  }
+
   if (static_cast<uint32_t>(now_ms - gLastDisplayMs) < kDisplayPeriodMs) {
     return;
   }
@@ -401,12 +402,41 @@ void renderDisplay(uint32_t now_ms) {
     slots[i] = &gSlots[i].slot;
   }
   tpms::DrawList list;
-  if (gDetailSlot != tpms::kNoSlot && gDetailSlot < gAssignedCount) {
-    tpms::compose_detail(slots, gAssignedCount, gWheels, gDetailSlot, now_ms,
-                         &list);
-  } else {
-    gDetailSlot = tpms::kNoSlot;  // slot vanished: fall back to the grid
-    tpms::compose_grid(slots, gAssignedCount, gWheels, now_ms, &list);
+  switch (gUi.mode()) {
+    case tpms::UiMode::discover:
+      tpms::compose_discover(slots, gAssignedCount, gUi.selected(), now_ms,
+                             &list);
+      break;
+    case tpms::UiMode::assign:
+      tpms::compose_assign(slots, gAssignedCount, gUi.candidate(),
+                           gUi.wheel_cursor(), now_ms, &list);
+      if (gUi.wheels().has_pending()) {
+        tpms::add_pending_banner(gUi.wheels(), &list);
+      }
+      break;
+    case tpms::UiMode::wheel:
+      if (gUi.wheel_slot() < gAssignedCount) {
+        tpms::compose_wheel(slots, gAssignedCount, gUi.wheels(),
+                            gUi.wheel_slot(), now_ms, &list);
+      } else {
+        tpms::compose_compare(slots, gAssignedCount, gUi.wheels(),
+                               gUi.compare_cursor(), now_ms, &list);
+      }
+      break;
+    case tpms::UiMode::diag:
+      tpms::compose_diag(
+#if TPMS_ENABLE_DIAG
+          gDiagSession.state() != tpms::DiagState::disabled,
+#else
+          false,
+#endif
+          tpms::keyboard_board_detected(), &list);
+      break;
+    case tpms::UiMode::compare:
+    default:
+      tpms::compose_compare(slots, gAssignedCount, gUi.wheels(),
+                            gUi.compare_cursor(), now_ms, &list);
+      break;
   }
   tpms::display_render(list);
 }
@@ -450,7 +480,7 @@ String dashboard_status_json() {
       json += ",";
     }
     const tpms::SensorSlot::Status st = gSlots[i].slot.status(now_ms);
-    const tpms::Wheel wheel = gWheels.wheel_of(i);
+    const tpms::Wheel wheel = gUi.wheels().wheel_of(i);
     const int16_t rssi = st.last.frame.rssi_dbm;
     json += "{\"slot\":" + String(gSlots[i].slot.slot_index());
     json += ",\"wheel\":" + (wheel == tpms::Wheel::unassigned
@@ -485,13 +515,13 @@ String dashboard_status_json() {
     json += ",\"rejected\":" + String(gSlots[i].slot.activity().rejected_count);
     json += "}";
   }
-  json += "],\"assignment\":{\"bound\":" + String(gWheels.assigned_count());
-  if (gWheels.has_pending()) {
-    if (gWheels.pending_is_clear()) {
+  json += "],\"assignment\":{\"bound\":" + String(gUi.wheels().assigned_count());
+  if (gUi.wheels().has_pending()) {
+    if (gUi.wheels().pending_is_clear()) {
       json += ",\"pending\":\"clear all\"";
     } else {
-      json += ",\"pending\":\"" + String(wheel_name(gWheels.pending_wheel())) +
-              "=S" + String(gWheels.pending_slot()) + "\"";
+      json += ",\"pending\":\"" + String(wheel_name(gUi.wheels().pending_wheel())) +
+              "=S" + String(gUi.wheels().pending_slot()) + "\"";
     }
   } else {
     json += ",\"pending\":null";
@@ -533,6 +563,7 @@ void setup() {
 #endif
 #if TPMS_ENABLE_DISPLAY
   tpms::display_begin();
+  Serial.println("ui: keyboard primary (physically unverified), console secondary");
 #endif
 #if TPMS_ENABLE_DIAG
   tpms::diag_transport_begin(&gDiagSession);

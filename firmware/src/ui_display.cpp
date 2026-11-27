@@ -3,19 +3,18 @@
 
 #include "ui_display.h"
 
-#include <M5GFX.h>
+#include <M5Cardputer.h>
 
 #include <cstring>
 
 namespace tpms {
 namespace {
 
-M5GFX gDisplay;
-
-// Previous frame for diffing. DrawOp is a POD with no padding surprises
-// because the composer zero-initialises every op before filling it.
+// Previous frame for diffing. DrawOp is a POD; the composer zero-
+// initialises every op before filling it, so memcmp is stable.
 DrawList gPrev;
 bool gHasPrev = false;
+bool gBoardDetected = false;
 
 struct Box {
   int16_t x;
@@ -35,18 +34,18 @@ Box box_of(const DrawOp& op) {
 }
 
 void erase(const Box& box) {
-  gDisplay.fillRect(box.x, box.y, box.w, box.h, kColorBg);
+  M5Cardputer.Display.fillRect(box.x, box.y, box.w, box.h, kColorBg);
 }
 
 void apply(const DrawOp& op) {
   if (op.kind == DrawKind::rect) {
-    gDisplay.fillRect(op.x, op.y, op.w, op.h, op.color);
+    M5Cardputer.Display.fillRect(op.x, op.y, op.w, op.h, op.color);
     return;
   }
-  gDisplay.setTextColor(op.color);
-  gDisplay.setTextSize(op.text_size);
-  gDisplay.setCursor(op.x, op.y);
-  gDisplay.print(op.text);
+  M5Cardputer.Display.setTextColor(op.color);
+  M5Cardputer.Display.setTextSize(op.text_size);
+  M5Cardputer.Display.setCursor(op.x, op.y);
+  M5Cardputer.Display.print(op.text);
 }
 
 bool same_op(const DrawOp& a, const DrawOp& b) {
@@ -58,16 +57,33 @@ bool same_op(const DrawOp& a, const DrawOp& b) {
 }  // namespace
 
 void display_begin() {
-  gDisplay.init();
-  gDisplay.setRotation(1);        // 240x135 landscape
-  gDisplay.setBrightness(255);   // full backlight for outdoor legibility
-  gDisplay.fillScreen(kColorBg);
+  // One official-SDK bring-up owns the panel and the keyboard reader
+  // (TCA8418 on Cardputer-Adv, GPIO matrix on the original Cardputer).
+  m5::M5Unified::config_t cfg = M5.config();
+  cfg.internal_imu = false;
+  cfg.internal_rtc = false;
+  cfg.internal_spk = false;
+  cfg.internal_mic = false;
+  M5Cardputer.begin(cfg, true);  // keyboard enabled
+  M5Cardputer.Display.setRotation(1);      // 240x135 landscape
+  M5Cardputer.Display.setBrightness(255);  // full backlight, outdoor
+  M5Cardputer.Display.fillScreen(kColorBg);
+  const m5gfx::board_t board = M5.getBoard();
+  gBoardDetected = board == m5gfx::board_M5Cardputer ||
+                   board == m5gfx::board_M5CardputerADV;
+  if (!gBoardDetected) {
+    Serial.println(
+        "keyboard: board not detected as Cardputer; reader may be absent "
+        "(unverified)");
+  }
 }
+
+bool keyboard_board_detected() { return gBoardDetected; }
 
 void display_render(const DrawList& list) {
   if (!gHasPrev || gPrev.count != list.count) {
     // Layout changed: one full repaint, then diff again.
-    gDisplay.fillScreen(kColorBg);
+    M5Cardputer.Display.fillScreen(kColorBg);
     for (size_t i = 0; i < list.count; ++i) {
       apply(list.ops[i]);
     }
