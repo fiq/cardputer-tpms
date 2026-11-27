@@ -221,9 +221,9 @@ acceptance:
   - scenario: D11
     test_id: host/display_all_screens_within_bounds
     layer: unit
-  - scenario: firmware-keyboard
-    test_id: manual/compile-only-cardputer-ui-env
-    layer: component-integration
+  - scenario: K11
+    test_id: host/ui_quadrant_slot_order
+    layer: unit
 
 tasks:
   - id: T1
