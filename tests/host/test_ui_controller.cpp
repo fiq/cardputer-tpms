@@ -1,8 +1,8 @@
-// Acceptance tests K1-K11 for ui_controller.h: keyboard-first navigation
-// and assignment driven as pure input sequences (TPMS-003). Includes
-// accidental-input recovery and the single-binding invariant. The
-// controller has no transport surface at all, so no key sequence can reach
-// the radio — the diag path stays behind its own gate by construction.
+// Acceptance tests K1-K12 + KE1 for ui_controller.h (journey IA v2),
+// including accidental inputs, the single-binding invariant and the
+// KeyEdges debouncer that makes a held enter unable to stage-and-confirm.
+// The controller has no transport surface at all, so no key sequence can
+// reach the radio — the diag path stays behind its own gate.
 #include "harness.h"
 #include "tpms/ui_controller.h"
 #include "tpms/wheels.h"
@@ -14,7 +14,6 @@ using tpms::UiKey;
 using tpms::UiMode;
 using tpms::Wheel;
 
-// Every bound slot has exactly one wheel and vice versa (no duplicates).
 bool single_binding_invariant(const UiController& ui) {
   bool seen[4] = {false, false, false, false};
   const Wheel order[tpms::kWheelCount] = {
@@ -36,102 +35,97 @@ bool single_binding_invariant(const UiController& ui) {
   return true;
 }
 
-TEST_CASE("host/ui_boot_is_grid_cursor_fl_no_pending", ui_boot_state) {
-  // K1: the controller starts on the grid, cursor on FL, nothing staged.
+TEST_CASE("host/ui_boot_is_discover_no_pending", ui_boot_state) {
+  // K1: the controller starts on DISCOVER, nothing staged.
   UiController ui;
-  CHECK(ui.mode() == UiMode::grid);
-  CHECK(ui.cursor() == 0);
-  CHECK(!ui.wheels().has_pending());
-  CHECK(ui.wheels().assigned_count() == 0);
-  CHECK(ui.detail_slot() == tpms::kNoSlot);
-  return true;
-}
-
-TEST_CASE("host/ui_arrows_move_cursor_clamped", ui_cursor_moves) {
-  // K2: arrows move the quadrant cursor without wrapping.
-  UiController ui;
-  ui.key(UiKey::right, 0);
-  CHECK(ui.cursor() == 1);
-  ui.key(UiKey::down, 0);
-  CHECK(ui.cursor() == 3);
-  ui.key(UiKey::down, 0);  // no wrap past the last row
-  CHECK(ui.cursor() == 3);
-  ui.key(UiKey::right, 0);  // no wrap past the last column
-  CHECK(ui.cursor() == 3);
-  ui.key(UiKey::left, 0);
-  CHECK(ui.cursor() == 2);
-  ui.key(UiKey::up, 0);
-  CHECK(ui.cursor() == 0);
-  ui.key(UiKey::up, 0);  // no wrap above the first row
-  CHECK(ui.cursor() == 0);
-  ui.key(UiKey::left, 0);  // no wrap before the first column
-  CHECK(ui.cursor() == 0);
-  return true;
-}
-
-TEST_CASE("host/ui_assign_mode_navigation_and_cancel", ui_assign_nav) {
-  // K3: 'a' enters assign mode; up/down move the candidate row clamped to
-  // the sensors that exist; esc returns to the grid with nothing staged.
-  UiController ui;
-  ui.key(UiKey::right, 0);
-  ui.key(UiKey::assign_key, 3);
-  CHECK(ui.mode() == UiMode::assign);
-  CHECK(ui.candidate_row() == 1);  // FR is unbound: quadrant shows S1
-  ui.key(UiKey::down, 3);
-  CHECK(ui.candidate_row() == 2);
-  ui.key(UiKey::down, 3);
-  CHECK(ui.candidate_row() == 2);  // clamped to slot_count-1
-  ui.key(UiKey::up, 3);
-  ui.key(UiKey::up, 3);
-  ui.key(UiKey::up, 3);
-  CHECK(ui.candidate_row() == 0);  // clamped at 0
-  ui.key(UiKey::back, 3);
-  CHECK(ui.mode() == UiMode::grid);
+  CHECK(ui.mode() == UiMode::discover);
+  CHECK(ui.selected() == 0);
   CHECK(!ui.wheels().has_pending());
   CHECK(ui.wheels().assigned_count() == 0);
   return true;
 }
 
-TEST_CASE("host/ui_full_assign_sequence_two_enters", ui_assign_sequence) {
-  // K4: a, enter, enter stages then confirms a binding.
+TEST_CASE("host/ui_discover_select_and_enter_opens_assign", ui_discover) {
+  // K2: up/down clamp to seen sensors; enter opens ASSIGN with the
+  // selected candidate; enter with no sensors is a no-op.
   UiController ui;
-  ui.key(UiKey::assign_key, 2);
+  ui.key(UiKey::down, 3);
+  ui.key(UiKey::down, 3);
+  ui.key(UiKey::down, 3);
+  CHECK(ui.selected() == 2);  // clamped to slot_count-1
+  ui.key(UiKey::up, 3);
+  CHECK(ui.selected() == 1);
+  ui.key(UiKey::enter, 3);
   CHECK(ui.mode() == UiMode::assign);
-  ui.key(UiKey::enter, 2);  // stage FL = S0
+  CHECK(ui.candidate() == 1);
+
+  UiController empty;
+  empty.key(UiKey::enter, 0);  // empty discover: defined no-op
+  CHECK(empty.mode() == UiMode::discover);
+  return true;
+}
+
+TEST_CASE("host/ui_assign_arrows_move_wheel_cursor", ui_assign_cursor) {
+  // K3: arrows move the wheel cursor in car order, no wrap.
+  UiController ui;
+  ui.key(UiKey::enter, 2);  // -> assign
+  CHECK(ui.wheel_cursor() == 0);
+  ui.key(UiKey::right, 2);
+  CHECK(ui.wheel_cursor() == 1);
+  ui.key(UiKey::down, 2);
+  CHECK(ui.wheel_cursor() == 3);
+  ui.key(UiKey::right, 2);  // no wrap
+  CHECK(ui.wheel_cursor() == 3);
+  ui.key(UiKey::down, 2);   // no wrap
+  CHECK(ui.wheel_cursor() == 3);
+  ui.key(UiKey::up, 2);
+  ui.key(UiKey::left, 2);
+  CHECK(ui.wheel_cursor() == 0);
+  ui.key(UiKey::up, 2);     // no wrap
+  CHECK(ui.wheel_cursor() == 0);
+  return true;
+}
+
+TEST_CASE("host/ui_two_enters_stage_then_confirm", ui_two_enters) {
+  // K4: enter stages (banner visible, nothing committed); the second
+  // enter confirms and navigates to COMPARE with that wheel selected.
+  UiController ui;
+  ui.key(UiKey::enter, 2);   // discover -> assign
+  ui.key(UiKey::enter, 2);   // stage FL = S0
   CHECK(ui.wheels().has_pending());
-  CHECK(ui.wheels().pending_wheel() == Wheel::front_left);
-  CHECK(ui.wheels().pending_slot() == 0);
   CHECK(ui.wheels().assigned_count() == 0);  // staged only
-  ui.key(UiKey::enter, 2);  // confirm
+  ui.key(UiKey::enter, 2);   // confirm
   CHECK(!ui.wheels().has_pending());
   CHECK(ui.wheels().assigned_count() == 1);
   CHECK(ui.wheels().wheel_of(0) == Wheel::front_left);
+  CHECK(ui.mode() == UiMode::compare);
+  CHECK(ui.compare_cursor() == 0);  // landed on the assigned wheel
   CHECK(single_binding_invariant(ui));
   return true;
 }
 
-TEST_CASE("host/ui_esc_cancels_staged_binding", ui_esc_cancels) {
-  // K6 (accidental input): esc after staging drops the change entirely.
+TEST_CASE("host/ui_esc_cancels_staged_or_returns", ui_esc_cancels) {
+  // K5: esc with a staged change cancels it and stays; esc without a
+  // staged change returns to DISCOVER.
   UiController ui;
-  ui.key(UiKey::assign_key, 2);
-  ui.key(UiKey::enter, 2);   // stage
-  ui.key(UiKey::back, 2);    // esc: cancel, not undo
+  ui.key(UiKey::enter, 2);  // assign
+  ui.key(UiKey::enter, 2);  // staged
+  ui.key(UiKey::back, 2);
   CHECK(ui.mode() == UiMode::assign);  // stays to retry
   CHECK(!ui.wheels().has_pending());
   CHECK(ui.wheels().assigned_count() == 0);
+  ui.key(UiKey::back, 2);
+  CHECK(ui.mode() == UiMode::discover);
   return true;
 }
 
-TEST_CASE("host/ui_undo_reverts_confirmed_binding", ui_undo_reverts) {
-  // K7: 'u' undoes the last confirmed change from any mode.
+TEST_CASE("host/ui_undo_reverts_from_any_mode", ui_undo_reverts) {
+  // K6: 'u' undoes the last confirmed change from any mode.
   UiController ui;
-  ui.key(UiKey::assign_key, 2);
   ui.key(UiKey::enter, 2);
-  ui.key(UiKey::enter, 2);  // confirmed
+  ui.key(UiKey::enter, 2);
+  ui.key(UiKey::enter, 2);  // confirmed, now in compare
   CHECK(ui.wheels().assigned_count() == 1);
-
-  ui.key(UiKey::back, 2);    // esc: back to grid
-  CHECK(ui.mode() == UiMode::grid);
   ui.key(UiKey::undo_key, 2);
   CHECK(ui.wheels().assigned_count() == 0);
   CHECK(ui.wheels().wheel_of(0) == Wheel::unassigned);
@@ -139,35 +133,70 @@ TEST_CASE("host/ui_undo_reverts_confirmed_binding", ui_undo_reverts) {
   return true;
 }
 
-TEST_CASE("host/ui_enter_opens_detail_of_quadrant_sensor", ui_detail_open) {
-  // K8: enter on a bound quadrant opens the detail view of its slot;
-  // up/down cycle slots; esc returns to the grid.
+TEST_CASE("host/ui_compare_enter_and_wheel_view", ui_compare_detail) {
+  // K7: COMPARE enter on a bound wheel opens WHEEL for its slot; up/down
+  // cycle; esc returns to COMPARE; enter on an UNASSIGNED wheel is a
+  // no-op (stays in compare, changes nothing).
   UiController ui;
-  ui.key(UiKey::assign_key, 2);
   ui.key(UiKey::enter, 2);
-  ui.key(UiKey::enter, 2);  // FL = S0 bound
-  ui.key(UiKey::back, 2);
-  ui.key(UiKey::enter, 2);  // enter on FL quadrant
-  CHECK(ui.mode() == UiMode::detail);
-  CHECK(ui.detail_slot() == 0);
+  ui.key(UiKey::enter, 2);
+  ui.key(UiKey::enter, 2);  // FL=S0 confirmed, in compare on FL
+  ui.key(UiKey::enter, 2);  // open WHEEL of FL
+  CHECK(ui.mode() == UiMode::wheel);
+  CHECK(ui.wheel_slot() == 0);
   ui.key(UiKey::down, 2);
-  CHECK(ui.detail_slot() == 1);
-  ui.key(UiKey::down, 2);
-  CHECK(ui.detail_slot() == 1);  // clamped
+  CHECK(ui.wheel_slot() == 1);
   ui.key(UiKey::back, 2);
-  CHECK(ui.mode() == UiMode::grid);
+  CHECK(ui.mode() == UiMode::compare);
+
+  ui.key(UiKey::right, 2);  // cursor FR (unassigned)
+  ui.key(UiKey::enter, 2);  // no-op
+  CHECK(ui.mode() == UiMode::compare);
+  CHECK(single_binding_invariant(ui));
   return true;
 }
 
-TEST_CASE("host/ui_enter_on_unbound_quadrant_details_candidate",
-          ui_detail_unbound) {
-  // K9: enter on an unbound quadrant opens the sensor shown there (the
-  // next unbound slot in order, never signal-sorted).
+TEST_CASE("host/ui_paging_with_c_and_x", ui_paging) {
+  // K8: dedicated page keys; arrows never page (review finding 1).
   UiController ui;
-  ui.key(UiKey::right, 2);        // cursor FR (unbound)
-  ui.key(UiKey::enter, 2);
-  CHECK(ui.mode() == UiMode::detail);
-  CHECK(ui.detail_slot() == 1);   // S1: second unbound slot in order
+  ui.key(UiKey::compare_key, 2);
+  CHECK(ui.mode() == UiMode::compare);
+  ui.key(UiKey::right, 2);  // cursor motion only, never paging
+  CHECK(ui.mode() == UiMode::compare);
+  ui.key(UiKey::diag_key, 2);
+  CHECK(ui.mode() == UiMode::diag);
+  ui.key(UiKey::back, 2);
+  CHECK(ui.mode() == UiMode::discover);
+  ui.key(UiKey::diag_key, 2);
+  ui.key(UiKey::compare_key, 2);  // diag -> discover via c as well
+  CHECK(ui.mode() == UiMode::discover);
+  return true;
+}
+
+TEST_CASE("host/ui_accidental_keys_change_nothing", ui_accidental) {
+  // K9: unknown keys map to none and leave state untouched; a chaotic
+  // sequence keeps the single-binding invariant.
+  UiController ui;
+  const UiKey chaos[] = {
+      UiKey::none, UiKey::left, UiKey::up, UiKey::none, UiKey::enter,
+      UiKey::none, UiKey::back, UiKey::right, UiKey::down, UiKey::back,
+      UiKey::undo_key, UiKey::none, UiKey::enter, UiKey::back, UiKey::none,
+  };
+  for (UiKey k : chaos) {
+    ui.key(k, 2);
+    CHECK(single_binding_invariant(ui));
+  }
+  CHECK(ui.wheels().assigned_count() == 0);
+  CHECK(!ui.wheels().has_pending());
+
+  // A staged change survives random keys: only enter or esc resolve it.
+  UiController ui2;
+  CHECK(ui2.console_stage(Wheel::front_left, 0, 2));
+  ui2.key(UiKey::none, 2);
+  ui2.key(UiKey::down, 2);
+  ui2.key(UiKey::left, 2);
+  CHECK(ui2.wheels().has_pending());
+  CHECK(ui2.wheels().assigned_count() == 0);
   return true;
 }
 
@@ -182,52 +211,35 @@ TEST_CASE("host/ui_console_and_keyboard_share_semantics", ui_console_parity) {
   CHECK(ui.wheels().wheel_of(1) == Wheel::rear_right);
 
   ui.console_detail(1, 2);
-  CHECK(ui.mode() == UiMode::detail);
-  CHECK(ui.detail_slot() == 1);
+  CHECK(ui.mode() == UiMode::wheel);
+  CHECK(ui.wheel_slot() == 1);
   ui.console_detail(tpms::kNoSlot, 2);
-  CHECK(ui.mode() == UiMode::grid);
+  CHECK(ui.mode() == UiMode::compare);
 
   CHECK(ui.console_undo());
   CHECK(ui.wheels().assigned_count() == 0);
   return true;
 }
 
-TEST_CASE("host/ui_accidental_keys_change_nothing", ui_accidental) {
-  // K5 (accidental inputs): unknown keys map to `none` and leave state
-  // untouched; a chaotic sequence keeps the single-binding invariant and
-  // never advances past the view layer.
+TEST_CASE("host/ui_rebinding_evicts_prior_binding", ui_evict) {
+  // K12: confirming a candidate onto a wheel that already carries a
+  // sensor evicts the prior binding (one wheel per slot).
   UiController ui;
-  const UiKey chaos[] = {
-      UiKey::none, UiKey::none, UiKey::left, UiKey::up, UiKey::none,
-      UiKey::assign_key, UiKey::none, UiKey::down, UiKey::up,
-      UiKey::back,  // esc without staging: back to grid
-      UiKey::none, UiKey::enter,  // grid: opens detail (a view change only)
-      UiKey::none, UiKey::left, UiKey::right, UiKey::back,
-      UiKey::undo_key,  // nothing to undo: no-op
-      UiKey::none,
-  };
-  for (UiKey k : chaos) {
-    ui.key(k, 2);
-    CHECK(single_binding_invariant(ui));
-  }
-  CHECK(ui.mode() == UiMode::grid);
-  CHECK(ui.wheels().assigned_count() == 0);
-  CHECK(!ui.wheels().has_pending());
-
-  // Staging from the console then pressing random keys never confirms.
-  UiController ui2;
-  CHECK(ui2.console_stage(Wheel::front_left, 0, 2));
-  ui2.key(UiKey::none, 2);
-  ui2.key(UiKey::down, 2);
-  ui2.key(UiKey::left, 2);
-  CHECK(ui2.wheels().has_pending());     // still only staged
-  CHECK(ui2.wheels().assigned_count() == 0);
+  CHECK(ui.console_stage(Wheel::front_left, 0, 2));
+  CHECK(ui.console_confirm());  // FL = S0
+  CHECK(ui.console_stage(Wheel::front_left, 1, 2));
+  CHECK(ui.console_confirm());  // FL = S1, S0 evicted
+  CHECK(ui.wheels().wheel_of(0) == Wheel::unassigned);
+  CHECK(ui.wheels().wheel_of(1) == Wheel::front_left);
+  CHECK(ui.wheels().assigned_count() == 1);
+  CHECK(single_binding_invariant(ui));
+  CHECK(ui.console_undo());
+  CHECK(ui.wheels().wheel_of(0) == Wheel::front_left);
   return true;
 }
 
 TEST_CASE("host/ui_quadrant_slot_order", ui_quadrant_slot) {
-  // Quadrant-to-sensor mapping: bound wheels own their slot; unbound
-  // quadrants show unbound sensors in slot order (never signal-sorted).
+  // K11: quadrant-to-sensor mapping stays deterministic slot order.
   tpms::WheelAssignment wheels;
   CHECK(tpms::quadrant_slot(0, wheels, 3) == 0);
   CHECK(tpms::quadrant_slot(1, wheels, 3) == 1);
@@ -236,7 +248,6 @@ TEST_CASE("host/ui_quadrant_slot_order", ui_quadrant_slot) {
 
   CHECK(wheels.stage(Wheel::rear_left, 1));
   CHECK(wheels.confirm());
-  // RL bound to S1: FL shows S0, FR shows S2, RL shows S1, RR none.
   CHECK(tpms::quadrant_slot(0, wheels, 3) == 0);
   CHECK(tpms::quadrant_slot(1, wheels, 3) == 2);
   CHECK(tpms::quadrant_slot(2, wheels, 3) == 1);
@@ -244,4 +255,28 @@ TEST_CASE("host/ui_quadrant_slot_order", ui_quadrant_slot) {
   return true;
 }
 
+TEST_CASE("host/ui_key_edges_held_key_fires_once", ui_key_edges) {
+  // KE1 (review finding 4): a held key produces exactly one event, so a
+  // held enter can never stage and confirm in one hold.
+  tpms::KeyEdges edges;
+  // Nothing held.
+  CHECK(edges.feed(false, false, false, false, false, false, false, false,
+                   false) == UiKey::none);
+  // Enter pressed and held across three polls: exactly one enter edge.
+  CHECK(edges.feed(false, false, false, false, true, false, false, false,
+                   false) == UiKey::enter);
+  CHECK(edges.feed(false, false, false, false, true, false, false, false,
+                   false) == UiKey::none);
+  CHECK(edges.feed(false, false, false, false, true, false, false, false,
+                   false) == UiKey::none);
+  // Released, pressed again: a second event (a real second press).
+  CHECK(edges.feed(false, false, false, false, false, false, false, false,
+                   false) == UiKey::none);
+  CHECK(edges.feed(false, false, false, false, true, false, false, false,
+                   false) == UiKey::enter);
+  // Two keys newly pressed in one poll: exactly one event (first wins).
+  CHECK(edges.feed(true, false, false, false, false, true, false, false,
+                   false) != UiKey::none);
+  return true;
+}
 }  // namespace

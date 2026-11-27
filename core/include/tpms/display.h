@@ -1,18 +1,16 @@
-// TPMS display layout composer — frozen contract (TPMS-003).
+// TPMS display layout composer — frozen contract (TPMS-003, journey IA v2).
 //
-// Single source of truth for the 240x135 Cardputer layout: a pure function
-// turns slot state plus the wheel assignment into a bounded list of draw
-// operations. The device renderer executes the ops on M5GFX; the host
-// preview tool renders the same ops to images for review. Nothing here
-// touches hardware, and no layout decision lives anywhere else.
+// Single source of truth for the 240x135 Cardputer layout: pure functions
+// turn slot state plus the wheel assignment into bounded draw-op lists.
+// The device renderer executes the ops on M5GFX; the host preview tool
+// renders the same ops for review. Nothing here touches hardware.
 //
-// Honesty rules carried from the core contracts: a field the frame did not
-// carry renders the word "unavailable" (never a zero), measurement age and
-// packet age are separate labelled values, states are words plus colours
-// (never colour alone), signal strength appears only as a labelled hint
-// beside the words "not identity", and controls are always visible on
-// screen. Tyre battery voltage is the primary value (TPMS-BRIEF.md);
-// pressure and temperature are secondary.
+// Honesty rules: a field the frame did not carry renders the word
+// "unavailable" (never a zero); measurement age and packet age are
+// separate labelled values; states are words plus colours (never colour
+// alone); signal strength appears only as a bar + dBm + the word "hint";
+// unassigned wheels in COMPARE are empty outlines and NEVER show a
+// candidate sensor; tyre battery voltage is the primary value (brief).
 #pragma once
 
 #include <cstddef>
@@ -34,17 +32,17 @@ constexpr uint16_t kColorBg = 0x0000;       // black
 constexpr uint16_t kColorLabel = 0xFFFF;    // white (titles, values)
 constexpr uint16_t kColorFresh = 0x37E0;    // green
 constexpr uint16_t kColorStale = 0xFD20;    // amber
-constexpr uint16_t kColorMissing = 0x9CF3;  // muted grey (missing/unassigned)
+constexpr uint16_t kColorMissing = 0xBDF7;  // light grey (missing/unassigned)
 constexpr uint16_t kColorMuted = 0x9CF3;    // secondary text
-constexpr uint16_t kColorBannerBg = 0x07FF; // cyan (pending/selected bar)
+constexpr uint16_t kColorBannerBg = 0x07FF; // cyan (selected row / banner)
 constexpr uint16_t kColorBannerText = 0x0000;
 
 // Type hierarchy. The primary value (voltage) dominates so a missing or
-// stale state can never be misread as zero (ui-information-architecture.md).
-constexpr uint8_t kGridTitleSize = 1;    // wheel word + state word
+// stale state can never be misread as zero.
+constexpr uint8_t kGridTitleSize = 1;    // headers, state words, meta
 constexpr uint8_t kGridValueSize = 2;    // primary value in a grid cell
 constexpr uint8_t kDetailValueSize = 3;  // single-wheel large reading
-constexpr uint8_t kDetailSecondSize = 2; // pressure / temperature on detail
+constexpr uint8_t kDetailSecondSize = 2; // pressure / temperature on wheel
 
 // No cursor highlight (serial-only use); otherwise the quadrant ordinal.
 constexpr uint8_t kNoCursor = 0xFF;
@@ -62,35 +60,49 @@ struct DrawOp {
   char text[36];      // NUL-terminated; keep lines <= 35 chars
 };
 
-constexpr size_t kMaxDrawOps = 72;
+constexpr size_t kMaxDrawOps = 96;
 
 struct DrawList {
   DrawOp ops[kMaxDrawOps];
   size_t count;
 };
 
-// Compose the four-quadrant wheel grid. Quadrants are always titled by
-// wheel position (FL/FR/RL/RR); an unbound quadrant carries the word
-// unassigned and shows the next unseen sensor pseudonym as a candidate.
-// `cursor_quadrant` draws a selection frame (keyboard navigation). A
-// staged assignment renders a confirm/cancel banner in the footer.
-void compose_grid(const SensorSlot* const* slots, uint8_t assigned_count,
-                  const WheelAssignment& wheels, uint8_t cursor_quadrant,
-                  uint32_t now_ms, DrawList* out);
+// DISCOVER: candidate sensors only, in stable slot order (never
+// signal-sorted). No wheel word appears on this screen. `selected` is the
+// candidate row (slot index; kNoCursor for none, serial-only use).
+void compose_discover(const SensorSlot* const* slots, uint8_t assigned_count,
+                      uint8_t selected, uint32_t now_ms, DrawList* out);
 
-// Compose the assignment view for one wheel: the candidate sensor rows
-// (slot order, signal shown as a hint), the selected row inverted, the
-// on-screen controls, and the not-identity words.
+// ASSIGN: "which wheel is S<candidate_slot>?" — car glyph with four wheel
+// boxes (front at top), `wheel_cursor` highlighted, the candidate's signal
+// as a bar + hint, and the two-enter staging banner.
 void compose_assign(const SensorSlot* const* slots, uint8_t assigned_count,
-                    const WheelAssignment& wheels, uint8_t quadrant,
-                    uint8_t candidate_row, uint32_t now_ms, DrawList* out);
-
-// Compose the single-wheel detail view for one slot: voltage large,
-// pressure and temperature, both ages, signal hint, counters, controls.
-// An unbound slot is explicit about being unassigned.
-void compose_detail(const SensorSlot* const* slots, uint8_t assigned_count,
-                    const WheelAssignment& wheels, uint8_t slot_index,
+                    uint8_t candidate_slot, uint8_t wheel_cursor,
                     uint32_t now_ms, DrawList* out);
+
+// WHEEL: focused single wheel — voltage primary (size 3), pressure and
+// temperature size 2, both ages, signal hint, counters.
+void compose_wheel(const SensorSlot* const* slots, uint8_t assigned_count,
+                   const WheelAssignment& wheels, uint8_t slot_index,
+                   uint32_t now_ms, DrawList* out);
+
+// COMPARE: car-oriented four-wheel grid. Unassigned wheels are empty
+// outlines with the word unassigned and NEVER a sensor pseudonym.
+void compose_compare(const SensorSlot* const* slots, uint8_t assigned_count,
+                     const WheelAssignment& wheels, uint8_t cursor_quadrant,
+                     uint32_t now_ms, DrawList* out);
+
+// DIAG: honest advanced-diagnostics status. `session_enabled` is the
+// bounded session state; `keyboard_present` shows the unverified-driver
+// word. Nothing here implies a working radio step.
+void compose_diag(bool session_enabled, bool keyboard_present, DrawList* out);
+
+// Staged-binding banner (shared by every screen): wheel, slot, and the
+// words confirm and cancel with the keys that resolve it.
+void add_pending_banner(const WheelAssignment& wheels, DrawList* out);
+
+// Signal bars: four monotonic-height rects (contextual, never identity).
+void add_signal_bars(DrawList* list, int16_t x, int16_t y, int16_t rssi_dbm);
 
 // Human-readable age word: "<n>s", "<n>m" or "<n>h" (bounded, no heap).
 // Renders "never" for kNeverAge.
