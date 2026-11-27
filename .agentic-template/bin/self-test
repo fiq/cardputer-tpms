@@ -12,7 +12,15 @@ PROJECT = [".agentic-template/bin/project"]
 
 def copy_repo(target):
     def ignore(_dir, names):
-        return {name for name in names if name == ".git"}
+        # .git: fixture is not a git repo.
+        # build-host, .pio, captures: build outputs and local captures.
+        # Inside .worktrees: keep only the tracked scaffolding; agent
+        # worktrees are per-agent mutable state whose copies would duplicate
+        # fake-key test fixtures into the secrets scan.
+        skip = {name for name in names if name in {".git", "build-host", ".pio", "captures"}}
+        if _dir.endswith(".worktrees"):
+            skip |= {name for name in names if name not in {".gitkeep", "README.md"}}
+        return skip
 
     shutil.copytree(ROOT, target, ignore=ignore, symlinks=True)
 
@@ -349,7 +357,21 @@ def main():
         replace(custom, "status: customised", "status: template")
 
         # ---- unspecialised commands ----
-        if not expect(
+        # Template state: unwired commands must fail clearly. A specialised
+        # project wires them, so the same command must succeed instead.
+        dispatcher_path = work / ".agentic-template" / "bin" / "project"
+        dispatcher_text = dispatcher_path.read_text()
+        specialised = "UNSPECIALISED: set[str] = set()" in dispatcher_text
+        if specialised:
+            if not expect(
+                work,
+                "specialised test command runs the host suite",
+                PROJECT + ["test"],
+                0,
+                "TEST OK",
+            ):
+                failures += 1
+        elif not expect(
             work,
             "unspecialised test command fails clearly",
             PROJECT + ["test"],

@@ -86,8 +86,21 @@ class TestUnspecialisedDetection(unittest.TestCase):
         self.assertEqual(runner.token("lint"), "lint")
 
     def test_template_state_skips_lint_rather_than_failing(self):
-        # The template ships lint unwired; the gate must not fail because of it.
-        self.assertIn("lint", runner.unspecialised_commands())
+        # The gate must never fail merely because a command is unwired: an
+        # unspecialised command is skipped, a specialised one is run. Both
+        # shipped states are valid, so assert the dispatcher and the runner
+        # agree on which one this repo is in.
+        importlib_path = Path(__file__).resolve().parents[1] / "bin" / "project"
+        loader = importlib.machinery.SourceFileLoader(
+            "_dispatcher_for_hooks_test", str(importlib_path)
+        )
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        module = importlib.util.module_from_spec(spec)
+        loader.exec_module(module)
+        if "lint" in module.UNSPECIALISED:
+            self.assertIn("lint", runner.unspecialised_commands())
+        else:
+            self.assertNotIn("lint", runner.unspecialised_commands())
 
 
 class TestGateBehaviour(unittest.TestCase):
