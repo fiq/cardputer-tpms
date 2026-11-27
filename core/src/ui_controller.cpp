@@ -56,7 +56,7 @@ UiKey KeyEdges::feed(bool up, bool down, bool left, bool right, bool enter,
 UiController::UiController()
     : mode_(UiMode::discover), selected_(0), candidate_(0), wheel_cursor_(0),
       compare_cursor_(0), wheel_slot_(kNoSlot), pending_release_(kNoSlot),
-      wheels_() {}
+      release_confirmed_(false), wheels_() {}
 
 void UiController::key(UiKey k, uint8_t slot_count) {
   switch (mode_) {
@@ -91,7 +91,7 @@ void UiController::handle_discover(UiKey k, uint8_t slot_count) {
       break;
     case UiKey::enter:
       if (pending_release_ != kNoSlot) {
-        pending_release_ = kNoSlot;  // consumed: the firmware applies it
+        release_confirmed_ = true;  // the firmware consumes the release
         break;
       }
       if (slot_count > 0 && selected_ < slot_count) {
@@ -101,6 +101,7 @@ void UiController::handle_discover(UiKey k, uint8_t slot_count) {
       break;  // empty discover: no-op (review finding 10)
     case UiKey::back:
       pending_release_ = kNoSlot;  // esc cancels a staged release
+      release_confirmed_ = false;
       break;
     case UiKey::release_key:
       // 'r' stages releasing the SELECTED slot (operator-controlled fix
@@ -225,13 +226,17 @@ bool UiController::console_stage_clear() { return wheels_.stage_clear(); }
 
 bool UiController::console_confirm() {
   if (pending_release_ != kNoSlot) {
-    pending_release_ = kNoSlot;  // consumed; the firmware applies the release
+    release_confirmed_ = true;  // the firmware consumes the release
     return true;
   }
   return wheels_.confirm();
 }
 
-void UiController::console_cancel() { wheels_.cancel(); }
+void UiController::console_cancel() {
+  wheels_.cancel();
+  pending_release_ = kNoSlot;
+  release_confirmed_ = false;
+}
 
 bool UiController::console_undo() { return wheels_.undo(); }
 
@@ -243,6 +248,7 @@ bool UiController::stage_release(uint8_t slot, uint8_t slot_count) {
     return false;
   }
   pending_release_ = slot;
+  release_confirmed_ = false;
   return true;
 }
 
@@ -253,8 +259,15 @@ bool UiController::has_pending_release() const {
 uint8_t UiController::pending_release() const { return pending_release_; }
 
 uint8_t UiController::consume_confirmed_release() {
+  // The SINGLE consumer: enter/confirm only set the flag, so the slot
+  // number survives until the firmware applies the release (reviewer
+  // finding: clearing it earlier made the release a silent no-op).
+  if (pending_release_ == kNoSlot || !release_confirmed_) {
+    return kNoSlot;
+  }
   const uint8_t slot = pending_release_;
   pending_release_ = kNoSlot;
+  release_confirmed_ = false;
   return slot;
 }
 

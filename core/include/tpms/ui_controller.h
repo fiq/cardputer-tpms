@@ -100,6 +100,7 @@ class UiController {
   uint8_t compare_cursor_; // compare wheel quadrant
   uint8_t wheel_slot_;     // wheel view slot
   uint8_t pending_release_;  // staged slot release; kNoSlot when none
+  bool release_confirmed_;   // set by enter/confirm; consumed by firmware
   WheelAssignment wheels_;
 };
 

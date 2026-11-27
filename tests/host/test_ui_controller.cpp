@@ -296,11 +296,14 @@ TEST_CASE("host/ui_release_is_staged_and_confirmed", ui_release_staged) {
   // Esc cancels the staged release.
   ui.key(UiKey::back, 4);
   CHECK(!ui.has_pending_release());
-  // Stage again, confirm: the release is consumed exactly once.
+  // Stage again, confirm: the firmware consumes the release exactly once
+  // and the slot number survives until then (reviewer finding 1).
   ui.key(UiKey::release_key, 4);
   ui.key(UiKey::enter, 4);
-  CHECK(!ui.has_pending_release());
-  CHECK(ui.consume_confirmed_release() == tpms::kNoSlot);
+  CHECK(ui.has_pending_release());          // staged release lingers...
+  CHECK(ui.consume_confirmed_release() == 2); // ...until applied: slot 2
+  CHECK(!ui.has_pending_release());          // then fully cleared
+  CHECK(ui.consume_confirmed_release() == tpms::kNoSlot);  // exactly once
   return true;
 }
 

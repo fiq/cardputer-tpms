@@ -318,6 +318,9 @@ void printHelp() {
 void printSlots() {
   char buf[kLineCap];
   for (uint8_t i = 0; i < gAssignedCount; ++i) {
+    if (!gSlots[i].assigned) {
+      continue;  // released hole: no sensor to report
+    }
     const tpms::SensorSlot::Status st = gSlots[i].slot.status(millis());
     const tpms::Wheel wheel = gUi.wheels().wheel_of(i);
     const int16_t rssi = st.last.frame.rssi_dbm;
@@ -382,7 +385,7 @@ void printCandidates() {
   uint8_t candidates[kMaxSlots];
   uint8_t count = 0;
   for (uint8_t i = 0; i < gAssignedCount; ++i) {
-    if (!gUi.wheels().slot_assigned(i)) {
+    if (gSlots[i].assigned && !gUi.wheels().slot_assigned(i)) {
       candidates[count++] = i;
     }
   }
@@ -468,14 +471,17 @@ void handleConsole(uint32_t now_ms) {
     } else if (std::strncmp(line, "release ", 8) == 0) {
       unsigned slot = 0;
       if (std::sscanf(line, "release %u", &slot) == 1) {
-        if (gUi.stage_release(static_cast<uint8_t>(slot), gAssignedCount)) {
+        if (slot >= gAssignedCount || !gSlots[slot].assigned) {
+          printLine("no sensor in that slot (see: slots)");
+        } else if (gUi.stage_release(static_cast<uint8_t>(slot),
+                                     gAssignedCount)) {
           char buf[64];
           std::snprintf(buf, sizeof(buf),
                         "staged: release slot %u — type confirm or cancel",
                         slot);
           printLine(buf);
         } else {
-          printLine("slot is wheel-bound or does not exist (see: slots)");
+          printLine("slot is wheel-bound (never released); see: wheels");
         }
       } else {
         printLine("usage: release <slot>");
