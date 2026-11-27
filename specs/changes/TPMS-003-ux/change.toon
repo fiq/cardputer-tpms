@@ -1,0 +1,272 @@
+change:
+  id: TPMS-003
+  title: UX journey — explicit wheel identity, keyboard-first controls
+  status: delivered
+  intent: >-
+    Implement a coherent, honest UX on top of the delivered passive
+    scanner: a five-screen journey IA (DISCOVER candidates with signal as
+    a hint only, ASSIGN with a car glyph and two-enter staging, WHEEL
+    focused voltage view, COMPARE where unassigned wheels are empty
+    outlines never candidate sensors, DIAG honest status), driven by one
+    host-tested controller behind both the Cardputer keyboard (official
+    M5Cardputer SDK, compile-verified only) and the serial console, with
+    measurement age separate from packet age, the word unavailable for any
+    absent field, and no fabricated values anywhere.
+  audience_level: developer
+  relates_to:
+    - ADR-002
+    - ADR-003
+    - CON-001
+    - DOM-001
+
+deltas:
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: Wheel positions bind to sensor slots only through an explicit staged, operator-confirmed change; undo reverts the last confirmed change; one wheel binds one slot.
+    scenarios:
+      - id: W1
+        when: the assignment model is fresh
+        then: every wheel is unassigned and undo has nothing to revert
+      - id: W2
+        when: a binding is staged
+        then: it is visible as pending and no committed binding changes
+      - id: W3
+        when: a staged binding is confirmed
+        then: the wheel maps to exactly one slot and the slot to exactly one wheel
+      - id: W4
+        when: a bound wheel is re-bound to another slot
+        then: the previous slot is freed
+      - id: W5
+        when: undo runs after a confirmed change
+        then: the exact previous mapping is restored, one level deep
+      - id: W6
+        when: a staged binding is cancelled
+        then: committed state is untouched
+      - id: W7
+        when: a wheel is confirmed onto a slot that already carries another wheel
+        then: the prior binding is evicted and undo restores it
+      - id: W8
+        when: clear-all is staged and confirmed
+        then: every binding is removed and undo restores them
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: A sleep frame after an awake frame updates heard-ness but never erases the measured values; the reporter and UI render values from the last measurement with measurement age and packet age as separate labelled values.
+    scenarios:
+      - id: D-core
+        when: a slot measures at t1 and sends only sleep frames afterwards
+        then: status keeps the measured values with measurement age from t1 and heard age from the last frame, and the serial line still carries the values
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: The journey controller drives keyboard and console with identical semantics; accidental or unknown keys change nothing; a held enter cannot stage and confirm in one hold (edge-debounced keys).
+    scenarios:
+      - id: K1
+        when: the controller boots
+        then: it starts on DISCOVER with nothing staged
+      - id: K2
+        when: the operator moves the discover selection and presses enter
+        then: selection clamps to seen sensors and ASSIGN opens with the selected candidate; enter with no sensors is a documented no-op
+      - id: K3
+        when: arrows move the assign wheel cursor
+        then: it moves in car order without wrapping
+      - id: K4
+        when: enter is pressed twice in ASSIGN
+        then: the first press stages (banner, nothing committed) and the second confirms and navigates to COMPARE on that wheel
+      - id: K5
+        when: esc is pressed in ASSIGN
+        then: a staged change is cancelled and the mode stays; without a staged change it returns to DISCOVER
+      - id: K6
+        when: the undo key is pressed in any mode
+        then: the last confirmed change is reverted
+      - id: K7
+        when: enter is pressed on a wheel in COMPARE
+        then: a bound wheel opens the WHEEL view; an unassigned wheel is a no-op that changes nothing
+      - id: K8
+        when: the page keys are used
+        then: c pages between DISCOVER and COMPARE and x opens DIAG; arrows never page
+      - id: K9
+        when: a chaotic sequence of unknown and accidental keys arrives
+        then: state stays consistent and the single-binding invariant holds
+      - id: K10
+        when: the serial console stages, confirms, cancels, undoes or opens a wheel view
+        then: the semantics are identical to the keyboard path
+      - id: K12
+        when: a candidate is confirmed onto an occupied wheel
+        then: the prior binding is evicted with exactly one binding remaining
+      - id: KE1
+        when: a key is held across polls or two keys rise in one poll
+        then: exactly one event is emitted per new press
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: The five screens render from one pure composer with words plus colours, signal bars as hints, both ages labelled, unavailable words, always-visible controls, and layout bounds within 240x135.
+    scenarios:
+      - id: D1
+        when: DISCOVER renders candidates
+        then: rows are stable slot order with state words and signal hints and NO wheel word appears
+      - id: D2
+        when: COMPARE renders
+        then: quadrants are titled by wheel position with a FRONT cue and an unassigned quadrant carries the word unassigned and never a sensor pseudonym
+      - id: D3
+        when: fresh, stale and missing sensors exist
+        then: their state words render with pairwise-distinct colours
+      - id: D4
+        when: a field the frame did not carry is rendered
+        then: the word unavailable appears, never a number
+      - id: D5
+        when: the WHEEL view renders a measured sensor
+        then: tyre battery voltage is the largest value with pressure and temperature smaller, both ages labelled, and the not-identity signal words
+      - id: D6
+        when: a binding is staged
+        then: a banner names wheel, slot and the confirm/cancel keys
+      - id: D7
+        when: signal bars render
+        then: four monotonic-height bars accompany the dBm number and the word hint
+      - id: D8
+        when: any screen renders
+        then: its footer names the controls as key=action words
+      - id: D9
+        when: ages render
+        then: measurement age and packet age are separate labelled values
+      - id: D10
+        when: DIAG renders
+        then: it states NOT IMPLEMENTED, unavailable by design and the keyboard-driver word
+      - id: D11
+        when: every screen renders in every realistic state including worst-case long values and the staged banner
+        then: every draw op fits inside 240x135
+
+acceptance:
+  - scenario: W1
+    test_id: host/wheels_fresh_state_is_fully_unassigned
+    layer: unit
+  - scenario: W2
+    test_id: host/wheels_staged_binding_is_pending_only
+    layer: unit
+  - scenario: W3
+    test_id: host/wheels_confirm_applies_binding
+    layer: unit
+  - scenario: W4
+    test_id: host/wheels_rebinding_moves_wheel_and_frees_slot
+    layer: unit
+  - scenario: W5
+    test_id: host/wheels_undo_restores_previous_mapping
+    layer: unit
+  - scenario: W6
+    test_id: host/wheels_cancel_drops_pending
+    layer: unit
+  - scenario: W7
+    test_id: host/wheels_displaced_wheel_freed_on_confirm
+    layer: unit
+  - scenario: W8
+    test_id: host/wheels_clear_all_is_staged_and_undoable
+    layer: unit
+  - scenario: D-core
+    test_id: host/report_sleep_after_measurement_keeps_values
+    layer: unit
+  - scenario: K1
+    test_id: host/ui_boot_is_discover_no_pending
+    layer: unit
+  - scenario: K2
+    test_id: host/ui_discover_select_and_enter_opens_assign
+    layer: unit
+  - scenario: K3
+    test_id: host/ui_assign_arrows_move_wheel_cursor
+    layer: unit
+  - scenario: K4
+    test_id: host/ui_two_enters_stage_then_confirm
+    layer: unit
+  - scenario: K5
+    test_id: host/ui_esc_cancels_staged_or_returns
+    layer: unit
+  - scenario: K6
+    test_id: host/ui_undo_reverts_from_any_mode
+    layer: unit
+  - scenario: K7
+    test_id: host/ui_compare_enter_and_wheel_view
+    layer: unit
+  - scenario: K8
+    test_id: host/ui_paging_with_c_and_x
+    layer: unit
+  - scenario: K9
+    test_id: host/ui_accidental_keys_change_nothing
+    layer: unit
+  - scenario: K10
+    test_id: host/ui_console_and_keyboard_share_semantics
+    layer: unit
+  - scenario: K12
+    test_id: host/ui_rebinding_evicts_prior_binding
+    layer: unit
+  - scenario: KE1
+    test_id: host/ui_key_edges_held_key_fires_once
+    layer: unit
+  - scenario: D1
+    test_id: host/display_discover_lists_candidates_without_wheel_words
+    layer: unit
+  - scenario: D2
+    test_id: host/display_compare_titles_and_never_shows_candidates
+    layer: unit
+  - scenario: D3
+    test_id: host/display_state_words_have_distinct_colours
+    layer: unit
+  - scenario: D4
+    test_id: host/display_unavailable_is_a_word
+    layer: unit
+  - scenario: D5
+    test_id: host/display_wheel_voltage_primary_and_large
+    layer: unit
+  - scenario: D6
+    test_id: host/display_pending_banner_words
+    layer: unit
+  - scenario: D7
+    test_id: host/display_signal_bars_monotonic
+    layer: unit
+  - scenario: D8
+    test_id: host/display_every_screen_shows_controls
+    layer: unit
+  - scenario: D9
+    test_id: host/display_ages_separate_labels
+    layer: unit
+  - scenario: D10
+    test_id: host/display_diag_is_honest
+    layer: unit
+  - scenario: D11
+    test_id: host/display_all_screens_within_bounds
+    layer: unit
+  - scenario: firmware-keyboard
+    test_id: manual/compile-only-cardputer-ui-env
+    layer: component-integration
+
+tasks:
+  - id: T1
+    slice: wheel assignment model with stage/confirm/cancel/undo
+    status: done
+  - id: T2
+    slice: last-measurement retention fix in core state + reporter
+    status: done
+  - id: T3
+    slice: journey controller + KeyEdges debouncer
+    status: done
+  - id: T4
+    slice: five-screen composer with signal bars, car glyph, bounds
+    status: done
+  - id: T5
+    slice: preview tool + interactive mockup page from real DrawOps
+    status: done
+  - id: T6
+    slice: Cardputer keyboard adapter (official SDK) + firmware wiring
+    status: done
+  - id: T7
+    slice: dashboard JSON/HTML with words, ages, wheel bindings
+    status: done
+  - id: T8
+    slice: ADR-003, IA doc, spec artifacts, handoff
+    status: done
+
+non_goals:
+  - on-device assignment persistence (bindings are session-only)
+  - any radio diagnostic step (fail-closed by design)
+  - keyboard driver changes upstream; hardware validation; flashing
+  - trends, history, battery percentage or thresholds
+
+risks:
+  - the Cardputer keyboard is compile-verified only; board detection on the generic devkitc-1 target is an open unknown, so the keyboard is not ready and says so on DIAG
+  - no awake real frame exists in evidence; every preview value is synthetic and labelled
+  - undo is one level by design
