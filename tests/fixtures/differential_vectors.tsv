@@ -1,0 +1,33 @@
+# synthetic differential vectors - expected values produced by the
+# pinned MIT reference decoder anufryieu/tesla-tpms-ble @ dd5cd70
+# decoder.py sha256 48f2ab3c1d5677b0e998ff008b456183005e989b07054aeef61da38362a14c31
+# profile: default (kPa absolute / Celsius native)
+# columns: payload_hex note awake pressure_bar temperature_c battery_volts
+# '-' means the reference produced no value for that field
+01fe03	real-shape sleep frame (upstream capture shape)	0	-	-	-
+01020a8601480e	truncated awake	none	-	-	-
+01020a8601480e	nominal awake	none	-	-	-
+01020a860148ea0b	nominal awake battery 3050	1	2.9	22.0	3.05
+010205c830ea0b	high pressure	none	-	-	-
+01020a0a009a0b	room temp low battery	none	-	-	-
+01020affff3004d2	max pressure implausible	none	-	-	-
+01020a86feea0b	negative temp extreme	none	-	-	-
+01020a8619a00b	high temp	none	-	-	-
+01020a861ff0a00b	boundary battery low	none	-	-	-
+01020a861fc60b	boundary battery high	none	-	-	-
+010203e8480bb8	42 psi placard-ish	0	-	-	-
+01020fa030ea0b	high kPa	none	-	-	-
+01020fa030ea2b	battery 11000 implausible	none	-	-	-
+0102	too short	none	-	-	-
+010203	sleep status 3 with nothing after	0	-	-	-
+010203e8480ea0	sleep status with residual bytes	0	-	-	-
+010204e8480ea0	sleep status 4 residual	0	-	-	-
+010205	awake status 5 truncated	none	-	-	-
+010205e848	awake truncated mid	none	-	-	-
+ffff0a86148ea0	unknown byte0/1	none	-	-	-
+01020a8614be0b	battery 3054	none	-	-	-
+01020a86140a0b	battery 2570	none	-	-	-
+01020a8614c40b	battery 3140	none	-	-	-
+01020c1e3c8c0b	typical loaded	none	-	-	-
+01020c4864ba0b	hot high pressure	none	-	-	-
+01020b545ce80b	warm mid	none	-	-	-

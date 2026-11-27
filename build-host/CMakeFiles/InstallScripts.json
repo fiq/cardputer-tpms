@@ -1,0 +1,9 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/cmake_install.cmake",
+		"/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/apps/tpms_replay/cmake_install.cmake",
+		"/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
