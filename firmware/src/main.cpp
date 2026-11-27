@@ -18,9 +18,13 @@
 // DIAG honest status. The Cardputer keyboard is the primary control (opt-in
 // UI build, official M5Cardputer SDK; PHYSICALLY UNVERIFIED) and the USB
 // serial console is the secondary path with identical semantics through the
-// same host-tested controller. Signal strength is a candidate hint only — it
-// is never used to infer a wheel position. Unassigned wheels in COMPARE are
-// empty outlines: a candidate sensor never borrows a wheel position.
+// same host-tested controller. Wheel assignments are RAM/SESSION-ONLY: a
+// reboot clears them (no persistence exists — never claim otherwise).
+// Signal strength is a candidate hint only — it is never used to infer a
+// wheel position, and an unbound slot is only displaced when it has been
+// quiet for two minutes (wheel-bound slots are never displaced; extra
+// sensors beyond four are counted, never merged). Unassigned wheels in
+// COMPARE are empty outlines: a candidate sensor never borrows a wheel.
 //
 // The only radio behaviour here: every advertisement is decoded by the frozen
 // core API, folded into at most four sensor slots and rendered as one honest
@@ -109,6 +113,38 @@ uint32_t gLastScanStartMs = 0;
 uint32_t gLastDisplayMs = 0;
 uint8_t gAssignedCount = 0;
 
+// A newly heard sensor waits in this bounded ring until the loop task
+// folds it into the slot table. The NimBLE callback (BLE task) only
+// decodes and enqueues; every mutation of the slot table, the controller
+// and the serial console happens on the loop task, so there is no
+// cross-task race on shared state. Overflow drops the frame and counts
+// it honestly.
+struct PendingFrame {
+  NimBLEAddress address;
+  tpms::Reading reading;
+};
+PendingFrame gPending[8];
+volatile size_t gPendingHead = 0;
+volatile size_t gPendingTail = 0;
+portMUX_TYPE gPendingMux = portMUX_INITIALIZER_UNLOCKED;
+uint32_t gDroppedFrames = 0;
+
+// Sensors seen beyond the four trackable slots (supervisor blocker fix):
+// counted honestly, never silently merged, never assigned by signal.
+uint32_t gExtraSensors = 0;
+
+// An unbound slot must be quiet for at least this long before a newly
+// heard sensor may displace it (wheel-bound slots are never displaced).
+constexpr uint32_t kCandidateQuietMs = 120000UL;  // 2 minutes
+
+// Scan-complete callback for the NON-BLOCKING start() overload (installed
+// NimBLE 1.4.x header, NimBLEScan.h line 65): start(duration, callback,
+// is_continue) returns immediately; the scan runs asynchronously and
+// calls back on completion. The loop stays responsive for the keyboard,
+// console and dashboard while walking beside the car.
+volatile bool gScanComplete = false;
+void onScanComplete(NimBLEScanResults) { gScanComplete = true; }
+
 void printLine(const char* buf) {
   Serial.println(buf);
 }
@@ -119,26 +155,76 @@ void printSlot(const SlotEntry& entry, uint32_t now_ms) {
   printLine(buf);
 }
 
-// Returns the entry that owns this address, assigning the next free slot on
-// first sighting of a Tesla-shaped frame. Null when all four slots are taken.
-SlotEntry* entryFor(const NimBLEAddress& address) {
+// Fold one decoded frame into the slot table (LOOP TASK ONLY). Slots are
+// pseudonyms: first-sighting order, with bounded displacement — a live
+// candidate or a wheel-bound slot is never evicted, and an unbound slot
+// must have been quiet for kCandidateQuietMs. Extra sensors beyond the
+// four slots are counted, not tracked.
+void foldFrame(const NimBLEAddress& address, const tpms::Reading& reading) {
   for (uint8_t i = 0; i < gAssignedCount; ++i) {
     if (gSlots[i].assigned && gSlots[i].address == address) {
-      return &gSlots[i];
+      gSlots[i].slot.observe(reading);
+      printSlot(gSlots[i], millis());
+      return;
     }
   }
-  if (gAssignedCount >= kMaxSlots) {
-    return nullptr;
+  if (gAssignedCount < kMaxSlots) {
+    SlotEntry& entry = gSlots[gAssignedCount];
+    entry.assigned = true;
+    entry.address = address;
+    ++gAssignedCount;
+    entry.slot.observe(reading);
+    printSlot(entry, millis());
+    return;
   }
-  SlotEntry& entry = gSlots[gAssignedCount];
-  entry.assigned = true;
+  // Table full: displace only a quiet UNBOUND slot (never a wheel).
+  const tpms::SensorSlot* slots[kMaxSlots];
+  for (uint8_t i = 0; i < kMaxSlots; ++i) {
+    slots[i] = &gSlots[i].slot;
+  }
+  const uint8_t victim = tpms::choose_displacement_slot(
+      slots, gAssignedCount, gUi.wheels(), millis(), kCandidateQuietMs);
+  if (victim == tpms::kNoSlot) {
+    ++gExtraSensors;  // beyond four: counted, never merged into a slot
+    return;
+  }
+  SlotEntry& entry = gSlots[victim];
+  const uint32_t quiet_ms =
+      millis() - entry.slot.activity().last_seen_ms;
   entry.address = address;
-  ++gAssignedCount;
-  return &entry;
+  entry.slot = tpms::SensorSlot(victim, gSlotConfig);  // fresh pseudonym
+  entry.slot.observe(reading);
+  char buf[kLineCap];
+  std::snprintf(buf, sizeof(buf),
+                "slot=%u reused (was unbound, quiet %lus; extra seen %lu)",
+                static_cast<unsigned>(victim),
+                static_cast<unsigned long>(quiet_ms / 1000),
+                static_cast<unsigned long>(gExtraSensors));
+  printLine(buf);
+  printSlot(entry, millis());
+}
+
+// Drain the pending ring (LOOP TASK ONLY).
+void drainPending() {
+  for (;;) {
+    PendingFrame frame;
+    portENTER_CRITICAL(&gPendingMux);
+    const bool empty = gPendingHead == gPendingTail;
+    if (!empty) {
+      frame = gPending[gPendingHead];
+      gPendingHead = (gPendingHead + 1) % (sizeof(gPending) / sizeof(gPending[0]));
+    }
+    portEXIT_CRITICAL(&gPendingMux);
+    if (empty) {
+      return;
+    }
+    foldFrame(frame.address, frame.reading);
+  }
 }
 
 class PassiveScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
  public:
+  // BLE TASK: decode and enqueue only. No slot mutation, no serial IO.
   void onResult(NimBLEAdvertisedDevice* device) override {
     const uint32_t now_ms = millis();
     const uint8_t* data = device->getPayload();
@@ -148,19 +234,22 @@ class PassiveScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
         data, len, tpms::kDefaultProfile, tpms::Source::advertisement,
         static_cast<int16_t>(device->getRSSI()), now_ms);
 
-    // Company id alone is not identity: only frames the decoder accepts as a
-    // TPMS shape get a slot. Vehicle/key adverts are dropped without noise.
+    // Company id alone is not identity: only frames the decoder accepts
+    // as a TPMS shape get a slot. Vehicle/key adverts are dropped.
     if (reading.outcome == tpms::Outcome::not_tesla) {
       return;
     }
 
-    SlotEntry* entry = entryFor(device->getAddress());
-    if (entry == nullptr) {
-      return;  // beyond four units: ignored, never merged into another slot
+    portENTER_CRITICAL(&gPendingMux);
+    const size_t next = (gPendingTail + 1) % (sizeof(gPending) / sizeof(gPending[0]));
+    if (next == gPendingHead) {
+      ++gDroppedFrames;  // ring full: honest counter, no blocking
+      portEXIT_CRITICAL(&gPendingMux);
+      return;
     }
-
-    entry->slot.observe(reading);
-    printSlot(*entry, millis());
+    gPending[gPendingTail] = {device->getAddress(), reading};
+    gPendingTail = next;
+    portEXIT_CRITICAL(&gPendingMux);
   }
 };
 
@@ -210,6 +299,13 @@ void printSlots() {
   if (gAssignedCount == 0) {
     printLine("no sensors seen yet");
   }
+  char extra[kLineCap];
+  std::snprintf(extra, sizeof(extra),
+                "candidates: %u slots, %lu extra beyond four, %lu dropped",
+                static_cast<unsigned>(gAssignedCount),
+                static_cast<unsigned long>(gExtraSensors),
+                static_cast<unsigned long>(gDroppedFrames));
+  printLine(extra);
 }
 
 void printWheels() {
@@ -448,10 +544,13 @@ void startPassiveScan() {
   gScan->setInterval(kScanIntervalMs);
   gScan->setWindow(kScanWindowMs);
   gScan->setDuplicateFilter(false);
-  // NimBLE-Arduino 1.4.x: the two-argument start(duration, is_continue)
-  // blocks for `duration` seconds while advertisements flow to the callbacks,
-  // so loop() iterates once per scan burst and restarts a stopped scan.
-  gScan->start(kScanBurstSeconds, false);
+  // Installed NimBLE-Arduino 1.4.x (NimBLEScan.h line 65) provides the
+  // ASYNCHRONOUS overload: start(duration, scanCompleteCB, is_continue)
+  // returns immediately; the controller scans for `duration` seconds and
+  // calls onScanComplete when done. The loop task stays free for the
+  // keyboard, console and dashboard — no blocking burst.
+  gScanComplete = false;
+  gScan->start(kScanBurstSeconds, onScanComplete, false);
   gLastScanStartMs = millis();
 }
 
@@ -516,6 +615,8 @@ String dashboard_status_json() {
     json += "}";
   }
   json += "],\"assignment\":{\"bound\":" + String(gUi.wheels().assigned_count());
+  json += ",\"extra_sensors\":" + String(gExtraSensors);
+  json += ",\"dropped_frames\":" + String(gDroppedFrames);
   if (gUi.wheels().has_pending()) {
     if (gUi.wheels().pending_is_clear()) {
       json += ",\"pending\":\"clear all\"";
@@ -574,12 +675,17 @@ void setup() {
 void loop() {
   const uint32_t now_ms = millis();
 
-  // Defensive: continuous scan with duration 0 should not stop, but if the
-  // controller resets we restart after a short guard rather than spin.
+  // The async scan calls onScanComplete when the burst ends; restart it
+  // here on the loop task (plus the guard if the controller ever stalls).
   if (gScan != nullptr && !gScan->isScanning() &&
-      static_cast<uint32_t>(now_ms - gLastScanStartMs) > kScanRestartGuardMs) {
+      (gScanComplete ||
+       static_cast<uint32_t>(now_ms - gLastScanStartMs) > kScanRestartGuardMs)) {
     startPassiveScan();
   }
+
+  // Fold decoded frames into the slot table (loop task only: no
+  // cross-task mutation of slots, controller or serial).
+  drainPending();
 
   if (static_cast<uint32_t>(now_ms - gLastActivityMs) >= kActivityPeriodMs) {
     gLastActivityMs = now_ms;

@@ -93,3 +93,16 @@ All five were observed red under mutation, then restored and re-run green
 | M4: DISCOVER state word suppressed (colour without a word) | FAIL `host/display_discover_lists_candidates_without_wheel_words`, `host/display_state_words_have_distinct_colours`; restored → PASS |
 | M5: discover ages collapsed to unlabelled numbers | FAIL `host/display_ages_separate_labels`; restored → PASS |
 | M6: signal bars lose monotonic height | FAIL `host/display_signal_bars_monotonic`; restored → PASS |
+
+## Supervisor blocker fixes (displacement, async scan) — mutation M9
+
+| Mutation | Result |
+|---|---|
+| M9: displacement bound-guard made semantically dead (`assigned_count() == 99`) | FAIL `host/wheels_displacement_never_evicts_bound`; restored → PASS. (Note: fully deleting the guard is also caught, but by -Wunused-parameter at compile level; the dead-guard form proves the TEST fails, not just the compiler.) |
+
+The two other supervisor blockers were verified by build + review rather
+than host mutation: the asynchronous scan start overload
+(`start(duration, scanCompleteCB, is_continue)`, installed NimBLE 1.4.x
+NimBLEScan.h line 65) compiles in all three envs, and the ring-buffer
+callback contract (decode+enqueue on the BLE task, all mutation on the loop
+task) is enforced by construction in main.cpp.
