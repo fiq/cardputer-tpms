@@ -1,0 +1,100 @@
+capability:
+  id: CAP-001
+  name: passive-telemetry
+  status: living
+  summary: Passive Tesla-protocol TPMS telemetry - strict decode, honest freshness, attributable serial output, passive capture.
+  relates_to:
+    - CON-001
+    - DOM-001
+
+requirements:
+  - id: R1
+    requirement: The system extracts the Tesla (company id 0x022B) manufacturer-specific payload from a raw BLE advertisement and preserves it verbatim.
+    scenarios:
+      - id: SC1
+        when: a raw advertisement contains a manufacturer-specific element with company id 0x022B
+        then: the manufacturer payload is retained byte-for-byte with receipt time and source
+      - id: SC2
+        when: an advertisement has no 0x022B manufacturer element or is truncated mid-element
+        then: nothing is decoded and the frame is counted as not-Tesla, not guessed at
+  - id: R2
+    requirement: A frame that matches the Tesla company id but is not TPMS-shaped is rejected as not-a-sensor; company id alone is never identity.
+    scenarios:
+      - id: SC3
+        when: an advertisement carries company id 0x022B with a non-TPMS shape
+        then: the frame is rejected as not-a-sensor with a reason, and nothing is decoded
+  - id: R3
+    requirement: An awake Tesla TPMS frame decodes to gauge pressure in kPa, temperature in degrees Celsius and battery voltage in millivolts, using the upstream-documented field layout and rounding; awake test vectors are synthetic and labelled.
+    scenarios:
+      - id: SC4
+        when: an awake frame carries a synthetic vector of raw pressure 390, raw temperature 72 and battery 3050 mV
+        then: the reading is 290 kPa gauge, 22.0 C and 3.050 V, with source and age
+      - id: SC5
+        when: the legacy ESP32 fit is selected explicitly
+        then: the same frame decodes to the published (raw-100)/7 psi and (raw-1) degF equivalents
+  - id: R4
+    requirement: A sleep frame (status below 0x05) yields no pressure and no temperature, even when stale measurement bytes are present after the status byte.
+    scenarios:
+      - id: SC6
+        when: the frame is the real captured sleep frame 01 fe 03
+        then: the result is asleep with no pressure, no temperature and no battery claim
+      - id: SC7
+        when: a sleep frame carries leftover pressure and temperature bytes
+        then: those bytes are preserved as raw diagnostics but are not published as a measurement
+  - id: R5
+    requirement: Malformed, truncated or physically implausible frames produce no numeric reading, and every rejection names its reason.
+    scenarios:
+      - id: SC8
+        when: an awake frame is shorter than the eight measurement bytes
+        then: the result is rejected as too short with the reason preserved
+      - id: SC9
+        when: an awake frame decodes to a pressure outside any tyre's plausible range
+        then: the whole reading is rejected rather than publishing one plausible field
+  - id: R6
+    requirement: Sensor state distinguishes heard from measured, so a repeating sleep frame and a silent sensor can never present as a fresh measurement.
+    scenarios:
+      - id: SC10
+        when: the last measurement is older than the freshness window
+        then: the slot reports stale and includes the measurement age
+      - id: SC11
+        when: a slot has only ever produced sleep frames
+        then: the slot reports missing with no measurement, and never a zero reading
+  - id: R7
+    requirement: The serial reporter emits one self-describing line per slot containing value, unit, source, age and freshness, and the word unavailable for any field the frame did not carry.
+    scenarios:
+      - id: SC12
+        when: a slot has a fresh measurement with all three fields
+        then: the line carries pressure, temperature and battery with units, source and age
+      - id: SC13
+        when: a frame carries no battery field
+        then: the line contains battery=unavailable and no fabricated voltage
+  - id: R8
+    requirement: A passive host capture tool records raw frames locally without connecting to any sensor and without transmitting scan requests, and exports them with identifiers replaced by sequential pseudonyms; only labelled synthetic fixtures are ever committed.
+    scenarios:
+      - id: SC14
+        when: the capture tool records advertisements
+        then: each record holds raw bytes, receipt time and source, the adapter is configured for passive scanning, and no connection or scan request is initiated
+      - id: SC15
+        when: a capture is exported
+        then: addresses and names are replaced by sequential pseudonyms, no unsalted device identifier remains, any committed fixture is labelled synthetic, and real captures stay uncommitted
+  - id: R9
+    requirement: The diagnostic GATT reply TPWheelUnitInfo is decoded through a schema round-trip against the pinned gist definition, as deferred evidence only; no connection is made, the bytes are synthetic, and framing and encryption of the real reply are unknown.
+    scenarios:
+      - id: SC16
+        when: a synthetic TPWheelUnitInfo reply is encoded from the pinned gist schema with batteryVoltage_mV 3011 and two CRC fields
+        then: the decoder round-trips the gist schema and reports 3011 mV (3.011 V) with both CRCs preserved, source labelled diagnostic-synthetic
+      - id: SC17
+        when: a TPWheelUnitInfo reply is truncated or carries no battery field
+        then: the decoder returns unavailable with a reason and no voltage value
+      - id: SC18
+        when: the passive adapter is running with the default configuration
+        then: no GATT connection, request or write is attempted, scanning runs in passive mode, and diagnostic decoding is only reachable from replayed synthetic bytes
+  - id: R10
+    requirement: Per-unit activity accounting records advertisement volume, sleep and awake counts and the observed awake window, so the advert path can be judged on evidence rather than presence of a single frame.
+    scenarios:
+      - id: SC19
+        when: a unit sends only the three-byte sleep frame repeatedly
+        then: the counters show sleep advertisements with no awake count and no measurement
+      - id: SC20
+        when: an awake frame arrives after a long gap
+        then: the unit reports the gap duration, the awake count and the total advertisement count
