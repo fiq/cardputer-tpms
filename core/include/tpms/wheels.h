@@ -11,7 +11,11 @@
 
 #include <cstdint>
 
+#include "tpms/protocol.h"
+
 namespace tpms {
+
+class SensorSlot;  // frozen contract in state.h; pointer-only use here
 
 // Wheel positions. `unassigned` is the absence of a binding.
 enum class Wheel : uint8_t {
@@ -96,5 +100,18 @@ uint8_t wheel_index(Wheel wheel);
 // the input controller so both agree on what "this quadrant" means.
 uint8_t quadrant_slot(uint8_t quadrant, const WheelAssignment& wheels,
                      uint8_t slot_count);
+
+// Candidate-slot displacement policy (supervisor blocker fix): which slot
+// should make room for a newly heard sensor when all four are taken.
+// NEVER evicts a wheel-bound slot. Among unbound slots, chooses the one
+// not heard for the longest, and only when it has been quiet for at least
+// `quiet_ms` — a nearby chatterbox cannot evict a live candidate. Returns
+// kNoSlot when nothing may be displaced (the caller counts the sensor as
+// extra rather than tracking it). Signal strength is deliberately not an
+// input: a displacement is never an identity claim.
+uint8_t choose_displacement_slot(const SensorSlot* const* slots,
+                                 uint8_t slot_count,
+                                 const WheelAssignment& wheels,
+                                 uint32_t now_ms, uint32_t quiet_ms);
 
 }  // namespace tpms

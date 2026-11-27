@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstring>
 
+#include "tpms/state.h"
+
 namespace tpms {
 namespace {
 
@@ -212,6 +214,29 @@ uint8_t quadrant_slot(uint8_t quadrant, const WheelAssignment& wheels,
     ++next;
   }
   return kNoSlot;
+}
+
+uint8_t choose_displacement_slot(const SensorSlot* const* slots,
+                                 uint8_t slot_count,
+                                 const WheelAssignment& wheels,
+                                 uint32_t now_ms, uint32_t quiet_ms) {
+  uint8_t best = kNoSlot;
+  uint32_t best_age = 0;
+  for (uint8_t i = 0; i < slot_count && i < kWheelCount; ++i) {
+    if (wheels.slot_assigned(i)) {
+      continue;  // wheel-bound: never evicted, whatever its age
+    }
+    const uint32_t last = slots[i]->activity().last_seen_ms;
+    const uint32_t age = now_ms >= last ? now_ms - last : 0;
+    if (age < quiet_ms) {
+      continue;  // still live: a neighbor cannot evict it
+    }
+    if (best == kNoSlot || age > best_age) {
+      best = i;
+      best_age = age;
+    }
+  }
+  return best;
 }
 
 }  // namespace tpms
