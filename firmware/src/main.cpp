@@ -6,10 +6,14 @@
 // vs Stamp-S3A) is not confirmed against M5Stack documentation; see
 // docs/intake/2026-11-27-cardputer-board-revision.md.
 //
-// PASSIVE SCAN ONLY. The radio listens to advertisements and never transmits a
-// scan request: the scan is configured with setActiveScan(false). No Wi-Fi, no
-// cloud, no Tesla API, no GATT, no writes, no bonding. Serial output only.
-// The display/UI is explicitly out of scope for this slice (UI gate, ADR-002).
+// PASSIVE SCAN ONLY (default build). The radio listens to advertisements and
+// never transmits a scan request: the scan is configured with setActiveScan(false).
+// No Wi-Fi, no GATT and no display exist in the default binary; the TPMS-002
+// surfaces (dashboard, display, manual diagnostic session) compile only in the
+// opt-in PlatformIO environments and are additionally inert by construction
+// (the diagnostic radio step is not implemented and fails closed). The
+// display/UI was implemented as the smallest surface justified by the UI IA
+// document; it is build-verified at most and physically unverified.
 //
 // The only behaviour here: every advertisement is decoded by the frozen core
 // API, folded into at most four sensor slots and rendered as one honest serial
@@ -22,9 +26,20 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "tpms/diag_session.h"
 #include "tpms/protocol.h"
 #include "tpms/report.h"
 #include "tpms/state.h"
+
+#if TPMS_ENABLE_DASHBOARD
+#include "dashboard.h"
+#endif
+#if TPMS_ENABLE_DISPLAY
+#include "ui_display.h"
+#endif
+#if TPMS_ENABLE_DIAG
+#include "diag_transport.h"
+#endif
 
 namespace {
 
@@ -129,6 +144,56 @@ class PassiveScanCallbacks : public NimBLEAdvertisedDeviceCallbacks {
 
 PassiveScanCallbacks gCallbacks;
 
+#if TPMS_ENABLE_DIAG
+// Bounded manual diagnostic session (TPMS-002). Disabled by default; the
+// only way to enable it is the serial console command below — a physical
+// operator action at the device, never a network or web action. The radio
+// step is NOT implemented (see diag_transport.h): an armed request is
+// reported honestly and simply times out inside the session bounds.
+tpms::DiagSession gDiagSession{tpms::DiagSessionConfig{}};
+
+void handleDiagCommand(uint32_t now_ms) {
+  static char line[32];
+  static size_t len = 0;
+  while (Serial.available() > 0) {
+    const char c = static_cast<char>(Serial.read());
+    if (c == '\r') {
+      continue;
+    }
+    if (c != '\n' && len + 1 < sizeof(line)) {
+      line[len++] = c;
+      continue;
+    }
+    line[len] = '\0';
+    len = 0;
+    if (strcmp(line, "diag on") == 0) {
+      gDiagSession.enable(now_ms);
+      Serial.println("diag=enabled (bounded session; radio step not implemented)");
+    } else if (strcmp(line, "diag off") == 0) {
+      gDiagSession.disable();
+      Serial.println("diag=disabled");
+    } else if (strcmp(line, "diag status") == 0) {
+      Serial.printf("diag state=%d requests=%u replies=%u armed_not_transmitted=%d\n",
+                    static_cast<int>(gDiagSession.state()),
+                    static_cast<unsigned>(gDiagSession.requests_used()),
+                    static_cast<unsigned>(gDiagSession.replies_ok()),
+                    tpms::diag_request_armed_not_transmitted() ? 1 : 0);
+    }
+  }
+}
+#endif  // TPMS_ENABLE_DIAG
+
+
+#if TPMS_ENABLE_DISPLAY
+void renderDisplay(uint32_t now_ms) {
+  const tpms::SensorSlot* slots[kMaxSlots];
+  for (uint8_t i = 0; i < gAssignedCount && i < kMaxSlots; ++i) {
+    slots[i] = &gSlots[i].slot;
+  }
+  tpms::display_render(slots, gAssignedCount, now_ms);
+}
+#endif  // TPMS_ENABLE_DISPLAY
+
 void startPassiveScan() {
   gScan->setAdvertisedDeviceCallbacks(&gCallbacks, false);
   gScan->setActiveScan(false);  // passive: no scan request is ever transmitted
@@ -152,6 +217,51 @@ void reportActivity(uint32_t now_ms) {
 
 }  // namespace
 
+#if TPMS_ENABLE_DASHBOARD
+// Device-local, read-only JSON status for the dashboard (declared in
+// dashboard.h, defined here at external linkage). Voltage appears only when
+// a frame carried it; counters are the verified activity counters the
+// serial reporter emits.
+namespace tpms {
+String dashboard_status_json() {
+  String json = "{\"slots\":[";
+  const uint32_t now_ms = millis();
+  for (uint8_t i = 0; i < gAssignedCount; ++i) {
+    if (i > 0) {
+      json += ",";
+    }
+    const tpms::SensorSlot::Status st = gSlots[i].slot.status(now_ms);
+    json += "{\"slot\":" + String(gSlots[i].slot.slot_index());
+    json += ",\"freshness\":\"" + String(
+        st.freshness == tpms::Freshness::fresh ? "fresh"
+        : st.freshness == tpms::Freshness::stale ? "stale" : "missing") + "\"";
+    if (st.has_measurement && st.last.has_pressure) {
+      json += ",\"pressure_bar\":" + String(st.last.pressure_bar, 2);
+    } else {
+      json += ",\"pressure_bar\":null";
+    }
+    if (st.has_measurement && st.last.has_temperature) {
+      json += ",\"temperature_c\":" + String(st.last.temperature_c, 1);
+    } else {
+      json += ",\"temperature_c\":null";
+    }
+    if (st.has_measurement && st.last.has_battery) {
+      json += ",\"battery_volts\":" + String(st.last.battery_volts, 3);
+    } else {
+      json += ",\"battery_volts\":null";
+    }
+    json += ",\"adverts\":" + String(gSlots[i].slot.activity().advertisement_count);
+    json += ",\"sleep\":" + String(gSlots[i].slot.activity().sleep_count);
+    json += ",\"awake\":" + String(gSlots[i].slot.activity().awake_count);
+    json += ",\"rejected\":" + String(gSlots[i].slot.activity().rejected_count);
+    json += "}";
+  }
+  json += "]}";
+  return json;
+}
+}  // namespace tpms
+#endif  // TPMS_ENABLE_DASHBOARD
+
 void setup() {
   Serial.begin(115200);
   // USB CDC may enumerate after boot; a bounded wait keeps serial output
@@ -168,6 +278,17 @@ void setup() {
   gLastActivityMs = millis();
 
   Serial.println("tpms-passive: scanning (passive mode; no scan requests transmitted)");
+#if TPMS_ENABLE_DASHBOARD
+  tpms::dashboard_begin("tpms-dashboard", nullptr);
+  Serial.println("tpms-dashboard: AP up, read-only status page (no sensor control)");
+#endif
+#if TPMS_ENABLE_DISPLAY
+  tpms::display_begin();
+#endif
+#if TPMS_ENABLE_DIAG
+  tpms::diag_transport_begin(&gDiagSession);
+  Serial.println("diag: manual mode available; disabled by default; radio step not implemented");
+#endif
 }
 
 void loop() {
@@ -184,6 +305,17 @@ void loop() {
     gLastActivityMs = now_ms;
     reportActivity(now_ms);
   }
+
+#if TPMS_ENABLE_DASHBOARD
+  tpms::dashboard_tick();
+#endif
+#if TPMS_ENABLE_DIAG
+  handleDiagCommand(now_ms);
+  tpms::diag_transport_tick(now_ms);
+#endif
+#if TPMS_ENABLE_DISPLAY
+  renderDisplay(now_ms);
+#endif
 
   // Tiny scheduling backoff; the scan itself runs on the NimBLE task, so the
   // loop never blocks on radio work and the task watchdog stays fed.

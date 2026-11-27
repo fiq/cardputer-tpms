@@ -113,6 +113,23 @@ def failures():
 
 def main():
     problems = failures()
+    # TPMS-002 negative check: the DEFAULT pio env must not enable the diag
+    # or dashboard gates; the gate is the opt-in environment, not a runtime
+    # toggle on the passive binary.
+    ini = (ROOT / "firmware" / "platformio.ini")
+    if ini.exists():
+        default_env = ""
+        in_default = False
+        for line in ini.read_text(encoding="utf-8").splitlines():
+            if line.startswith("[env:"):
+                in_default = line.strip() == "[env:cardputer]"
+                continue
+            if in_default and ("TPMS_ENABLE_DIAG=1" in line or
+                               "TPMS_ENABLE_DASHBOARD=1" in line or
+                               "TPMS_ENABLE_DISPLAY=1" in line):
+                problems.append(
+                    "passive-only: default pio env enables a gated surface: "
+                    + line.strip())
     for path, (needle, why) in POSITIVE_CHECKS.items():
         target = ROOT / path
         if not target.exists():
