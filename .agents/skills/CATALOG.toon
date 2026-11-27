@@ -1,0 +1,340 @@
+skills:
+  init:
+    path: init/SKILL.md
+    trigger: project_profile_absent_or_material_project_shape_unknown
+    purpose: orchestrate discovery, specialisation, identity rewrite and validation
+
+  stack_research:
+    path: consult/stack-research/SKILL.md
+    trigger: undecided_stack_dimension_or_reconsideration_requested
+  budget_hosting:
+    path: consult/budget-hosting/SKILL.md
+    trigger: hosting_or_budget_undecided
+  repo_topology:
+    path: consult/repo-topology/SKILL.md
+    trigger: repo_topology_undecided_or_split_requested
+  dependency_vetting:
+    path: consult/dependency-vetting/SKILL.md
+    trigger: candidate_dependency_requires_vetting
+
+  detect_project_shape:
+    path: discovery/detect-project-shape/SKILL.md
+    trigger: repository_shape_unknown
+    required_evidence:
+      - file_tree
+      - existing_docs
+
+  detect_runtime:
+    path: discovery/detect-runtime/SKILL.md
+    trigger: project_runtime_unknown
+    required_evidence:
+      - dependency_manifests
+      - lock_files
+      - runtime_config
+
+  detect_application_shape:
+    path: discovery/detect-application-shape/SKILL.md
+    trigger: runtime_or_framework_detected
+    required_evidence:
+      - entrypoints
+      - routes
+      - workers
+      - package_scripts
+
+  detect_messaging:
+    path: discovery/detect-messaging/SKILL.md
+    trigger: messaging_evidence_or_requirement
+    required_evidence:
+      - broker_dependencies
+      - listeners
+      - producers
+      - queue_workers
+
+  detect_persistence:
+    path: discovery/detect-persistence/SKILL.md
+    trigger: persistence_unknown
+    required_evidence:
+      - database_dependencies
+      - migrations
+      - connection_config
+
+  detect_infrastructure:
+    path: discovery/detect-infrastructure/SKILL.md
+    trigger: deployment_or_local_topology_unknown
+    required_evidence:
+      - compose
+      - Dockerfile
+      - Containerfile
+      - cloud_manifests
+      - ci
+
+  capture_unknowns:
+    path: discovery/capture-unknowns/SKILL.md
+    trigger: material_unknown_discovered
+
+  calibrate_audience:
+    path: discovery/calibrate-audience/SKILL.md
+    trigger: audience_or_app_shape_unknown_or_changed
+    required_evidence:
+      - existing_docs
+      - entrypoints
+      - user_statements
+
+  detect_personas:
+    path: discovery/detect-personas/SKILL.md
+    trigger: project_specialisation_needs_stakeholder_or_user_viewpoints
+    required_evidence:
+      - narrative_or_customize_file
+      - project_profile_unknowns
+      - app_shape_and_domain
+
+  team_selection:
+    path: coordination/team-selection/SKILL.md
+    trigger: task_requires_role_selection
+
+  sudo:
+    path: coordination/sudo/SKILL.md
+    trigger: agent_switches_persona_for_bounded_operation
+
+  adversarial_debate:
+    path: coordination/adversarial-debate/SKILL.md
+    trigger: irreversible_decision_or_reviewer_disagreement
+
+  agent_team_fallback:
+    path: coordination/agent-team-fallback/SKILL.md
+    trigger: preferred_team_topology_unavailable
+  worktree_status:
+    path: coordination/worktree-status/SKILL.md
+    trigger: user_asks_active_worktrees_or_agent_status
+  backlog_status:
+    path: coordination/backlog-status/SKILL.md
+    trigger: user_asks_current_or_next_work
+  git_worktree_workflow:
+    path: coordination/git-worktree-workflow/SKILL.md
+    trigger: starting_isolated_worktree_work_or_agent_worktree_cleanup
+
+  loop_engineering_advisory:
+    path: coordination/loop-engineering-advisory/SKILL.md
+    trigger: repeating_bounded_subtask_pattern_detected
+
+  specialist_recruitment_advisory:
+    path: coordination/specialist-recruitment-advisory/SKILL.md
+    trigger: task_matches_specialist_domain_and_none_engaged
+
+  context_hygiene_advisory:
+    path: coordination/context-hygiene-advisory/SKILL.md
+    trigger: context_growing_or_natural_task_boundary_reached
+
+  knowledge_search:
+    path: knowledge/knowledge-search/SKILL.md
+    trigger: before_planning_or_implementation
+    required_evidence:
+      - user_request
+      - knowledge_index
+
+  knowledge_capture:
+    path: knowledge/knowledge-capture/SKILL.md
+    trigger: after_meaningful_work
+
+  handoff_maintenance:
+    path: workflow/handoff-maintenance/SKILL.md
+    trigger: active_work_state_changed
+
+  reconcile_delivery:
+    path: workflow/reconcile-delivery/SKILL.md
+    trigger: before_delivery_pr_or_material_scope_change
+
+  wiki_tidy:
+    path: workflow/wiki-tidy/SKILL.md
+    trigger: wiki_drift_or_natural_task_boundary
+
+  ideate:
+    path: workflow/ideate/SKILL.md
+    trigger: ambiguous_or_unspecified_feature_request
+
+  review_loop:
+    path: workflow/review-loop/SKILL.md
+    trigger: before_merge_or_boy_scout_cleanup
+
+  narrative_intake:
+    path: workflow/narrative-intake/SKILL.md
+    trigger: narrative_provided_inline_or_file
+
+  runtime_node:
+    path: specialise/runtime-node/SKILL.md
+    trigger: node_or_typescript_detected
+  runtime_jvm:
+    path: specialise/runtime-jvm/SKILL.md
+    trigger: jvm_detected
+  runtime_python:
+    path: specialise/runtime-python/SKILL.md
+    trigger: python_detected
+  runtime_elixir:
+    path: specialise/runtime-elixir/SKILL.md
+    trigger: elixir_detected
+  runtime_rust:
+    path: specialise/runtime-rust/SKILL.md
+    trigger: rust_detected
+
+  runtime_go:
+    path: specialise/runtime-go/SKILL.md
+    trigger: go_detected
+
+  runtime_csharp:
+    path: specialise/runtime-csharp/SKILL.md
+    trigger: csharp_or_dotnet_detected
+
+  runtime_perl:
+    path: specialise/runtime-perl/SKILL.md
+    trigger: perl_or_raku_detected
+
+  runtime_ruby:
+    path: specialise/runtime-ruby/SKILL.md
+    trigger: ruby_detected
+
+  runtime_php:
+    path: specialise/runtime-php/SKILL.md
+    trigger: php_detected
+
+  runtime_godot:
+    path: specialise/runtime-godot/SKILL.md
+    trigger: godot_detected
+
+  messaging_kafka:
+    path: specialise/messaging-kafka/SKILL.md
+    trigger: kafka_active_role_detected
+
+  persistence_sql:
+    path: specialise/persistence-sql/SKILL.md
+    trigger: persistent_relational_database
+  persistence_document:
+    path: specialise/persistence-document/SKILL.md
+    trigger: document_database_selected
+  persistence_redis:
+    path: specialise/persistence-redis/SKILL.md
+    trigger: redis_cache_or_coordination_selected
+
+  sql_migrations:
+    path: specialise/sql-migrations/SKILL.md
+    trigger: relational_schema_requires_migration_policy
+
+  test_harness:
+    path: specialise/test-harness/SKILL.md
+    trigger: runtime_and_application_shape_known
+
+  static_analysis:
+    path: specialise/static-analysis/SKILL.md
+    trigger: runtime_known_and_static_analysis_required
+
+  build_pipeline:
+    path: specialise/build-pipeline/SKILL.md
+    trigger: build_target_decision_required
+
+  container_build:
+    path: specialise/container-build/SKILL.md
+    trigger: deployable_service_or_explicit_container_decision_required
+
+  infra_local_compose:
+    path: specialise/infra-local-compose/SKILL.md
+    trigger: local_runtime_topology_requires_services
+  infra_aws:
+    path: specialise/infra-aws/SKILL.md
+    trigger: aws_deployment_evidence
+  infra_fly:
+    path: specialise/infra-fly/SKILL.md
+    trigger: fly_deployment_evidence
+  infra_decision:
+    path: specialise/infra-decision/SKILL.md
+    trigger: infrastructure_decision_required_after_init
+
+  scaffold_execution:
+    path: specialise/scaffold-execution/SKILL.md
+    trigger: official_scaffolder_available_for_chosen_stack
+  security_scanning:
+    path: specialise/security-scanning/SKILL.md
+    trigger: dependency_manifests_present
+  infra_k8s:
+    path: specialise/infra-k8s/SKILL.md
+    trigger: kubernetes_deployment_target_selected
+  local_sandbox:
+    path: specialise/local-sandbox/SKILL.md
+    trigger: local_cloud_service_semantics_required
+
+  deployment_pipeline:
+    path: specialise/deployment-pipeline/SKILL.md
+    trigger: deployment_pipeline_decision_required
+
+  observability:
+    path: specialise/observability/SKILL.md
+    trigger: observability_decision_required
+
+  ci:
+    path: specialise/ci/SKILL.md
+    trigger: repository_commands_known
+
+  test_first:
+    path: workflow/test-first/SKILL.md
+    trigger: meaningful_behaviour_change
+  outside_in_tdd:
+    path: workflow/outside-in-tdd/SKILL.md
+    trigger: implementing_a_change_scenario
+  reassess_project_profile:
+    path: workflow/reassess-project-profile/SKILL.md
+    trigger: material_profile_assumption_changed
+  update_handoff:
+    path: workflow/update-handoff/SKILL.md
+    trigger: work_state_changed
+
+  detect_superpowers:
+    path: tooling/detect-superpowers/SKILL.md
+    trigger: tooling_inspection
+  detect_mcp:
+    path: tooling/detect-mcp/SKILL.md
+    trigger: mcp_expectations_declared
+  model_routing:
+    path: tooling/model-routing/SKILL.md
+    trigger: delegation_or_model_choice_needed
+
+  context_packet:
+    path: tooling/context-packet/SKILL.md
+    trigger: delegation_or_context_window_pressure
+    required_evidence:
+      - objective
+      - acceptance_criteria
+      - relevant_source_refs
+
+  context_qualification:
+    path: tooling/context-qualification/SKILL.md
+    trigger: no_observation_for_this_environment
+
+  discover:
+    path: workflow/discover/SKILL.md
+    trigger: evidence_needed_before_decision
+
+  plan_task:
+    path: workflow/plan-task/SKILL.md
+    trigger: bounded_work_needs_a_plan
+
+  specify:
+    path: workflow/specify/SKILL.md
+    trigger: change_needs_a_structured_spec
+
+  implement_slice:
+    path: workflow/implement-slice/SKILL.md
+    trigger: thin_slice_ready_to_build
+
+  test_change:
+    path: workflow/test-change/SKILL.md
+    trigger: change_scenarios_need_tests
+
+  architecture_review:
+    path: workflow/architecture-review/SKILL.md
+    trigger: boundary_or_dependency_direction_in_question
+
+  red_team:
+    path: workflow/red-team/SKILL.md
+    trigger: adversarial_review_requested
+
+  promote_knowledge:
+    path: workflow/promote-knowledge/SKILL.md
+    trigger: inbox_proposal_has_supporting_evidence

@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+BIN = Path(__file__).resolve().parent
+COMMAND_NAME = ".agentic-template/bin/project"
+
+COMMANDS = {
+    "startup": [[str(BIN / "startup")]],
+    "init": [[str(BIN / "bootstrap-project")]],
+    "inspect": [[str(BIN / "inspect-project")]],
+    "check": [
+        [str(BIN / "check-repo-contract")],
+        [str(BIN / "check-project-profile")],
+        [str(BIN / "check-handoff")],
+        [str(BIN / "check-knowledge")],
+        [str(BIN / "check-changes")],
+        [str(BIN / "check-tooling")],
+        [str(BIN / "check-mcp")],
+        [str(BIN / "check-secrets")],
+        [str(BIN / "context"), "check"],
+        [str(BIN / "dep-audit")],
+    ],
+    "repo-check": [[str(BIN / "check-repo-contract")]],
+    "check-profile": [[str(BIN / "check-project-profile")]],
+    "check-handoff": [[str(BIN / "check-handoff")]],
+    "check-knowledge": [[str(BIN / "check-knowledge")]],
+    "check-changes": [[str(BIN / "check-changes")]],
+    "check-wiki": [[str(BIN / "check-wiki")]],
+    "context": [[str(BIN / "context")]],
+    "install-hooks": [[str(BIN / "install-hooks")]],
+    "hooks": [[str(BIN / "run-hooks")]],
+    "check-tooling": [[str(BIN / "check-tooling")]],
+    "check-mcp": [[str(BIN / "check-mcp")]],
+    "check-secrets": [[str(BIN / "check-secrets")]],
+    "check-readme": [[str(BIN / "check-readme")]],
+    "dep-audit": [[str(BIN / "dep-audit")]],
+    "backlog": [[str(BIN / "backlog")]],
+    "worktree-status": [[str(BIN / "worktree-status")]],
+    "ready": [[str(BIN / "project-ready")]],
+    "compose-config": [[str(BIN / "compose-config")]],
+    "compose-test": [[str(BIN / "compose-test")]],
+    "infra-check": [[str(BIN / "infra-check")]],
+    "doctor": [[str(BIN / "doctor")]],
+    "docs": [[str(BIN / "docs-map")]],
+    "self-test": [[str(BIN / "self-test")]],
+}
+
+UNSPECIALISED = {
+    "test",
+    "contract-test",
+    "integration-test",
+    "component-test",
+    "e2e-test",
+    "lint",
+    "build",
+    "run",
+    "image",
+    "image-test",
+}
+
+# Commands that may be not applicable after /specialise specialisation rather
+# than unspecialised. These are surfaced in the unspecialised set so the
+# template still fails clearly, but generated projects may specialise or
+# explicitly mark them not_applicable.
+OPTIONAL_COMMANDS = {
+    "compose-config",
+    "compose-test",
+    "infra-check",
+    "image-test",
+}
+
+
+def print_help():
+    print(f"Usage: {COMMAND_NAME} <command> [args...]")
+    print()
+    print("Commands:")
+    for name in sorted(COMMANDS):
+        tag = "  (optional)" if name in OPTIONAL_COMMANDS else ""
+        print(f"  {name}{tag}")
+    for name in sorted(UNSPECIALISED):
+        tag = "  (optional, specialise or mark not_applicable)" if name in OPTIONAL_COMMANDS else "  (specialise during init)"
+        print(f"  {name}{tag}")
+
+
+def run_many(commands):
+    for command in commands:
+        result = subprocess.run(command)
+        if result.returncode:
+            return result.returncode
+    return 0
+
+
+def fail_unspecialised(command):
+    print("ERROR")
+    print()
+    print(f"{command} harness not specialised")
+    print()
+    print("next:")
+    print(f"  {COMMAND_NAME} init")
+    print("project state:")
+    print("  testing.harness = unspecialised")
+    return 2
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("command", nargs="?")
+    parser.add_argument("args", nargs=argparse.REMAINDER)
+    args = parser.parse_args(argv)
+
+    if args.list:
+        for name in sorted(set(COMMANDS) | UNSPECIALISED | {"help"}):
+            print(name)
+        return 0
+
+    if args.command in {None, "help", "--help", "-h"}:
+        print_help()
+        return 0
+
+    if args.command in UNSPECIALISED:
+        return fail_unspecialised(args.command)
+
+    command = COMMANDS.get(args.command)
+    if command is None:
+        print("ERROR")
+        print()
+        print(f"unknown command: {args.command}")
+        print()
+        print("Run:")
+        print(f"  {COMMAND_NAME} help")
+        return 2
+
+    if args.args and len(command) > 1:
+        print("ERROR")
+        print()
+        print(f"{args.command} does not accept extra arguments")
+        return 2
+
+    if args.args:
+        command = [command[0] + args.args]
+    return run_many(command)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

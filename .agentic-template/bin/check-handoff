@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re
+import sys
+
+REQUIRED = [
+    "session:",
+    "goal:",
+    "completed:",
+    "in_progress:",
+    "next:",
+    "decisions:",
+    "risks:",
+    "files_changed:",
+    "tests_run:",
+    "knowledge:",
+]
+
+def main():
+    path = Path("HANDOFF.toon")
+    if not path.exists():
+        print("ERROR\n\nHANDOFF.toon missing")
+        return 1
+    text = path.read_text()
+    missing = [item for item in REQUIRED if item not in text]
+    if missing:
+        print("ERROR\n\nHANDOFF.toon missing sections: " + ", ".join(missing))
+        return 1
+    placeholders = ["actual_current_state"]
+    found = [item for item in placeholders if item in text]
+    if found:
+        print("ERROR")
+        print()
+        print("HANDOFF.toon contains placeholder text: " + ", ".join(found))
+        return 1
+    knowledge = top_level_block(text, "knowledge:")
+    if knowledge:
+        missing_knowledge = [
+            field
+            for field in ["consulted:", "proposals:", "no_record:"]
+            if field not in knowledge
+        ]
+        if missing_knowledge:
+            print("ERROR")
+            print()
+            print(
+                "HANDOFF.toon knowledge section missing fields: "
+                + ", ".join(missing_knowledge)
+            )
+            return 1
+        if not has_list_items(knowledge, "consulted"):
+            print("ERROR")
+            print()
+            print("HANDOFF.toon knowledge.consulted must record IDs, paths or explicit sources")
+            return 1
+        if not has_list_items(knowledge, "proposals") and no_record_empty(knowledge):
+            print("ERROR")
+            print()
+            print(
+                "HANDOFF.toon knowledge.no_record must explain why no durable "
+                "knowledge update was needed when proposals is empty"
+            )
+            return 1
+    print("HANDOFF OK")
+    return 0
+
+
+def top_level_block(text, section):
+    section_match = re.search(rf"(?m)^{re.escape(section)}\n", text)
+    if not section_match:
+        return ""
+    start = section_match.start()
+    end = len(text)
+    for match in re.finditer(r"(?m)^[A-Za-z_]+:", text[section_match.end():]):
+        end = section_match.end() + match.start()
+        break
+    return text[start:end]
+
+
+def has_list_items(block, field):
+    pattern = rf"(?m)^  {re.escape(field)}:\n(?:    - .+\n?)+"
+    return bool(re.search(pattern, block))
+
+
+def no_record_empty(block):
+    match = re.search(r"(?m)^  no_record:\s*(.*)$", block)
+    if not match:
+        return True
+    value = match.group(1).strip()
+    return value in {"", "null", "[]", "none"}
+
+
+if __name__ == "__main__":
+    sys.exit(main())
