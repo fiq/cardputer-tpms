@@ -13,6 +13,12 @@ jobs:
         run: .agentic-template/bin/project check
       - name: README check
         run: .agentic-template/bin/project check-readme
+      - name: Static analysis gate
+        run: .agentic-template/bin/project lint
+      - name: Host tests
+        run: .agentic-template/bin/project test
+      - name: Host build
+        run: .agentic-template/bin/project build
       - name: Readiness
         run: .agentic-template/bin/project ready
       - name: Self test

@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""project build — host artefacts, optionally firmware (specialised).
+
+Host build is always attempted and is deterministic/offline. The ESP32-S3
+firmware build downloads a large toolchain, so it runs only when
+TPMS_BUILD_FIRMWARE=1 is set (documented in docs/runbooks/firmware-build.md).
+Firmware is build-only: flashing requires explicit owner approval.
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path.cwd()
+BUILD = ROOT / "build-host"
+PIO = "/nix/store/8914c781viasp2q21gdvf6n7jsxl9mvr-platformio-6.2.0/bin/pio"
+
+
+def run(cmd, cwd=None, env=None):
+    print(f"# {' '.join(str(c) for c in cmd)}", flush=True)
+    return subprocess.run(cmd, cwd=cwd, env=env)
+
+
+def main() -> int:
+    failed = 0
+    result = run(["cmake", "-S", ".", "-B", str(BUILD), "-DCMAKE_BUILD_TYPE=Release"])
+    failed += result.returncode
+    if not failed:
+        result = run(["cmake", "--build", str(BUILD), "-j"])
+        failed += result.returncode
+    if failed:
+        print("BUILD FAILED (host)")
+        return 1
+
+    if os.environ.get("TPMS_BUILD_FIRMWARE") == "1":
+        env = dict(os.environ)
+        env.setdefault("PLATFORMIO_CORE_DIR", "/tmp/opencode/pio-core")
+        result = run([PIO, "run"], cwd=str(ROOT / "firmware"), env=env)
+        if result.returncode:
+            print("BUILD FAILED (firmware)")
+            return result.returncode
+        print("BUILD OK (host + firmware)")
+        return 0
+
+    print("BUILD OK (host; set TPMS_BUILD_FIRMWARE=1 for the ESP32-S3 firmware build)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

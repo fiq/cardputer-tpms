@@ -76,8 +76,9 @@ class TestDispatcherIsTheSourceOfTruth(unittest.TestCase):
     """The detection must read the dispatcher, not `project --list` output."""
 
     def test_dispatcher_exposes_an_unspecialised_set(self):
+        # The set must exist and be a set; a fully specialised project
+        # legitimately ships it empty.
         self.assertIsInstance(dispatcher.UNSPECIALISED, set)
-        self.assertTrue(dispatcher.UNSPECIALISED)
 
     def test_ready_can_load_the_dispatcher(self):
         module = ready._load_project_dispatcher()
@@ -87,17 +88,29 @@ class TestDispatcherIsTheSourceOfTruth(unittest.TestCase):
         # Documents *why* the dispatcher is loaded directly: every runtime
         # command appears in --list whether or not it is specialised, so a
         # membership test against that listing is always true.
-        listed = set(dispatcher.COMMANDS) | dispatcher.UNSPECIALISED | {"help"}
+        listed = (
+            set(dispatcher.COMMANDS)
+            | dispatcher.UNSPECIALISED
+            | set(getattr(dispatcher, "NOT_APPLICABLE", set()))
+            | {"help"}
+        )
         for command, _ in ready.RUNTIME_COMMANDS:
             with self.subTest(command=command):
                 self.assertIn(command, listed)
 
-    def test_template_state_leaves_runtime_commands_unspecialised(self):
-        # Guards the template's own shipped state: these must fail clearly
-        # until /specialise wires them up.
+    def test_every_runtime_command_is_resolved_by_the_dispatcher(self):
+        # Guards against a runtime command silently disappearing from the
+        # dispatcher: each must be wired (COMMANDS), still unspecialised
+        # (UNSPECIALISED) or explicitly not applicable (NOT_APPLICABLE). A
+        # specialised project satisfies this by wiring or marking, not by
+        # leaving commands unresolved.
         for command in ("lint", "build", "test"):
             with self.subTest(command=command):
-                self.assertIn(command, dispatcher.UNSPECIALISED)
+                self.assertTrue(
+                    command in dispatcher.UNSPECIALISED
+                    or command in dispatcher.COMMANDS
+                    or command in getattr(dispatcher, "NOT_APPLICABLE", set())
+                )
 
 
 if __name__ == "__main__":

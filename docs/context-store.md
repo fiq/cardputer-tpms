@@ -1,6 +1,7 @@
 # Context Store
 
-The template treats the repository itself as the context store: a versioned set
+This repository (cardputer-tpms, specialised from the agentic team template)
+treats the repository itself as the context store: a versioned set
 of files and checks that explain what the project is, why it is shaped that way,
 how it should behave and whether it still conforms.
 
@@ -15,7 +16,7 @@ records the decision, risks and validation path.
 | Structure | `AGENTS.md`, `README.md`, `PROJECT_PROFILE.toon.architecture`, `docs/wiki/product/architecture.md` | What exists, where boundaries are, and how commands are shaped |
 | Lineage | `PROJECT_PROFILE.toon.decisions`, `PROJECT_PROFILE.toon.rejected_options`, `HANDOFF.toon`, `docs/decisions/`, `.agents/knowledge/` | Why choices were made, what changed, and what remains unresolved |
 | Behavior | `specs/capabilities/`, `specs/changes/`, tests selected from `docs/validation.md` | What the system promises and how those promises are verified |
-| Conformance | `.agentic-template/bin/project check`, `project ready`, CI, specialised architecture fitness functions | Whether current code still respects important constraints |
+| Conformance | `.agentic-template/bin/project check`, `project ready`, CI, specialised architecture fitness functions (passive-only, fixture labelling) | Whether current code still respects important constraints |
 
 ## Startup Query
 
@@ -52,7 +53,7 @@ guidance — including candidate categories and how to wire them into
 - InfoQ, "Comprehension at AI Speed: Building a Context Store for Evolutionary
   Architecture" (2026-07-14): https://www.infoq.com/articles/ai-speed-context-store-architecture/
 
-The useful takeaway for this template is the repo-native operating model:
+The useful takeaway for this project is the repo-native operating model:
 specs feed intent forward, tests and fitness functions feed conformance back,
-and handoff/knowledge artifacts preserve lineage. The template does not adopt a
-new storage system by default.
+and handoff/knowledge artifacts preserve lineage. No external storage system
+is adopted.

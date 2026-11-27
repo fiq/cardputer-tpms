@@ -1,3 +1,5 @@
-name: agentic-team-project-template
+name: cardputer-tpms
 
+# Embedded firmware project: no deployable services, so no compose topology.
+# Containers are recorded as not_applicable in PROJECT_PROFILE.toon.
 services: {}

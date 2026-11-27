@@ -12,10 +12,23 @@ Start with:
 ```sh
 .agentic-template/bin/project help
 .agentic-template/bin/project startup
-.agentic-template/bin/project init
 .agentic-template/bin/project check
 .agentic-template/bin/project doctor
 ```
+
+This project's specialised commands:
+
+| Command | What it runs |
+|---|---|
+| `project lint` | host build with `-Wall -Wextra -Werror` + passive-only and fixture-labelling fitness functions + `git diff --check` |
+| `project test` | CMake host build, `ctest` (C++ acceptance suite + replay demo), Python capture-tool tests |
+| `project build` | host build; set `TPMS_BUILD_FIRMWARE=1` to also cross-compile the ESP32-S3 firmware (build only, never upload) |
+| `project run` | replays `tests/fixtures/replay_demo.jsonl` through `tpms_replay` — the serial-line demonstration, no hardware |
+
+`image`, `image-test`, `e2e-test`, `contract-test`, `integration-test` and
+`component-test` are explicitly not applicable (embedded firmware project;
+physical paths are gated on owner approval — see
+`docs/runbooks/firmware-build.md`).
 
 Use `.agentic-template/bin/project docs` when you know the kind of work but not
 which document to read first.

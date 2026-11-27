@@ -20,6 +20,7 @@ COMMANDS = {
         [str(BIN / "check-tooling")],
         [str(BIN / "check-mcp")],
         [str(BIN / "check-secrets")],
+        [str(BIN / "check-passive-only")],
         [str(BIN / "context"), "check"],
         [str(BIN / "dep-audit")],
     ],
@@ -46,20 +47,26 @@ COMMANDS = {
     "doctor": [[str(BIN / "doctor")]],
     "docs": [[str(BIN / "docs-map")]],
     "self-test": [[str(BIN / "self-test")]],
+    # specialised commands (cardputer-tpms)
+    "test": [[str(BIN / "tpms-test")]],
+    "lint": [[str(BIN / "tpms-lint")]],
+    "build": [[str(BIN / "tpms-build")]],
+    "run": [[str(BIN / "tpms-run")]],
 }
 
-UNSPECIALISED = {
-    "test",
+# Commands explicitly marked not applicable for this project (specialised
+# state; each prints its reason and exits 0).
+NOT_APPLICABLE = [
+    "e2e-test",
     "contract-test",
     "integration-test",
     "component-test",
-    "e2e-test",
-    "lint",
-    "build",
-    "run",
     "image",
     "image-test",
-}
+]
+
+# All runtime commands are specialised for cardputer-tpms.
+UNSPECIALISED: set[str] = set()
 
 # Commands that may be not applicable after /specialise specialisation rather
 # than unspecialised. These are surfaced in the unspecialised set so the
@@ -105,6 +112,21 @@ def fail_unspecialised(command):
     return 2
 
 
+def not_applicable(command):
+    print("NOT APPLICABLE")
+    print()
+    reason = {
+        "image": "embedded firmware project: no deployable container image",
+        "image-test": "embedded firmware project: no deployable container image",
+        "e2e-test": "requires physical hardware and owner-approved flashing; gated, not automated",
+        "contract-test": "no external contract surface; decoder contract covered by host acceptance tests",
+        "integration-test": "live BLE integration requires sensors and owner approval; host replay is the substitute",
+        "component-test": "host component tests are part of project test; no separate component tier",
+    }.get(command, "not applicable in this project")
+    print(f"{command} is explicitly not applicable: {reason}")
+    return 0
+
+
 def main(argv):
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--list", action="store_true")
@@ -113,7 +135,7 @@ def main(argv):
     args = parser.parse_args(argv)
 
     if args.list:
-        for name in sorted(set(COMMANDS) | UNSPECIALISED | {"help"}):
+        for name in sorted(set(COMMANDS) | UNSPECIALISED | set(NOT_APPLICABLE) | {"help"}):
             print(name)
         return 0
 
@@ -123,6 +145,9 @@ def main(argv):
 
     if args.command in UNSPECIALISED:
         return fail_unspecialised(args.command)
+
+    if args.command in NOT_APPLICABLE:
+        return not_applicable(args.command)
 
     command = COMMANDS.get(args.command)
     if command is None:

@@ -29,10 +29,10 @@ pre_commit:
       command: [.agentic-template/bin/project, check-secrets]
       blocking: true
       why: a leaked credential must never reach a commit
-    - id: lint
-      command: [.agentic-template/bin/project, lint]
+    - id: passive-only
+      command: [.agentic-template/bin/check-passive-only]
       blocking: true
-      why: static analysis is the shift-left gate; keep the fast subset here
+      why: no-connect and synthetic-fixture fitness functions; sub-second, no build
     - id: wiki-drift
       command: [.agentic-template/bin/project, check-wiki]
       blocking: false
