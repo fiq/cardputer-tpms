@@ -80,3 +80,16 @@ measured values disappeared from the reporter and any future UI once a
 sleep frame followed an awake frame. `Status.last_measurement` was added
 additively (state.h) and the reporter now renders values from it; the new
 state test pins the behaviour at the core boundary.
+
+## TPMS-003 journey IA v2 (mutations M2-M6)
+
+All five were observed red under mutation, then restored and re-run green
+(the earlier M1 undo mutation section above still covers undo):
+
+| Mutation | Result |
+|---|---|
+| M2: ASSIGN enter confirms immediately without a second press | FAIL `host/ui_two_enters_stage_then_confirm`, `host/ui_esc_cancels_staged_or_returns`, `host/ui_undo_reverts_from_any_mode`, `host/ui_compare_enter_and_wheel_view`; restored → PASS |
+| M3: COMPARE fills an unassigned quadrant with a candidate pseudonym (the v1 false-association regression) | FAIL `host/display_compare_titles_and_never_shows_candidates`; restored → PASS |
+| M4: DISCOVER state word suppressed (colour without a word) | FAIL `host/display_discover_lists_candidates_without_wheel_words`, `host/display_state_words_have_distinct_colours`; restored → PASS |
+| M5: discover ages collapsed to unlabelled numbers | FAIL `host/display_ages_separate_labels`; restored → PASS |
+| M6: signal bars lose monotonic height | FAIL `host/display_signal_bars_monotonic`; restored → PASS |
