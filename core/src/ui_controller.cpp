@@ -223,7 +223,13 @@ bool UiController::console_stage(Wheel wheel, uint8_t slot, uint8_t slot_count) 
 
 bool UiController::console_stage_clear() { return wheels_.stage_clear(); }
 
-bool UiController::console_confirm() { return wheels_.confirm(); }
+bool UiController::console_confirm() {
+  if (pending_release_ != kNoSlot) {
+    pending_release_ = kNoSlot;  // consumed; the firmware applies the release
+    return true;
+  }
+  return wheels_.confirm();
+}
 
 void UiController::console_cancel() { wheels_.cancel(); }
 

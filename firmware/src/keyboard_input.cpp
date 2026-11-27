@@ -33,6 +33,7 @@ size_t keyboard_poll(UiKey* out, size_t max) {
   bool u_key = false;
   bool c_key = false;
   bool x_key = false;
+  bool r_key = false;
 
   // Published KeysState (1.0.x) carries arrows and letters in `word`
   // (printable chars) and special keys as HID usage codes in `hid_keys`.
@@ -66,6 +67,9 @@ size_t keyboard_poll(UiKey* out, size_t max) {
       case 'x':
         x_key = true;
         break;
+      case 'r':
+        r_key = true;
+        break;
       default:
         break;
     }
@@ -93,7 +97,8 @@ size_t keyboard_poll(UiKey* out, size_t max) {
   }
 
   const UiKey key =
-      gEdges.feed(up, down, left, right, enter, esc, u_key, c_key, x_key);
+      gEdges.feed(up, down, left, right, enter, esc, u_key, c_key, x_key,
+                  r_key);
   if (key == UiKey::none) {
     return 0;
   }

@@ -106,3 +106,23 @@ than host mutation: the asynchronous scan start overload
 NimBLEScan.h line 65) compiles in all three envs, and the ring-buffer
 callback contract (decode+enqueue on the BLE task, all mutation on the loop
 task) is enforced by construction in main.cpp.
+
+## Supervisor review round 2 — harness cap bug, M10, untracked frames
+
+A supervisor-driven re-check exposed a TEST-INFRASTRUCTURE defect with
+security-review consequences: `tests/host/main.cpp` capped registration at
+64 cases and SILENTLY dropped the rest. Five tests (quadrant-slot order,
+key edges, both release tests and one more) had NEVER RUN; earlier
+"green" claims for them were vacuous. The cap is now 256 with a LOUD
+failure on overflow, and all 69 cases run.
+
+| Mutation | Result |
+|---|---|
+| M10: release bound-guard made dead (`false &&`) | FAIL `host/ui_release_refuses_bound_and_out_of_range` — observed only after the harness cap fix (the test had never run before); restored → PASS |
+
+Additional fixes from this review round: `gUntrackedFrames` is labelled
+per rejected FRAME (not unique sensors) in console + JSON; `gDroppedFrames`
+is read through a mux-guarded helper; `gScanComplete` is task-shared
+volatile bool set by the NimBLE completion callback and consumed on the
+loop task; the scan remains passive-only and callback work remains
+non-blocking (enqueue only).

@@ -86,6 +86,7 @@ constexpr uint32_t kScanBurstSeconds = 5;
 constexpr uint32_t kScanRestartGuardMs = 5000UL;
 
 constexpr size_t kLineCap = 192;
+constexpr uint8_t kNoSlotIdx = 0xFF;
 
 tpms::SlotConfig gSlotConfig{};  // fresh window defaults to 10 minutes
 
@@ -127,11 +128,24 @@ PendingFrame gPending[8];
 volatile size_t gPendingHead = 0;
 volatile size_t gPendingTail = 0;
 portMUX_TYPE gPendingMux = portMUX_INITIALIZER_UNLOCKED;
-uint32_t gDroppedFrames = 0;
 
 // Sensors seen beyond the four trackable slots (supervisor blocker fix):
-// counted honestly, never silently merged, never assigned by signal.
-uint32_t gExtraSensors = 0;
+// this counts REJECTED FRAMES (one per frame the table could not accept),
+// not unique sensors — an untracked frame never becomes an identity.
+// Written only on the loop task; read by console/JSON on the same task.
+uint32_t gUntrackedFrames = 0;
+
+// Frames dropped because the pending ring was full. Written on the BLE
+// task under gPendingMux; read on the loop task through dropped_frames()
+// which takes the same mux (no torn cross-task read).
+volatile uint32_t gDroppedFrames = 0;
+
+uint32_t dropped_frames() {
+  portENTER_CRITICAL(&gPendingMux);
+  const uint32_t value = gDroppedFrames;
+  portEXIT_CRITICAL(&gPendingMux);
+  return value;
+}
 
 // An unbound slot must be quiet for at least this long before a newly
 // heard sensor may displace it (wheel-bound slots are never displaced).
@@ -156,10 +170,11 @@ void printSlot(const SlotEntry& entry, uint32_t now_ms) {
 }
 
 // Fold one decoded frame into the slot table (LOOP TASK ONLY). Slots are
-// pseudonyms: first-sighting order, with bounded displacement — a live
-// candidate or a wheel-bound slot is never evicted, and an unbound slot
-// must have been quiet for kCandidateQuietMs. Extra sensors beyond the
-// four slots are counted, not tracked.
+// pseudonyms: first-sighting order with holes reused after an operator
+// release. Bounded displacement — a live candidate or a wheel-bound slot
+// is never evicted, and an unbound slot must have been quiet for
+// kCandidateQuietMs. Frames beyond the four slots are counted as
+// UNTRACKED FRAMES (per rejected frame, not unique sensors).
 void foldFrame(const NimBLEAddress& address, const tpms::Reading& reading) {
   for (uint8_t i = 0; i < gAssignedCount; ++i) {
     if (gSlots[i].assigned && gSlots[i].address == address) {
@@ -167,6 +182,26 @@ void foldFrame(const NimBLEAddress& address, const tpms::Reading& reading) {
       printSlot(gSlots[i], millis());
       return;
     }
+  }
+  // A released slot leaves a hole: new sensors fill holes first.
+  uint8_t hole = kNoSlotIdx;
+  for (uint8_t i = 0; i < kMaxSlots; ++i) {
+    if (!gSlots[i].assigned) {
+      hole = i;
+      break;
+    }
+  }
+  if (hole != kNoSlotIdx) {
+    SlotEntry& entry = gSlots[hole];
+    entry.assigned = true;
+    entry.address = address;
+    if (hole >= gAssignedCount) {
+      gAssignedCount = static_cast<uint8_t>(hole + 1);
+    }
+    entry.slot = tpms::SensorSlot(hole, gSlotConfig);
+    entry.slot.observe(reading);
+    printSlot(entry, millis());
+    return;
   }
   if (gAssignedCount < kMaxSlots) {
     SlotEntry& entry = gSlots[gAssignedCount];
@@ -185,7 +220,7 @@ void foldFrame(const NimBLEAddress& address, const tpms::Reading& reading) {
   const uint8_t victim = tpms::choose_displacement_slot(
       slots, gAssignedCount, gUi.wheels(), millis(), kCandidateQuietMs);
   if (victim == tpms::kNoSlot) {
-    ++gExtraSensors;  // beyond four: counted, never merged into a slot
+    ++gUntrackedFrames;  // per rejected FRAME, not unique sensors
     return;
   }
   SlotEntry& entry = gSlots[victim];
@@ -196,10 +231,9 @@ void foldFrame(const NimBLEAddress& address, const tpms::Reading& reading) {
   entry.slot.observe(reading);
   char buf[kLineCap];
   std::snprintf(buf, sizeof(buf),
-                "slot=%u reused (was unbound, quiet %lus; extra seen %lu)",
+                "slot=%u reused (was unbound, quiet %lus)",
                 static_cast<unsigned>(victim),
-                static_cast<unsigned long>(quiet_ms / 1000),
-                static_cast<unsigned long>(gExtraSensors));
+                static_cast<unsigned long>(quiet_ms / 1000));
   printLine(buf);
   printSlot(entry, millis());
 }
@@ -272,6 +306,7 @@ tpms::DiagSession gDiagSession{tpms::DiagSessionConfig{}};
 void printHelp() {
   printLine("commands: help slots wheels candidates");
   printLine("  assign <FL|FR|RL|RR> <slot>   stage a wheel binding");
+  printLine("  release <slot>                 stage freeing an unbound slot");
   printLine("  wheels clear                   stage clearing all bindings");
   printLine("  confirm | cancel | undo        apply / drop / revert staged");
   printLine("  detail <slot> | detail off     wheel view (display)");
@@ -301,10 +336,11 @@ void printSlots() {
   }
   char extra[kLineCap];
   std::snprintf(extra, sizeof(extra),
-                "candidates: %u slots, %lu extra beyond four, %lu dropped",
+                "candidates: %u slots, %lu untracked frames (beyond 4), "
+                "%lu dropped",
                 static_cast<unsigned>(gAssignedCount),
-                static_cast<unsigned long>(gExtraSensors),
-                static_cast<unsigned long>(gDroppedFrames));
+                static_cast<unsigned long>(gUntrackedFrames),
+                static_cast<unsigned long>(dropped_frames()));
   printLine(extra);
 }
 
@@ -429,8 +465,26 @@ void handleConsole(uint32_t now_ms) {
       } else {
         printLine("usage: assign <FL|FR|RL|RR> <slot>");
       }
+    } else if (std::strncmp(line, "release ", 8) == 0) {
+      unsigned slot = 0;
+      if (std::sscanf(line, "release %u", &slot) == 1) {
+        if (gUi.stage_release(static_cast<uint8_t>(slot), gAssignedCount)) {
+          char buf[64];
+          std::snprintf(buf, sizeof(buf),
+                        "staged: release slot %u — type confirm or cancel",
+                        slot);
+          printLine(buf);
+        } else {
+          printLine("slot is wheel-bound or does not exist (see: slots)");
+        }
+      } else {
+        printLine("usage: release <slot>");
+      }
     } else if (std::strcmp(line, "confirm") == 0) {
-      if (gUi.console_confirm()) {
+      if (gUi.has_pending_release()) {
+        gUi.console_confirm();
+        printLine("release applied (the slot awaits a new sensor)");
+      } else if (gUi.console_confirm()) {
         printLine("applied (undo reverts the last confirmed change)");
       } else {
         printLine("nothing staged");
@@ -502,6 +556,9 @@ void renderDisplay(uint32_t now_ms) {
     case tpms::UiMode::discover:
       tpms::compose_discover(slots, gAssignedCount, gUi.selected(), now_ms,
                              &list);
+      if (gUi.has_pending_release()) {
+        tpms::add_release_banner(gUi.pending_release(), &list);
+      }
       break;
     case tpms::UiMode::assign:
       tpms::compose_assign(slots, gAssignedCount, gUi.candidate(),
@@ -615,8 +672,8 @@ String dashboard_status_json() {
     json += "}";
   }
   json += "],\"assignment\":{\"bound\":" + String(gUi.wheels().assigned_count());
-  json += ",\"extra_sensors\":" + String(gExtraSensors);
-  json += ",\"dropped_frames\":" + String(gDroppedFrames);
+  json += ",\"untracked_frames\":" + String(gUntrackedFrames);
+  json += ",\"dropped_frames\":" + String(dropped_frames());
   if (gUi.wheels().has_pending()) {
     if (gUi.wheels().pending_is_clear()) {
       json += ",\"pending\":\"clear all\"";
@@ -686,6 +743,23 @@ void loop() {
   // Fold decoded frames into the slot table (loop task only: no
   // cross-task mutation of slots, controller or serial).
   drainPending();
+
+  // Apply an operator-confirmed slot release (r key / console release):
+  // frees an UNBOUND slot so the next new sensor can take it. The slot's
+  // history is discarded deliberately; there is no undo for a release.
+  const uint8_t released = gUi.consume_confirmed_release();
+  if (released != tpms::kNoSlot && released < kMaxSlots &&
+      gSlots[released].assigned && !gUi.wheels().slot_assigned(released)) {
+    gSlots[released].assigned = false;
+    gSlots[released].address = NimBLEAddress();
+    gSlots[released].slot = tpms::SensorSlot(released, gSlotConfig);
+    char buf[kLineCap];
+    std::snprintf(buf, sizeof(buf),
+                  "slot=%u released by operator (unbound; awaiting a new "
+                  "sensor)",
+                  static_cast<unsigned>(released));
+    printLine(buf);
+  }
 
   if (static_cast<uint32_t>(now_ms - gLastActivityMs) >= kActivityPeriodMs) {
     gLastActivityMs = now_ms;
