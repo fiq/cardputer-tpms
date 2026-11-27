@@ -41,25 +41,27 @@ completed:
     static fitness wired into project check, CI updated, flake.nix dev shell
     (cmake, gcc, bluez, platformio), .gitignore for build/capture outputs
   - AGENTS.md project identity specialised, operating contract preserved
+  - W1 core slice merged to task/tpms-v1 (d9d459a) after the lead finished its
+    missing pieces (replay CLI, differential vectors, demo fixture, mutation
+    log): strict decoder, state model, reporter, diagnostic round-trip; 18
+    host acceptance cases green (ctest 2/2 including replay demo); 27-vector
+    differential cross-check vs pinned MIT reference dd5cd70
+  - integrated tree green: project lint OK, project test OK, project ready
+    PASS (8 PASS / 0 FAIL), project run demonstrates the slice end to end
+    (fresh/stale/missing/unavailable with source, age, activity counters)
 
 in_progress:
-  - worker W1 (nw-flash-flex, .worktrees/w1-core, branch w1-core): core
-    decoder/state/report/diagnostic implementation, host acceptance tests
-    S1-S12+S15-S20, differential vectors vs pinned reference, replay CLI
-  - worker W2 (nw-flash-flex, .worktrees/w2-firmware, branch w2-firmware):
-    PlatformIO firmware (NimBLE passive scan adapter), cross-compile + size,
-    firmware runbook, Cardputer board-revision intake note
-  - worker W3 (nw-flash-flex, .worktrees/w3-docs, branch w3-docs): profile +
-    CUSTOMIZE consumed, README, UI information architecture spec, wiki
-    product pages, ADR docs/decisions/0002
+  - worker W2-continue (nw-flash-flex, .worktrees/w2-firmware): firmware
+    cross-compile, size report, runbook finalisation
+  - worker W3-retry (nw-flash-flex, .worktrees/w3-docs): profile, README,
+    UI-IA spec, wiki product pages, ADR
+  - T12 remainder: final regression, evidence, knowledge capture
 
 next:
-  - merge w1-core, w2-firmware, w3-docs into task/tpms-v1 (disjoint file sets)
-  - run project lint -> test -> build -> check -> ready on the integrated tree
+  - merge w2-firmware, w3-docs into task/tpms-v1 (disjoint file sets)
+  - rerun project lint -> test -> build -> check -> ready on the integrated tree
   - fix integration breakage (build-verify-repair, max 3 identical attempts)
-  - mark scenarios verified in change.toon acceptance, set status delivered
-  - write specs/capabilities/passive-telemetry.toon from delivered deltas
-  - update HANDOFF with acceptance evidence, tests_run, team_fallback
+  - set change status delivered, verify scenarios against test evidence
   - final regression 14:33Z-14:48Z window reserved; cancel any worker still
     running at 14:33Z
 

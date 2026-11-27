@@ -179,37 +179,37 @@ tasks:
     status: done
   - id: T2
     slice: pure C++ decoder with strict validation, default and legacy profiles
-    status: pending
+    status: done
   - id: T3
     slice: sensor slot state model separating heard from measured
-    status: pending
+    status: done
   - id: T4
     slice: serial reporter with source, age, freshness and unavailable
-    status: pending
+    status: done
   - id: T5
     slice: host acceptance tests for S1-S12 including differential check against the pinned reference decoder
-    status: pending
+    status: done
   - id: T6
     slice: replay CLI that turns a capture file into the serial line format (host demonstration)
-    status: pending
+    status: done
   - id: T7
     slice: Cardputer firmware adapter (NimBLE passive scan) and cross-compiled size report
-    status: pending
+    status: in_progress
   - id: T8
     slice: passive BlueZ capture tool with pseudonymising export (S13, S14)
-    status: pending
+    status: done
   - id: T9
     slice: gist-schema TPWheelUnitInfo round-trip decoder with synthetic 3011 mV fixture, never auto-connected, framing recorded as unknown
-    status: pending
+    status: done
   - id: T10
     slice: per-unit activity accounting (advertisement, sleep, awake counts, awake window)
-    status: pending
+    status: done
   - id: T11
     slice: Cardputer UI information architecture and layout specification only (implementation gated on verified live voltage)
-    status: pending
+    status: in_progress
   - id: T12
     slice: template specialisation, commands, CI, documentation and handoff
-    status: pending
+    status: in_progress
 
 non_goals:
   - display UI implementation, wheel assignment and glyph rendering until a live voltage is verified
