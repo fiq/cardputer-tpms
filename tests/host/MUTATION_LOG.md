@@ -27,3 +27,22 @@ Tests NOT independently mutation-proven this session (lead timebox): the
 diagnostic round-trip and state-machine cases beyond the shared decode break
 above; they are exercised through the same `decode`/`observe` paths that the
 recorded mutation broke.
+
+## Post-review re-verification (Opus re-review blocker #4)
+
+S13, S14 and S17 changed after their tests were first written, so each was
+mutation-proven after the fact:
+
+| Mutation | Result |
+|---|---|
+| `--passive` removed from `build_scan_command()` (tools/tpms_capture.py) | FAIL `tools/capture_records_without_connecting`; restored → PASS |
+| `pseudonymise()` keeps addresses instead of popping them | FAIL `tools/capture_export_redacts_identifiers` ([pseudonyms] subcheck); restored → PASS |
+| `gScan->setActiveScan(false);` call removed from firmware/src/main.cpp | FAIL `host/passive_adapter_never_connects` (positive check); restored → PASS |
+
+The first S17 mutation attempt exposed a checker weakness: the positive check
+matched a *comment* mentioning `setActiveScan(false)` rather than the call.
+The check was tightened to the call form `->setActiveScan(false)` and the
+mutation re-run to prove it now fails. Additionally, removing the address
+`rec.pop` in `export` alone did NOT fail S14 — that path receives
+already-pseudonymised input, so the meaningful redaction mutation is in
+`pseudonymise()`; recorded here rather than hidden.

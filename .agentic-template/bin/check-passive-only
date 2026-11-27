@@ -31,10 +31,11 @@ FORBIDDEN = [
     "gatttool",
     "btgatt-client",
 ]
-# The firmware must positively configure passive scanning.
+# The firmware must positively configure passive scanning (call form, not a
+# comment mention: the header comments legitimately name the API).
 POSITIVE_CHECKS = {
-    "firmware/src/main.cpp": ("setActiveScan(false)",
-                              "passive scan mode must be configured explicitly"),
+    "firmware/src/main.cpp": ("->setActiveScan(false)",
+                              "passive scan mode must be configured as an actual call"),
 }
 ALLOWLIST = {  # file -> forbidden token -> reason
     "tools/tpms_capture.py": {

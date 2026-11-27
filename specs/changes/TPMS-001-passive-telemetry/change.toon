@@ -1,7 +1,7 @@
 change:
   id: TPMS-001
   title: Passive TPMS telemetry vertical slice (serial-first)
-  status: proposed
+  status: delivered
   intent: Implement and host-verify a passive advertisement decode for Tesla-protocol TPMS frames following the upstream-documented layout (not vendor specification), plus a schema round-trip of the gist TPWheelUnitInfo definition as deferred evidence; emit attributable serial output. No voltage path is claimed as verified until a real capture exists.
   audience_level: developer
   relates_to:
@@ -25,7 +25,7 @@ deltas:
     requirement: A frame that matches the Tesla company id but is not TPMS-shaped is rejected as not-a-sensor; company id alone is never identity.
     scenarios:
       - id: S20
-        when: an advertisement carries company id 0x022B with a non-TPMS shape such as a long vehicle or key advertisement, or an awake frame whose battery field is not a plausible cell voltage
+        when: an advertisement carries company id 0x022B with a non-TPMS shape such as a long vehicle or key advertisement, or an awake frame whose battery field is outside the plausible cell range 1500 to 4300 mV (kMinPlausibleBatteryMv and kMaxPlausibleBatteryMv)
         then: the frame is rejected as not-a-sensor with a reason, and nothing is decoded
   - op: ADDED
     capability: passive-telemetry
@@ -55,14 +55,14 @@ deltas:
         when: an awake frame is shorter than the eight measurement bytes
         then: the result is rejected as too short with the reason preserved
       - id: S8
-        when: an awake frame decodes to a pressure outside any tyre's plausible range
+        when: an awake frame decodes to a pressure outside the plausible range, which is -0.5 to 10.0 bar gauge (kMinPlausibleBar and kMaxPlausibleBar, core/include/tpms/protocol.h)
         then: the whole reading is rejected rather than publishing one plausible field
   - op: ADDED
     capability: passive-telemetry
     requirement: Sensor state distinguishes heard from measured, so a repeating sleep frame and a silent sensor can never present as a fresh measurement.
     scenarios:
       - id: S9
-        when: the last measurement is older than the freshness window
+        when: the last measurement is older than the freshness window, which defaults to 600000 ms (SlotConfig::fresh_window_ms, core/include/tpms/state.h)
         then: the slot reports stale and includes the measurement age
       - id: S10
         when: a slot has only ever produced sleep frames
@@ -108,7 +108,7 @@ deltas:
         when: a unit sends only the three-byte sleep frame repeatedly
         then: the counters show sleep advertisements with no awake count and no measurement
       - id: S19
-        when: an awake frame arrives after a long gap
+        when: an awake frame arrives after a gap longer than the freshness window (600000 ms default)
         then: the unit reports the gap duration, the awake count and the total advertisement count
 
 acceptance:
@@ -187,14 +187,14 @@ tasks:
     slice: serial reporter with source, age, freshness and unavailable
     status: done
   - id: T5
-    slice: host acceptance tests for S1-S12 including differential check against the pinned reference decoder
+    slice: host acceptance tests for S1-S12 and S20 including differential check against the pinned reference decoder
     status: done
   - id: T6
     slice: replay CLI that turns a capture file into the serial line format (host demonstration)
     status: done
   - id: T7
     slice: Cardputer firmware adapter (NimBLE passive scan) and cross-compiled size report
-    status: in_progress
+    status: done
   - id: T8
     slice: passive BlueZ capture tool with pseudonymising export (S13, S14)
     status: done
@@ -206,10 +206,10 @@ tasks:
     status: done
   - id: T11
     slice: Cardputer UI information architecture and layout specification only (implementation gated on verified live voltage)
-    status: in_progress
+    status: done
   - id: T12
     slice: template specialisation, commands, CI, documentation and handoff
-    status: in_progress
+    status: done
 
 non_goals:
   - display UI implementation, wheel assignment and glyph rendering until a live voltage is verified
