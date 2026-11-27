@@ -1,9 +1,12 @@
 # Plan — TPMS-001 (dependency ordered)
 
-Session start 2026-11-27T12:53Z. Shared absolute deadline **2026-11-27T14:48:54Z**.
-Final 15 minutes (from 14:33Z) are reserved for regression and handoff. No
-extension is assumed; an extra hour exists only if a Claude Opus review of this
-plan authorises it. Work stops and workers are cancelled at 14:33Z regardless.
+Session start 2026-11-27T12:53Z (confirmed by `date -u` at 13:58Z:
+2026-11-27T13:58:19Z — the reviewer's environment showing 11-28 is a local
+timezone artifact; all times here are UTC). Shared absolute deadline
+**2026-11-27T14:48:54Z**. Final 15 minutes (from 14:33Z) are reserved for
+regression and handoff. **Only the user may authorise an extension**; no
+reviewer can grant budget, and none is assumed. Work stops and workers are
+cancelled at 14:33Z regardless.
 
 ## Constraints that shape the plan (hard gates)
 
@@ -16,7 +19,7 @@ plan authorises it. Work stops and workers are cancelled at 14:33Z regardless.
 | No global config | No NixOS or system-level changes; dev shell lives in `flake.nix`. | review |
 | No sensor identity in fixtures | Addresses/names replaced by sequential pseudonyms on export; unsalted hashes forbidden (a 48-bit MAC is brute-forceable); only labelled synthetic fixtures are committed; real captures stay local and uncommitted. | S14 |
 | Three strikes | Stop repeating an identical repair after three attempts; record evidence and next hypothesis. | lead |
-| UI gate | No UI implementation until a live sensor voltage measurement path is verified. Pass rule: ≥3 awake frames from the owner's own sensor, decoded mV within 1500–4300, stable within ±50 mV across those frames, seen on at least 3 of 4 wheel positions, cross-checked against one independent reference reading. Until then UI is design-only. | gate definition recorded here and in `PROJECT_PROFILE.toon` |
+| UI gate | No UI implementation until a live sensor voltage measurement path is verified. Pass rule: ≥3 awake frames from the owner's own sensor, decoded mV within 1500–4300, stable within ±50 mV across those frames, seen on at least 3 of 4 distinct sensors. (No independent voltmeter reference exists for a sealed in-wheel sensor, so no reference-reading clause is claimed; wheel *positions* are not yet assignable — the gate counts distinct sensors.) Until then UI is design-only. | gate definition recorded here and in `PROJECT_PROFILE.toon` |
 | Budget authority | An extra hour is authorised by the user only. A Claude Opus review is a precondition the user may require, never a grant. | plan text |
 
 ## Static fitness functions (wired into `project check`)

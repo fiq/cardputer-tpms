@@ -4,30 +4,58 @@ axis: product
 
 # Operations
 
-Document runtime topology, deployment, health checks, migration order and
-rollback or forward-fix policy after project specialisation.
+## Passive capture (host)
 
-Do not add cloud emulators, Kubernetes or service dependencies without evidence.
+```sh
+python3 tools/tpms_capture.py capture --interface hci0 --duration 60 \
+    --out captures/session.jsonl
+```
 
-## Observability
+Passive by construction: `hcitool lescan --passive` (the controller listens,
+transmits nothing) while `btmon` observes the advertising reports. No GATT,
+no connection, no scan request. Addresses are never written to the capture;
+units get sequential pseudonyms (`unit-0001`, …). Real captures stay local
+and uncommitted. Convert an existing btmon dump with the `parse` subcommand.
 
-Design for prod from the start. Every generated project records an
-observability decision at `/specialise` covering traces, structured logs and
-metrics.
+## Export for fixtures
 
-- prefer OpenTelemetry (OTel) as the unified standard for traces and metrics;
-- structured JSON logs with correlation IDs tie logs to traces;
-- local instrumentation that works in dev and CI, not just prod — make the
-  local collector opt-in;
-- do not log sensitive data, credentials, bearer tokens or signed URLs.
+```sh
+python3 tools/tpms_capture.py export captures/session.jsonl --out fixture.jsonl
+```
 
-See `specialise/observability`.
+Removes any address/name fields, enforces sequential pseudonyms, adds
+`"label": "synthetic"`, and fails if any MAC-like string survives. Only
+labelled synthetic fixtures may be committed; a fitness function enforces it.
 
-## Dependency vulnerability audit
+## Replay a capture through the serial reporter
 
-`project dep-audit` scans dependency manifests with osv-scanner via a
-repeatable ladder: a devshell-provided tool first, then a pinned container
-(`ghcr.io/google/osv-scanner`), then an explicit skip. A skip is never a silent
-pass — it prints a visible warning and records the reason. The audit runs as
-part of `project check` and therefore in CI. With no dependency manifests it
-reports `not_applicable`.
+```sh
+.agentic-template/bin/project run            # built-in labelled synthetic demo
+build-host/apps/tpms_replay/tpms_replay captures/session.jsonl
+```
+
+## Firmware build (build only — flashing gated)
+
+```sh
+nix develop
+export PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core
+cd firmware && pio run -e cardputer
+```
+
+See `docs/runbooks/firmware-build.md` for the size report (RAM 9.1%,
+flash 15.3%), the board-target fallback and the three-attempt LDF evidence.
+
+**Flashing and serial-port access require explicit owner approval.** There is
+deliberately no upload command in the runbook, and no agent session may run
+one. The board revision of the owner's unit is unconfirmed against M5Stack
+documentation.
+
+## Diagnosing "no measurements"
+
+1. Read the activity lines: are advertisements arriving at all?
+2. Sleep-only counters with zero awake counts mean the sensor is heard but
+   never measured — expected while parked; the upstream evidence suggests
+   these units may only measure while driving.
+3. If awake frames never appear across a drive, the passive advertisement
+   path is undeliverable for these sensors; the owner-approved diagnostic
+   path is the alternative, and it is not implemented.

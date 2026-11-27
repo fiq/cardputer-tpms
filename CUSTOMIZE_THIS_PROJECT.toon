@@ -1,65 +1,88 @@
 project:
-  name: null
-  purpose: null
+  name: cardputer-tpms
+  purpose: >-
+    Offline MIT-licensed diagnostic firmware for the M5Stack Cardputer that
+    reads Tesla-protocol BLE TPMS sensors passively and reports pressure,
+    temperature and tyre battery voltage with honest freshness. Consumed by
+    /specialise on 2026-11-27.
   concept_date: 2026-05-16
-  status: template
+  status: consumed
 
 budget:
-  appetite: infer    # constrained | moderate | comfortable | generous
-  notes: null
+  appetite: constrained
+  notes: >-
+    120-minute delivery window on 2026-11-27; smallest sufficient architecture
+    mandatory; UI gated on verified live voltage.
 
 domain:
-  summary: null
-  primary_users: []
-  core_capabilities: []
-  non_goals: []
+  summary: >-
+    Passive tyre-pressure monitoring for a 2022 Tesla Model 3: decode, state
+    and reporting of TPMS measurements without the vehicle API.
+  primary_users:
+    - owner (technical hobbyist)
+  core_capabilities:
+    - passive BLE capture and strict frame decode
+    - heard-vs-measured sensor state with activity counters
+    - serial reporter with source, age and unavailable
+    - deferred TPWheelUnitInfo diagnostic round-trip
+  non_goals:
+    - Tesla API, cloud, Wi-Fi, LoRa, mesh
+    - battery percentage or remaining life
+    - GATT connection without approval
 
 audience:
-  skill_level: infer
-  app_shape: infer
-  language_by_role: []
+  skill_level: technical_hobbyist
+  app_shape: embedded_firmware_single_device
+  language_by_role:
+    - C++17 core and firmware
+    - Python host tooling
   right_sizing:
-    smallest_sufficient: infer
-    deliberately_excluded: []
-    revisit_when: []
-    bought_in: false
+    smallest_sufficient: serial-first passive slice, host-verifiable
+    deliberately_excluded:
+      - display UI (gated)
+      - SD history
+      - diagnostic GATT path
+    revisit_when:
+      - UI gate pass rule met
+      - owner approves a diagnostic read
+    bought_in: true
 
 narrative:
   inline: null
-  file: null
+  file: TPMS-BRIEF.md
 
 architecture:
-  style: infer
-  application_shape: infer
-  language: infer
-  framework: infer
-  build: infer
-  deployment: infer
-  persistence: infer
-  messaging: infer
+  style: layered_by_transport
+  application_shape: embedded_firmware_single_device
+  language: C++17 / Python 3
+  framework: Arduino + NimBLE-Arduino (device), CMake (host)
+  build: nix dev shell + CMake + PlatformIO
+  deployment: device_flash_gated_on_owner_approval
+  persistence: none
+  messaging: none
   external_services: []
 
 development:
   local_environment:
     nix: required
-    containers: infer
+    containers: not_applicable
   commands:
-    test: specialise
-    lint: specialise
-    build: specialise
-    integration_test: specialise
-    run: specialise
-    image: specialise
+    test: specialised (.agentic-template/bin/project test)
+    lint: specialised (.agentic-template/bin/project lint)
+    build: specialised (.agentic-template/bin/project build)
+    integration_test: not_applicable (live BLE gated)
+    run: specialised (.agentic-template/bin/project run)
+    image: not_applicable
 
 static_analysis:
   categories:
-    lint: infer
-    type_check: infer
-    sast: infer
-    dependency_scan: infer
-    complexity: infer
-    dast: infer
-  tools: infer
+    lint: compile warnings-as-errors
+    type_check: cxx_strict
+    sast: secret_scan_and_passive_only_fitness
+    dependency_scan: osv_scanner_via_dep_audit
+    complexity: deferred
+    dast: not_applicable
+  tools: cmake -Werror, check-passive-only, check-secrets
   revisit_trigger: tool_deprecation_or_better_alternative
   enforce_in_ci: true
   pre_commit_hook: opt_in
@@ -67,42 +90,42 @@ static_analysis:
 testing:
   philosophy: testing_trophy
   test_first: true
-  harness: specialise
+  harness: ctest + python unittest + static fitness functions
   layers:
-    unit: infer
-    contract: infer
-    integration: infer
-    component: infer
-    e2e: infer
+    unit: cxx host suite (decoder, state, report, diagnostic)
+    contract: differential vectors vs pinned reference decoder
+    integration: replay demo on synthetic capture
+    component: capture tool unit tests
+    e2e: gated_on_owner_approval_and_hardware
   real_dependency_policy:
     cheap_and_semantically_important: use_real
     expensive_or_remote: substitute_or_later_fidelity
 
 persistence:
-  engine: infer
-  provider: infer
-  migrations: required_if_relational
+  engine: none
+  provider: none
+  migrations: not_applicable
 
 containers:
-  application_image: infer
-  local_runtime: infer
-  compose_required: infer
+  application_image: not_applicable
+  local_runtime: none
+  compose_required: false
   platform_smoke: optional
 
 deployment:
   pipeline:
-    status: infer
-    target: infer
-    promotion: infer
-    revisit_trigger: deployment_target_selected
-  cd_tool: infer
+    status: gated
+    target: device_flash
+    promotion: manual_owner_approval
+    revisit_trigger: owner approves first flash
+  cd_tool: none
 
 observability:
-  traces: infer
-  logs: structured
-  metrics: infer
-  local_collector: infer
-  revisit_trigger: ...
+  traces: not_applicable
+  logs: structured_serial_lines
+  metrics: per_slot_activity_counters
+  local_collector: serial_port_after_approval
+  revisit_trigger: display UI implemented
 
 agents:
   mode: hybrid
@@ -118,7 +141,7 @@ agents:
     independent_review_where_valuable: true
   team:
     enabled: true
-    max_persistent_teammates: 3
+    max_persistent_teammates: 0
     roles:
       product_owner:
         enabled: true
@@ -236,11 +259,7 @@ generation:
     - recommend smallest architecture
     - ask only high-impact unresolved questions
     - specialise runtime
-    - specialise persistence
-    - specialise messaging where required
     - specialise test harness
-    - specialise SQL migration strategy where relational persistence exists
-    - specialise application build container where appropriate
     - configure Nix development shell
     - configure repository commands
     - configure agent topology

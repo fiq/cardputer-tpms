@@ -1,41 +1,73 @@
 project:
-  state: template
+  state: specialised
   confidence: medium
   concept_date: 2026-05-16
-  concept_date_reason: original decision date for creating this template
+  concept_date_reason: original template decision date; cardputer-tpms instantiated 2026-11-27
 
 budget:
-  appetite: unknown    # constrained | moderate | comfortable | generous
+  appetite: constrained
   influence_on_right_sizing: a constrained budget makes the smallest sufficient architecture mandatory and scope must be aggressively thin-sliced
   revisit_trigger: budget appetite changes or project scope changes
 
 audience:
-  skill_level: unknown
-  app_shape: unknown
-  language_by_role: []
+  skill_level: technical_hobbyist
+  app_shape: embedded_firmware_single_device
+  language_by_role:
+    - C++17 core and firmware (owner + agents)
+    - Python host tooling (agents)
   right_sizing:
-    smallest_sufficient: template has no application architecture yet
-    deliberately_excluded: []
+    smallest_sufficient: pure C++17 decode core with host tests, one serial reporter, one passive adapter per transport (BlueZ tool, NimBLE firmware); no UI, no persistence, no history
+    deliberately_excluded:
+      - display UI implementation (gated on live voltage, ADR-002)
+      - SD/CSV history, trends, min/max/median
+      - battery percentage or remaining-life model
+      - GATT diagnostic connection (approval-gated, unknown VCSEC framing)
+      - wheel position assignment (placeholder slots by first sighting)
+      - cloud, Wi-Fi, Tesla API, LoRa, mesh, extra hardware
     revisit_when:
-      - project instantiated via /specialise
-    bought_in: false
+      - UI gate pass rule met (>=3 awake frames from owner sensor, 1500-4300 mV, +/-50 mV, >=3 of 4 distinct sensors)
+      - owner approves a live diagnostic read
+      - passive advertisement path proves unable to deliver awake frames
+    bought_in: true
 
 facts:
-  - id: template_repository
-    observation: repository is a reusable AI-first project template
+  - id: protocol_evidence_pinned
+    observation: decode rules, the one real sleep capture, the Synacktiv slide value and the gist schema are pinned with revisions and access dates in CON-001 and docs/intake
     evidence:
-      - AGENTS.md
-      - CUSTOMIZE_THIS_PROJECT.toon
+      - .agents/knowledge/contracts/CON-001-tesla-tpms-protocol-evidence.md
+      - docs/intake/2026-11-27-synacktiv-slide14.txt
+      - docs/intake/2026-11-27-gist-vcsec-proto-excerpt.md
     confidence: high
+  - id: core_host_verified
+    observation: 18 host acceptance cases pass, including a 27-vector differential cross-check against the pinned MIT reference decoder
+    evidence:
+      - tests/host/MUTATION_LOG.md
+      - .agentic-template/bin/project test
+    confidence: high
+  - id: firmware_cross_compiled
+    observation: ESP32-S3 build succeeds at RAM 9.1 percent and flash 15.3 percent, build-only, nothing flashed
+    evidence:
+      - docs/runbooks/firmware-build.md
+    confidence: high
+  - id: board_module_confirmed_revision_not
+    observation: official M5Stack docs confirm Cardputer-Adv is built on the Stamp-S3A module (ESP32-S3FN8, 8MB flash, 240x135); the exact unit revision is not confirmed
+    evidence:
+      - docs/intake/2026-11-27-cardputer-board-revision.md
+    confidence: medium
 
 inferences:
-  - id: no_application_runtime_yet
-    conclusion: template state intentionally has no Java, Python, Node, Elixir or Godot runtime
+  - id: advert_voltage_hypothesis
+    conclusion: an awake advertisement carries battery millivolts at offsets 6-7, pressure as absolute kPa, temperature as Celsius plus 50
     based_on:
-      - no_runtime_manifest_present
-      - generic_nix_shell
-    confidence: high
-    validation: run .agentic-template/bin/inspect-project after customisation
+      - protocol_evidence_pinned
+    confidence: medium
+    validation: capture an awake frame from the owner's sensor and compare with a second decode path
+  - id: advert_path_may_be_sleep_only
+    conclusion: these sensors may never advertise while awake, making the passive advertisement path undeliverable for measurements
+    based_on:
+      - upstream observed no awake advertisement in three hours
+    confidence: medium
+    validation: run the passive capture tool during a drive and read the activity counters
 
 decisions:
   - id: project_concept_date
@@ -60,16 +92,14 @@ decisions:
       - .agents/skills/init/SKILL.md
     consequence_if_changed: init workflow becomes harder to reason about
   - id: mit_template_license
-    decision: include MIT license in template state
+    decision: keep the MIT license for the specialised project
     reason:
-      - permissive default for reusable template
-      - /specialise must re-evaluate license fit
-    confidence: medium
+      - brief requires MIT; both upstream protocol references are MIT
+    confidence: high
     status: active
     validation:
       - LICENSE
-      - .agents/skills/init/SKILL.md
-    consequence_if_changed: downstream projects may need a different license
+    consequence_if_changed: downstream reuse changes
   - id: truthful_git_provenance
     decision: use real commit author and committer dates
     reason:
@@ -83,63 +113,55 @@ decisions:
   - id: canonical_project_script
     decision: use .agentic-template/bin/project as the stable repository command surface
     reason:
-      - avoids colliding with downstream projects that already have a Makefile
+      - avoids colliding with projects that already have a Makefile
       - keeps command dispatch testable with Python standard library
-      - leaves runtime-specific build tools free for project specialisation
     confidence: high
     status: active
     validation:
       - .agentic-template/bin/project --list
       - .agentic-template/bin/project check
-    consequence_if_changed: generated projects may inherit confusing or conflicting command wrappers
+    consequence_if_changed: generated projects may inherit confusing wrappers
   - id: repository_local_knowledge_layer
     decision: use .agents/knowledge for durable knowledge, proposals and graph-like relationships
     reason:
       - preserves HANDOFF.toon as active task state
-      - keeps Superpowers focused on engineering workflow
       - gives agents searchable local context without external infrastructure
     confidence: high
     status: active
     validation:
       - .agents/knowledge/README.md
       - .agentic-template/bin/check-knowledge
-    consequence_if_changed: agents may duplicate guidance or lose durable learnings between sessions
+    consequence_if_changed: agents may duplicate guidance or lose learnings
   - id: repo_native_context_store
     decision: treat the repository as the context store for agents and humans
     reason:
       - keeps structure, lineage, behavior and conformance versioned with code
       - avoids adding external memory infrastructure before project evidence exists
-      - gives fresh sessions deterministic artifacts to query before planning
     confidence: high
     status: active
     validation:
       - docs/context-store.md
       - .agentic-template/bin/project docs
-      - .agentic-template/bin/project check
-    consequence_if_changed: agents may depend on stale remembered context or ungoverned external stores
+    consequence_if_changed: agents may depend on stale remembered context
   - id: structured_data_policy_configurable
-    decision: allow generated projects to choose TOON or S-expressions by semantic purpose
+    decision: allow TOON or S-expressions by semantic purpose
     reason:
       - TOON is readable and diff-friendly for state and contracts
       - S-expressions are compact and regular for rule predicates and computation
-      - explicit policy prevents format drift across agent handoffs
     confidence: medium
     status: active
     validation:
       - docs/structured-data.md
-      - .agentic-template/bin/check-project-profile
-    consequence_if_changed: agents may mix semantic formats without a recorded reason
+    consequence_if_changed: agents may mix semantic formats without reason
   - id: architecture_fitness_functions
-    decision: generated projects identify top architecture risks and encode cheap deterministic fitness functions where practical
+    decision: encode cheap deterministic fitness functions for the top architecture risks
     reason:
       - moves repeated conformance checks out of ad hoc review memory
-      - keeps AI-led changes aligned with architecture characteristics
       - makes handoffs explicit about constraint changes
     confidence: medium
     status: active
     validation:
       - docs/validation.md
-      - docs/context-store.md
       - .agentic-template/bin/project ready
     consequence_if_changed: architecture drift remains dependent on reviewer recall
   - id: portable_context_router
@@ -147,125 +169,184 @@ decisions:
     reason:
       - capable models lose reasoning to duplicated and contradictory guidance
       - unfamiliar runtimes and high-risk work still need explicit scaffolding
-      - a template cannot know which model or runtime will read it
     confidence: medium
     status: active
     validation:
       - .agentic-template/bin/project context check
-      - .agentic-template/bin/project context test
       - docs/wiki/method/context-router.md
-    consequence_if_changed: context size becomes a fixed guess that is wrong for some readers
+    consequence_if_changed: context size becomes a fixed guess
   - id: capability_by_observation_not_registry
     decision: license lean context from fixture-scored behaviour, never from model identity
     reason:
       - self-reported identity can be absent or wrong
       - the same model behaves differently across runtimes
-      - a model registry is stale the week after it is written
     confidence: medium
     status: active
     validation:
       - .agents/context/qualification/QUALIFICATION.toon
-      - .agentic-template/fixtures/qualification-repo
-    consequence_if_changed: routing becomes a reputation judgement rather than evidence
+    consequence_if_changed: routing becomes a reputation judgement
   - id: wiki_method_product_axis
     decision: every wiki page declares axis method or product, matching its directory
     reason:
       - methodology is inherited from the template; product documentation is written by the project
-      - generated-project users should not read template procedure beside their domain model
-      - agents need to know which pages they rewrite after /specialise
     confidence: high
     status: active
     validation:
-      - .agentic-template/bin/project context check
       - docs/wiki/index.md
-    consequence_if_changed: generated wikis interleave inherited procedure with project knowledge
+    consequence_if_changed: generated wikis interleave procedure with domain knowledge
   - id: yaml_skill_frontmatter_deviation
     decision: keep skill frontmatter in YAML despite the TOON default for state
     reason:
       - native skill loaders in supported hosts parse YAML
-      - the parsed subset is identical, so one parser serves both
     confidence: high
     status: active
     validation:
       - .agentic-template/lib/skills.py
-    consequence_if_changed: skills stop loading natively in at least one supported runtime
+    consequence_if_changed: skills stop loading natively
   - id: static_analysis_from_specialise
-    decision: every generated project makes an explicit static-analysis decision at /specialise
+    decision: static analysis runs as an explicit specialised gate
     reason:
       - shift-left: catch defects before tests and review
       - deterministic enforcement via project lint and CI
-      - evolvable tool choices with deprecation revisit triggers
-      - adaptable across runtimes: pick the right tools per language, pivot easily
     confidence: medium
     status: active
     validation:
-      - .agents/skills/specialise/static-analysis/SKILL.md
       - .agentic-template/bin/project lint
     consequence_if_changed: static analysis may be omitted or ad hoc
   - id: nix_first_build_pipeline
-    decision: every generated project makes an explicit build decision at /specialise; Nix owns the toolchain
+    decision: Nix owns the toolchain; host build is CMake, device build is PlatformIO
     reason:
       - repeatability: same commit produces same artefact locally and in CI
-      - Nix-first for developer tooling; container build for deployable artefacts
-      - evolvable build targets (container, Lambda zip, static binary, etc.)
+      - dev shell provides cmake, gcc, bluez, platformio
     confidence: medium
     status: active
     validation:
-      - .agents/skills/specialise/build-pipeline/SKILL.md
+      - flake.nix
       - .agentic-template/bin/project build
-    consequence_if_changed: builds may be non-reproducible or ad hoc
+    consequence_if_changed: builds may be non-reproducible
   - id: deployment_pipeline_from_specialise
-    decision: every generated project records a deployment pipeline decision at /specialise
+    decision: deployment target is the device flash, gated on owner approval
     reason:
-      - catered from the start, even when deferred
-      - evolvable targets (container, Lambda, Fly, static, etc.)
-      - promotion model recorded (automated, manual, deferred)
-    confidence: medium
+      - embedded firmware has no server deployment
+      - flashing is a physical, irreversible-ish action owned by the human
+    confidence: high
     status: active
     validation:
-      - .agents/skills/specialise/deployment-pipeline/SKILL.md
-    consequence_if_changed: deployment may be implicit or ad hoc
+      - docs/runbooks/firmware-build.md
+    consequence_if_changed: deployment may be implicit
   - id: observability_from_specialise
-    decision: every generated project records an observability decision at /specialise
+    decision: observability is the serial line plus activity counters
     reason:
-      - design for prod from the start, not bolted on
-      - OTel traces, structured logs, metrics with correlation IDs
-      - local instrumentation that works in dev and CI
+      - no network or display in the slice
+      - serial lines carry source, age, freshness and counters for diagnosis
     confidence: medium
     status: active
     validation:
-      - .agents/skills/specialise/observability/SKILL.md
-    consequence_if_changed: observability may be omitted or prod-only
+      - core/include/tpms/report.h
+    consequence_if_changed: field diagnosis loses its only channel
+  - id: serial_first_passive_slice
+    decision: first slice is a host-verifiable passive decode with a serial reporter; UI is design-only
+    reason:
+      - brief gates UI on a verified measurement path
+      - no real awake frame exists to verify against
+    confidence: high
+    status: active
+    validation:
+      - .agents/knowledge/decisions/ADR-002-serial-first-passive-slice.md
+      - specs/changes/TPMS-001-passive-telemetry/plan.md
+    consequence_if_changed: UI investment precedes evidence
+  - id: passive_scan_only_transport
+    decision: passive BLE scan mode only, enforced by a static fitness function
+    reason:
+      - active scanning transmits scan requests to the sensor
+      - no connection, request or write is permitted without approval
+    confidence: high
+    status: active
+    validation:
+      - .agentic-template/bin/check-passive-only
+      - firmware/src/main.cpp
+    consequence_if_changed: the device could probe sensors
+  - id: ui_gated_on_live_voltage
+    decision: no UI implementation until the gate passes (>=3 awake frames from owner sensor, 1500-4300 mV, +/-50 mV, >=3 of 4 distinct sensors)
+    reason:
+      - battery voltage is the primary outcome and is unverified
+      - no independent reference exists for a sealed sensor, so no reference clause is claimed
+    confidence: high
+    status: active
+    validation:
+      - docs/product/ui-information-architecture.md
+    consequence_if_changed: UI could imply measurements that do not exist
+  - id: synthetic_labelling_for_fixtures
+    decision: every committed fixture is labelled synthetic and checked by a fitness function
+    reason:
+      - no real awake frame exists; unlabelled synthetic data reads as captured evidence
+      - the only real frame is the upstream sleep capture, recorded in CON-001
+    confidence: high
+    status: active
+    validation:
+      - .agentic-template/bin/check-passive-only
+      - tests/fixtures/
+    consequence_if_changed: fabricated evidence could enter the repo
+  - id: gist_schema_roundtrip_is_deferred_evidence
+    decision: TPWheelUnitInfo is decoded only from synthetic gist-schema bytes; live use needs approval
+    reason:
+      - the real reply's VCSEC framing, signing and encryption are unknown
+      - an active connection is forbidden without approval
+    confidence: high
+    status: active
+    validation:
+      - core/src/diagnostic.cpp
+      - .agents/knowledge/contracts/CON-001-tesla-tpms-protocol-evidence.md
+    consequence_if_changed: a live path could be assumed to exist
 
 unknowns:
-  - id: target_project_domain
-    question: What domain and users will a generated project serve?
+  - id: vcsec_framing_unknown
+    question: What wraps the real TPWheelUnitInfo reply (VCSEC envelope, signing, session state)?
     why_it_matters:
-      - affects architecture recommendation
-      - affects test harness risks
-      - affects persistence and integration choices
-    evidence: []
-    working_assumption: unknown_until_template_instantiated
-    consequence_if_wrong: /specialise may recommend the wrong thin slice
+      - determines whether a diagnostic read is even possible without the car
+    evidence:
+      - .agents/knowledge/contracts/CON-001-tesla-tpms-protocol-evidence.md
+    working_assumption: unknown_until_real_reply_captured
+    consequence_if_wrong: diagnostic path stays unreachable
     blocking: false
     validation:
-      - inspect CUSTOMIZE_THIS_PROJECT.toon
-      - inspect repository evidence
-      - ask smallest useful question set
+      - capture one real reply with owner approval
     status: open
-  - id: application_runtime
-    question: Which runtime and framework does the instantiated project need?
+  - id: cardputer_unit_revision
+    question: Is the owner's unit Cardputer ADV on Stamp-S3A, and is the devkit board target flash-compatible?
     why_it_matters:
-      - determines dev shell extensions
-      - determines test harness
-      - determines build container strategy
-    evidence: []
-    working_assumption: infer_from_repository_evidence
-    consequence_if_wrong: build and test commands may be specialised incorrectly
+      - flashing a wrong target can brick the device
+    evidence:
+      - docs/intake/2026-11-27-cardputer-board-revision.md
+    working_assumption: esp32-s3-devkitc-1 build target matches ESP32-S3FN8 8MB
+    consequence_if_wrong: firmware may not boot on the owner's unit
     blocking: false
     validation:
-      - .agentic-template/bin/inspect-project
-      - discovery runtime skills
+      - owner confirms board marking before any flash (approval-gated anyway)
+    status: open
+  - id: awake_advert_existence
+    question: Will the owner's sensors ever advertise while awake?
+    why_it_matters:
+      - the whole passive measurement path depends on it
+    evidence:
+      - upstream observed no awake advertisement in three hours
+    working_assumption: unknown; sleep frames expected at about 1 Hz
+    consequence_if_wrong: measurements require the gated diagnostic path
+    blocking: false
+    validation:
+      - run tools/tpms_capture.py during a drive and read activity counters
+    status: open
+  - id: pressure_temperature_encoding
+    question: Are the default-profile encodings (absolute kPa, Celsius plus 50) correct for these sensors?
+    why_it_matters:
+      - wrong scaling publishes wrong numbers
+    evidence:
+      - CON-001 inference section; legacy profile kept for A/B
+    working_assumption: default profile per upstream analysis
+    consequence_if_wrong: values plausible but wrong by scale
+    blocking: false
+    validation:
+      - compare an awake decode against a tyre gauge
     status: open
 
 rejected_options:
@@ -280,56 +361,59 @@ rejected_options:
     option: include Kafka, Redis, database, Kubernetes or LocalStack by default
     reason_rejected:
       - no template-state evidence justifies them
-      - increases decision fatigue
     evidence:
       - compose.yaml
-  - id: template_makefile_facade
-    option: keep a template Makefile as the canonical command facade
+  - id: gatt_diagnostic_connection_now
+    option: implement the TPDataRequest/TPWheelUnitInfo live path in this slice
     reason_rejected:
-      - can conflict with legitimate downstream project Makefiles
-      - Make target hierarchies can hide behaviour and confuse agents
-      - .agentic-template/bin/project is explicit and directly testable
+      - requires an active connection, forbidden without owner approval
+      - VCSEC framing, signing and session state are unknown
     evidence:
-      - .agentic-template/bin/project
-  - id: model_capability_registry
-    option: maintain a table of models and their context capabilities
+      - .agents/knowledge/contracts/CON-001-tesla-tpms-protocol-evidence.md
+  - id: battery_percentage_model
+    option: map millivolts to percentage or remaining life
     reason_rejected:
-      - stale within weeks of being written
-      - self-reported identity is unreliable
-      - the same model differs by runtime
+      - no validated chemistry/discharge model; brief forbids it
     evidence:
-      - .agents/context/qualification/QUALIFICATION.toon
-  - id: host_auto_memory_for_project_facts
-    option: rely on host-managed automatic memory instead of repository state
+      - TPMS-BRIEF.md
+  - id: vendoring_upstream_decoder
+    option: copy the MIT reference decoder into this repository
     reason_rejected:
-      - not portable across Claude Code, Codex, OpenCode and Roo
-      - unversioned, unreviewable and invisible to CI
-      - becomes a second source of truth beside the repo-native context store
+      - reimplementation against the documented layout with a differential cross-check keeps licence hygiene and proves independence
     evidence:
-      - docs/context-store.md
+      - tests/host/gen_differential.py
+  - id: display_ui_now
+    option: implement the Cardputer display UI in this slice
+    reason_rejected:
+      - gated on verified live voltage (ADR-002); no real awake frame exists
+    evidence:
+      - docs/product/ui-information-architecture.md
 
 architecture:
-  application_shape: unknown
-  language: unknown
-  framework: unknown
-  build_system: unknown
+  application_shape: embedded_firmware_single_device_with_host_tooling
+  language: C++17 (core, firmware), Python 3 (host capture tool)
+  framework: Arduino + NimBLE-Arduino 1.4.x (ESP32-S3)
+  build_system: CMake (host), PlatformIO (device), Nix dev shell
   integrations:
-    messaging: none_known
+    messaging: none
     external_services: []
   persistence:
-    kind: unknown
-    provider: unknown
+    kind: none
+    provider: none
 
 testing:
-  harness: unspecialised
-  layers: []
+  harness: ctest host suite + Python unittest tool tests + static fitness functions
+  layers:
+    - unit (decoder, state, reporter, diagnostic)
+    - acceptance (spec scenarios S1-S20 mapped to test ids)
+    - component-integration (replay demo, passive-only static check)
   test_first: true
   philosophy: testing_trophy
 
 structured_data:
   control_files:
     format: toon
-    reason: template bootstrap tools read PROJECT_PROFILE.toon, HANDOFF.toon and CUSTOMIZE_THIS_PROJECT.toon
+    reason: bootstrap tools read PROJECT_PROFILE.toon, HANDOFF.toon and CUSTOMIZE_THIS_PROJECT.toon
   state_and_contracts:
     format: toon
     allowed:
@@ -348,18 +432,18 @@ structured_data:
 
 containers:
   application_image: not_applicable
-  reason: template repository has no deployable application runtime
+  reason: embedded firmware project; no deployable service or web application
   image_test: not_applicable
-  compose: minimal_template
+  compose: none_by_decision
 
 infrastructure:
-  local_topology: nix
-  deployment_target: unknown
+  local_topology: nix dev shell with host CMake build and PlatformIO device build
+  deployment_target: device_flash_gated_on_owner_approval
   iac:
-    status: deferred
+    status: not_applicable
     tool: null
     validation_command: null
-    revisit_trigger: deployment target selected during project instantiation
+    revisit_trigger: if a cloud companion app is ever added
 
 tooling:
   superpowers:

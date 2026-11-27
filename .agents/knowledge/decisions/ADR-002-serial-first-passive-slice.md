@@ -45,8 +45,9 @@ connection that this run forbids without approval).
 4. UI is designed (information architecture, layout, type scale) but not
    implemented. The gate's pass rule: at least 3 awake frames from the owner's
    own sensor, decoded millivolts within 1500–4300, stable within ±50 mV across
-   those frames, seen on at least 3 of 4 wheel positions, cross-checked against
-   one independent reference reading.
+   those frames, seen on at least 3 of 4 distinct sensors. No independent
+   reference-reading clause is claimed: a sealed in-wheel sensor has no
+   independent voltmeter, and wheel positions are not yet assignable.
 
 ## Consequences
 

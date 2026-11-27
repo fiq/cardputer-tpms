@@ -1,416 +1,120 @@
-# Agentic Team Project Template
+# cardputer-tpms
 
-A framework for AI agents and humans to collaborate on principal-level engineering decisions. **Technology and agent agnostic.** Works with any coding agent that can read Markdown and run shell commands (Claude, Codex, Copilot, etc.). Reduces decision fatigue through evidence-driven discovery, structured semantic state, and composable workflows that adapt to your skill level and project complexity.
+Offline, MIT-licensed TPMS diagnostic firmware for the M5Stack Cardputer
+(ESP32-S3) that reads Tesla-protocol BLE tyre sensors **passively** and
+reports pressure, temperature and tyre battery voltage with honest freshness.
+Target vehicle: a 2022 Tesla Model 3. No Tesla API, no cloud, no Wi-Fi.
 
-## What this solves
+**What is proven here (software):** a pure C++17 decode core with 18 passing
+host acceptance cases, a 27-vector differential cross-check against the
+pinned MIT reference decoder, a replay CLI demonstration, a passive BlueZ
+capture tool, and an ESP32-S3 firmware cross-compile (RAM 9.1%, flash 15.3%).
 
-**Problem:** When an agent acts alone, humans lose visibility into trade-offs and assumptions. When humans micro-direct agents, decisions become slow. When guardrails are opaque, teams cannot learn or adapt them.
+**What is NOT proven:** no awake frame from a real sensor has ever been
+observed (the only real capture anywhere in the evidence is a three-byte
+sleep frame); no voltage from a real tyre sensor has been measured; nothing
+has been flashed; the owner's exact board revision is unconfirmed. Every
+awake test vector is synthetic and labelled as such.
 
-**Solution:** Make the operating rules explicit and learnable (`AGENTS.md`), keep semantic state visible and structured, use composable skills that agents can invoke in any topology, and stay human-in-the-loop at irreversible or high-stakes choices.
+## Agent startup
 
-## Value
-
-- **Principal-level decisions, not code generation.** Architecture boundaries, right-sizing (conscious, recorded, bought-in), quality gates, role attribution, tech choices - decisions that are hard to reverse.
-- **Adapts to your experience.** The workflow calibrates to the user's skill level and project complexity. A domain expert can partner with an agent on design; a junior engineer gets more coaching and structure.
-- **Opinionated but learnable.** The rules are in readable Markdown, not hidden in prompt engineering. You can change them, disagree with them, or understand why they exist.
-- **No magic.** Commands are explicit shell scripts under `.agentic-template/bin/`. Hooks and commands are in `CLAUDE.md` (symlink to `AGENTS.md`). Knowledge is stored locally in `.agents/knowledge/` with durable schemas.
-- **Works with any agent.** No proprietary integrations. Agents start with
-  `.agentic-template/bin/project startup`, read `AGENTS.md` from disk and
-  see the startup sequence and options before executing shell commands. That is
-  it.
-
-> **"I already have a CLAUDE.md and some skill files — why this?"**
-> Because these rules fail. `project check` runs nine deterministic gates, so
-> an agent that skips a required handoff section, invents a knowledge edge, or
-> leaves a credential in a committable file is caught — not trusted to have
-> read the prose. See
-> [Why this, not just a skill file](docs/wiki/method/why-this-not-a-skill.md).
-
-## How it works (for engineers)
-
-1. **You provide project intent** - briefs, constraints, user stories, artifacts.
-2. **The agent inspects the repo** - existing code, manifests, configs - and asks the smallest useful question set to resolve unknowns.
-3. **The agent proposes a minimal architecture** - smallest sufficient design, recorded and bought into.
-4. **You decide at hard choices** - architecture boundaries, trade-offs, what NOT to build.
-5. **Development follows a loop** - calibrate, ideate, structured spec, ATDD, review, archive + wiki.
-
-```
-Human provides:                    Agent discovers:              Human decides at:
-- Project intent                   - Runtime, framework          - Hard choices
-- Briefs, artifacts                - Persistence, messaging      - Architecture boundaries
-- User stories                     - Test strategy               - Right-sizing (what NOT to build)
-- Constraints                      - Container, infra            - Trade-offs between personas
-
-                           |
-                           v
-
-                    /specialise -> evidence-driven bootstrap
-                                    calibrate audience, build project profile
-
-                           |
-                           v
-
-                     Development lifecycle:
-                     calibrate -> ideate -> structured spec -> ATDD -> review -> archive + wiki
-```
-
-## 🚀 Get started
-
-### 1. Create a repository from this template
-
-On GitHub, use **Use this template**. Locally, copy the repo and point `origin` at your new repository.
-
-### 2. Provide what you know
-
-Update `CUSTOMIZE_THIS_PROJECT.toon`:
-- **project:** name, purpose, primary users
-- **domain:** core capabilities, hard constraints
-- **narrative:** (optional) a free-text project brief; agents will interrogate and expand it
-
-Add any artifacts: sketches, API drafts, package files, links.
-
-### 3. Agent startup
-
-In Claude, Codex or another coding agent, make the first prompt explicit:
-
-```
-Run .agentic-template/bin/project startup first. Confirm that AGENTS.md was
-read from disk, review the startup sequence and options, then continue.
-
-Help me initialise this project from the template.
-Run .agentic-template/bin/project init, inspect the result, and guide me
-through the smallest useful next setup steps. If my project intent is unclear,
-interview me and help convert my answers, briefs and artifacts into project state.
-```
-
-The agent will:
-- Inspect repository evidence (existing code, manifests, config)
-- Ask the smallest useful question set to resolve unknowns
-- Recommend the smallest sufficient architecture
-- Populate `PROJECT_PROFILE.toon` with facts, inferences, decisions and unknowns
-- Specialise runtime, testing, static analysis, build, deployment, observability and CI from your evidence
-- Rewrite the README and operating contract for your project
-- Hand off to `HANDOFF.toon` so the next work continues from here
-
-## Using the context router in an existing project
-
-If you already have a project and want the portable context router without
-adopting the full template:
-
-1. **Clone this template** somewhere outside your project.
-2. **Run the scaffold** (dry-run first, then apply):
-
-   ```bash
-   /path/to/template/.agentic-template/bin/project context scaffold \
-     --into /your/project --apply
-   ```
-
-   This copies the router library, the `context` command, the portable tests,
-   the qualification fixture, and the router configuration (`ROUTER.toon`,
-   `RECOVERY.toon`, `runtimes.toon`, `overrides.toon`) into your project. It
-   also writes starter files (`TOPICS.toon`, `risk-rules.toon`) only if they
-   don't already exist, and never touches project-owned files
-   (`overrides.local.toon`, `observations/`).
-
-3. **Wire up the `project` facade.** If your project doesn't already have
-   `.agentic-template/bin/project`, create a minimal one that dispatches
-   `context`:
-
-   ```python
-   #!/usr/bin/env python3
-   import subprocess, sys
-   from pathlib import Path
-   BIN = Path(__file__).resolve().parent
-   if len(sys.argv) > 1 and sys.argv[1] == "context":
-       sys.exit(subprocess.run([str(BIN / "context")] + sys.argv[2:]).returncode)
-   print("project: only 'context' is available")
-   sys.exit(1)
-   ```
-
-4. **Verify:** run `.agentic-template/bin/project context check` — it should
-   print `CONTEXT ROUTER OK`.
-
-5. **Catalogue your skills** in `.agents/skills/CATALOG.toon` and layer them
-   following the taxonomy conventions (see
-   [the method glossary](docs/wiki/method/glossary.md)).
-
-See [the portable context router page](docs/wiki/method/context-router.md) for
-why context depth is routed rather than fixed.
+Run `.agentic-template/bin/project startup` first in every session; it prints
+the operating contract from disk. Then read `HANDOFF.toon` for current work
+state, `TPMS-BRIEF.md` for the project intent and acceptance contract, and
+`PROJECT_PROFILE.toon` for evidence-backed understanding.
 
 ## Documentation IA
 
-Start from the route that matches your intent:
+- `TPMS-BRIEF.md` — project intent, scope, gates, budget (the acceptance contract)
+- `KICKOFF.md` — the run's instructions
+- `specs/` — living capabilities, in-flight change `TPMS-001`, archive
+- `docs/intake/` — pinned external evidence (Synacktiv slide, gist schema, board revision)
+- `docs/runbooks/` — firmware build runbook (build-only; flashing gated)
+- `docs/product/ui-information-architecture.md` — UI design, gated on live voltage
+- `docs/decisions/` — ADRs
+- `docs/wiki/` — method (inherited) and product (this project) pages
+- `.agents/knowledge/` — knowledge graph: CON-001 (protocol evidence), DOM-001 (domain), ADR-002 (serial-first decision)
 
-| Intent | Start With | Then Read |
-|---|---|---|
-| Create a project from the template | `.agentic-template/bin/project startup` | `CUSTOMIZE_THIS_PROJECT.toon`, then `.agentic-template/bin/project init` |
-| Continue active work | `.agentic-template/bin/project startup` | `HANDOFF.toon`, then `.agentic-template/bin/project backlog` |
-| Understand the rules | `AGENTS.md` | `PROJECT_PROFILE.toon`, then `.agents/knowledge/index.md` |
-| Recover project context | `docs/context-store.md` | `PROJECT_PROFILE.toon`, `specs/README.md`, then `.agents/knowledge/index.md` |
-| Plan or implement a change | `.agents/knowledge/index.md` | `specs/README.md`, then the relevant skill in `.agents/skills/CATALOG.toon` |
-| Validate or hand off | `docs/validation.md` | `.agentic-template/bin/project check`, `.agentic-template/bin/project ready`, then `HANDOFF.toon` |
-
-For a full command-line map, run `.agentic-template/bin/project docs`.
+Run `.agentic-template/bin/project docs` for the full map.
 
 ## Context store
 
-The context store is the repository, not an external memory service. It is the
-versioned set of artifacts that let humans and agents recover intent,
-behavior, lineage and conformance:
+The repository is the context store: structure (architecture, commands),
+lineage (decisions, unknowns, knowledge links), behavior (specs, tests,
+observed runtime) and conformance (repo checks, CI gates, fitness
+functions). See `docs/context-store.md`. Two architecture fitness functions
+are wired into `project check`: `passive-only` (no connection/client
+construct anywhere in `core/`, `firmware/`, `apps/`, `tools/`, plus a
+positive `setActiveScan(false)` check) and `fixture-labelling` (every
+committed fixture must be labelled synthetic).
 
-| Layer | Sources |
-|---|---|
-| Structure | `AGENTS.md`, `README.md`, architecture docs, command surface |
-| Lineage | `PROJECT_PROFILE.toon`, `HANDOFF.toon`, ADRs, knowledge entries |
-| Behavior | `specs/`, tests and acceptance scenarios |
-| Conformance | `project check`, `project ready`, CI and fitness functions |
-
-Generated projects should encode the top 1-3 architecture risks as cheap
-fitness functions where practical. Non-trivial handoffs should include the spec
-reference or no-spec rationale, fitness-function delta or no-change rationale,
-validation run and knowledge update. See `docs/context-store.md`.
-
-## Development lifecycle
-
-Work flows through a small, connected loop. Agents drive it; humans steer at decision points.
-
-```
-/specialise --> calibrate audience + app shape (plain language)
-                  right-size: smallest sufficient architecture, recorded buy-in
-       |
-       v
-/ideate ------> short-cycle multi-persona loop -> structured change artifact
-     (idea or     Intent -> Boundary -> Delivery -> Quality gate
-     narrative)   At hard choices: show persona stances (discourages/accepts/encourages)
-       |
-       v
-project lint --> static analysis gate (shift-left): lint, type-check,
-                 security, complexity — before tests
-       |
-       v
-outside-in -> acceptance test per WHEN/THEN scenario, fidelity by risk
-    ATDD        (acceptance / component-integration / subcutaneous)
-                 acceptance tests are orthogonal to the testing trophy
-       |
-       v
-/review ------> boy-scout cleanup: code, language and architectural smells, coupling
-       |
-       v
-archive -------> specs/capabilities/ + wiki keeps docs and knowledge graph current
-```
-
-**Key principles:**
-- **Shift left from the get-go.** Static analysis (`project lint`) runs before tests in CI. Reproducible builds (`project build`) are Nix-first. Deployment pipeline and observability decisions are recorded at `/specialise`, even when deferred. Budget appetite (`constrained` / `moderate` / `comfortable` / `generous`) influences right-sizing.
-- **Specs are structured and agent-first.** TOON is the template default; generated projects may choose TOON or S-expressions by purpose during setup.
-- **Quality is standing, not a phase.** Boy-scout rule, reuse over duplication, pay in-path debt, docs land in the change, no silent TODOs.
-- **Right-sizing is conscious.** The smallest sufficient architecture is chosen, explicitly. What is excluded and why are recorded. Revisit conditions are named.
-- **Use the right framework.** Don't build from first principles when a mature, well-supported framework solves the problem. Hand-rolling what a framework provides is a smell.
-- **Knowledge is a typed, checked graph.** `.agents/knowledge/` is closer to a small git-native knowledge base than a folder of notes. Nodes are typed and addressable (`DOM-`, `SYS-`, `CON-`, `ARCH-`, `ADR-`, `PAT-`, `RISK-`, `Q-`, `LRN-`) and connect through declared edges (`depends_on`, `consumes`, `produces`, `decisions`, `risks`, `supersedes`). Edges are validated: a dangling reference fails `check-knowledge`, and a spec citing a non-existent node fails `check-changes`. That makes "which risks touch this capability, and which decision accepted them?" a traversal rather than a grep — answerable without the session that produced it. Specs, ADRs and wiki pages join the same graph via `TAXONOMY.md`.
-- **Context is repo-native.** Structure, lineage, behavior and conformance live
-  in versioned files and checks, with external memory added only when evidence
-  justifies it.
-- **Format policy is explicit.** TOON fits state/contracts; S-expressions fit rules/compute. See `docs/structured-data.md`.
-
-## Philosophy
-
-### Agent-agnostic
-
-This template works with any agent that can:
-- Read Markdown files
-- Execute shell commands
-- Interpret simple structured text (TOON by default)
-- Follow a text-based operating contract
-
-No proprietary APIs. No agent-specific prompting tricks. The contract is learnable.
-
-### Evidence-driven, not opinionated
-
-The template does not force choices. It:
-- Inspects repository evidence first (existing code, manifests, config)
-- Recommends the smallest sufficient option
-- Asks only high-impact questions
-- Records unknowns, not secret assumptions
-
-Example: if you have a `package.json`, Node is inferred. If you have both Python and Java, the agent asks which is primary. If you have neither, the agent asks what you are building.
-
-### Principal-level, not code-generation
-
-This is not a scaffolding tool. It is for:
-- Making architecture boundary decisions
-- Choosing what NOT to build (right-sizing)
-- Reconciling trade-offs between personas
-- Keeping technical debt visible and paid
-- Keeping quality standing, not deferred
-- Recording durable decisions (ADRs)
-
-Code generation happens *inside* the lifecycle, not as the whole point.
-
-### Humans stay in the loop
-
-At every hard choice, agents surface the trade-off:
-
-```
-choice: add a message broker now
-  architect     discourages (no async evidence yet)
-  tech-lead     accepts     (isolated, reversible)
-  product-owner encourages  (unblocks the next capability)
-  -> [human decides]
-```
-
-No consensus required. The lead decides, informed by who cares what.
-
-## 🏃 Run locally
-
-Enter the Nix development shell:
+## Run locally
 
 ```sh
-nix develop
+nix develop                        # cmake, gcc, bluez, platformio
+.agentic-template/bin/project lint   # warnings-as-errors build + fitness functions
+.agentic-template/bin/project test    # ctest host suite + capture-tool tests
+.agentic-template/bin/project build   # host build (TPMS_BUILD_FIRMWARE=1 adds ESP32-S3)
+.agentic-template/bin/project run     # replay the synthetic capture through the serial reporter
+python3 tools/tpms_capture.py capture --duration 60   # passive BlueZ scan (lescan --passive + btmon)
 ```
 
-Or use the documented one-shot ladder (pinned container -> npx fallback).
-
-Run the canonical commands:
-
-```sh
-.agentic-template/bin/project help
-.agentic-template/bin/project startup    # Welcome, options and AGENTS.md from disk
-.agentic-template/bin/project init       # Bootstrap a new project
-.agentic-template/bin/project check      # Run all repo checks
-.agentic-template/bin/project ready      # Is this project ready to ship?
-.agentic-template/bin/project doctor     # Diagnostic summary
-```
-
-## 🛠️ Skills and agent compatibility
-
-This template is built on **composable skills** - reusable workflows for ideation, discovery, planning, testing, refactoring, review and delivery. Skills are lazy-loaded via `.agents/skills/CATALOG.toon` and do not require all of them at once.
-
-### The development loop in skills
-
-| Skill | Trigger | Purpose |
-|---|---|---|
-| `calibrate-audience` | Project shape known | Establish skill level, app shape, record right-sizing |
-| `ideate` | Ambiguous feature request | Multi-persona loop -> validated spec |
-| `narrative-intake` | Narrative provided | Turn free text into a structured change proposal |
-| `specify` | Meaningful behaviour change | Create proportional OpenSpec-shaped structured specs |
-| `outside-in-tdd` | Implementing a change | Start from acceptance test, fidelity by risk |
-| `review-loop` | Before merge | Boy-scout cleanup, smells, coupling |
-| `wiki-tidy` | At task boundaries | Keep docs and knowledge graph current |
-
-### Compatible agents
-
-- **Claude** (Anthropic) - reads `CLAUDE.md`, `.claude/README.md` and `.claude/skills/agentic-template/SKILL.md`
-- **Copilot** (GitHub) - reads `AGENTS.md` + `.github/copilot-instructions.md`
-- **Codex** (OpenAI) - reads `AGENTS.md` + `.codex/README.md`
-- **Cursor** - reads `AGENTS.md` + `.cursor/rules/agentic-startup-and-skills.mdc`
-- Any agent that can read Markdown and execute shell commands
-
-### Agent personas (persistent roles) 👥
-
-The template defines persistent team roles that agents can adopt via `/sudo`:
-- **Product Owner:** scope, intent, acceptance criteria
-- **Architect:** boundaries, trade-offs, reversibility
-- **Tech Lead:** thin slices, test strategy, delivery
-- **Domain Expert:** domain rules, validation paths
-- **Knowledge Curator:** durable knowledge, graph consistency
-
-### Agent topologies (how agents coordinate)
-
-1. **Single lead + fallback checklist** - one agent, explicit review gates (cheapest)
-2. **Sequential role passes** - lead switches personas via `/sudo` (scalable)
-3. **Independent subagents** - separate agents per role (most rigorous)
-4. **Persistent team** - dedicated roles with long-term memory (highest fidelity)
-
-Pick the topology that matches your risk and budget.
+Firmware: `TPMS_BUILD_FIRMWARE=1 .agentic-template/bin/project build`
+(see `docs/runbooks/firmware-build.md`; build only — flashing is gated).
 
 ## Run with containers
 
-Every project makes an explicit container decision. Deployable services and web applications default to a tested application image unless evidence supports a documented exception.
+Not applicable: embedded firmware project with no deployable service. The
+compose file intentionally defines no services, and `project image` /
+`image-test` are marked not applicable.
 
-```sh
-.agentic-template/bin/project image
-.agentic-template/bin/project image-test
-docker run -it $(docker build -q .)
-```
+## Tests
 
-See `README_TEMPLATE.md` (generated README) for runtime instructions.
+- `tests/host/` — C++17 acceptance suite mapped one-to-one to the `TPMS-001`
+  spec scenarios (S1–S20); prints `PASS <test_id>` per case.
+- `tests/fixtures/differential_vectors.tsv` — 27 synthetic vectors whose
+  expected values were produced by the pinned MIT reference decoder
+  (`anufryieu/tesla-tpms-ble@dd5cd70`, sha256 recorded in the file header).
+- `tools/tests/test_capture.py` — capture-tool unit tests (passive mode,
+  pseudonymising export).
+- Mutation evidence: `tests/host/MUTATION_LOG.md`.
+- Physical acceptance is **pending** and separately tracked in `HANDOFF.toon`.
 
-## 🧪 Tests
+## Configuration and environment variables
 
-Default to test-first for meaningful behaviour.
+| Variable | Purpose |
+|---|---|
+| `TPMS_BUILD_FIRMWARE=1` | include the ESP32-S3 cross-compile in `project build` |
+| `PLATFORMIO_CORE_DIR` | writable PlatformIO cache (default `/tmp/opencode/pio-core`) |
 
-**Testing posture:**
-- **Outside-in, boundary-in ATDD.** Start from acceptance test, drive inward.
-- **Fidelity by risk.** Acceptance, component-integration, or subcutaneous - choose per scenario.
-- **Real dependencies where they matter.** Use Testcontainers for lifecycle-managed integration tests.
-- **Testing trophy:** strong unit feedback + strong integration confidence + a few E2E paths.
-
-```sh
-.agentic-template/bin/project test
-.agentic-template/bin/project integration-test
-.agentic-template/bin/project e2e-test
-```
-
-## ⚙️ Configuration and environment variables
-
-Project configuration is declared in:
-- `AGENTS.md` - operating rules and canonical commands
-- `docs/context-store.md` - repo-native structure, lineage, behavior and
-  conformance map
-- `PROJECT_PROFILE.toon` - project facts, inferences, decisions, unknowns
-- `HANDOFF.toon` - active work state, completed work, next actions
-- `PROJECT_PROFILE.toon.structured_data` - TOON/S-expression policy by purpose
-- `.agents/knowledge/` - durable decisions (ADRs), patterns, risks, questions, learnings
-
-Environment variables are documented in the generated `README.md`.
-
-## Structured data policy
-
-Default setup uses TOON for state/contracts and S-expressions for rules/compute.
-TOON is readable and diff-friendly; S-expressions are compact for predicates and
-transformations. See `docs/structured-data.md`.
+No secrets are required. No `.env` is used.
 
 ## Infrastructure and deployment state
 
-Every project records:
-- **Local topology:** Nix devshell, containers, Compose
-- **Deployment target:** cloud provider, serverless, self-hosted, deferred
-- **IaC status:** required, deferred, not applicable
+- Local topology: Nix dev shell; host build via CMake; device build via PlatformIO.
+- Deployment target: the Cardputer's flash — **gated on explicit owner
+  approval**; nothing in this repository flashes or uploads.
+- IaC: not applicable.
+- CI (`.github/workflows/ci.yml`) runs check, lint, test, build, ready and
+  self-test through repository commands only.
 
-See `PROJECT_PROFILE.toon.infrastructure` and the generated README.
+## Deliberate non-goals
 
-## 🚫 Deliberate non-goals
+- Display UI implementation (gated on verified live voltage — see
+  `docs/product/ui-information-architecture.md` for the design and the pass rule)
+- SD/CSV history, trends, min/max/median
+- Battery percentage or remaining life (no validated chemistry model)
+- GATT connection, `TPDataRequest`, bonding, enrolment, any write
+- Tesla API, cloud, Wi-Fi, LoRa, mesh, additional hardware
+- Flashing or serial-port access without owner approval
 
-This is **not**:
-- An internal developer platform (IDP). No defaults for databases, brokers, Kubernetes, or runtimes.
-- A code-generation service. It is for decision-making.
-- Black-box magic. All rules are readable; all state is structured text.
-- Coupled to a single agent or platform.
-- A replacement for human architecture review. It is a tool to make review more structured.
+## Important decisions and documentation links
 
-## 📚 Important decisions and documentation links
-
-- **Architecture:** see `docs/architecture/` (ADRs)
-- **Decisions:** see `docs/decisions/` (ADR index)
-- **Docs map:** see `docs/README.md`
-- **Wiki:** see `docs/wiki/index.md` (method pages inherited from the template, product pages written by the project)
-- **Context store:** see `docs/context-store.md`
-- **Validation:** see `docs/validation.md`
-- **Runbooks:** see `docs/runbooks/` for optional repeatable operations
-- **Knowledge:** see `.agents/knowledge/` (taxonomy, domains, systems, risks, questions)
-- **Durable rules:** see `AGENTS.md` (operating contract)
-- **Development lifecycle:** see `docs/wiki/method/development.md`
-
-## AI-assisted delivery statement
-
-This template was designed with AI agents as first-class collaborators. The structure, workflows and rules reflect a philosophy: agents reduce decision fatigue when operating under an explicit, learnable contract that keeps humans in the loop at irreversible choices.
-
-The `/specialise` bootstrap, the development lifecycle, the persona topology, the knowledge graph, and the CI contract were all developed with agent assistance. They have been shaped by what makes agent-human collaboration effective, not just what makes sense to humans alone.
-
-If you use this template, you are opting into:
-- **Composable skills** that agents can invoke
-- **Semantic state** (structured text) that agents can parse and update
-- **Readable operating rules** (this contract) that agents and humans share
-- **Persistent topologies** (personas, subagents) that preserve context across sessions
-- **Hard choice attribution** (persona stance) so you know who favours what trade-off
-
-The goal is not to replace you. It is to make it faster and clearer for you and an agent to collaborate on decisions that matter.
+- ADR-002 / `docs/decisions/0002-serial-first-passive-slice.md` — serial-first
+  passive slice; UI gated on a live voltage pass rule.
+- `CON-001` — pinned protocol evidence, facts strictly separated from
+  inferences (gist revision `9407e8d0…`; no licence stated upstream, so only
+  field numbers are recorded, not vendored text).
+- `specs/changes/TPMS-001-passive-telemetry/` — the delivered change with its
+  plan, gates and acceptance map.
+- `PROJECT_PROFILE.toon` — full decision, unknown and rejected-option record.
