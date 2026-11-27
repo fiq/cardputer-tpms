@@ -1,248 +1,130 @@
 session:
-  updated: 2026-08-08
-  status: research_driven_specialise_merged
-  branch: main
+  updated: 2026-11-27T13:37Z
+  status: implementing_tpms_001_vertical_slice
+  branch: task/tpms-v1
+  deadline: 2026-11-27T14:48:54Z
+  regression_reserve_from: 2026-11-27T14:33Z
 
 goal:
   current: >-
-    research-driven /specialise consultation (framework/hosting/topology/dependency
-    consultation, per the approved 2026-07-16 design spec) is implemented, reviewed
-    and merged to main; next is exercising it end-to-end on a real project
+    deliver TPMS-001 (passive TPMS telemetry vertical slice, serial-first)
+    through fan-out workers, integrate, regress and hand off before the
+    deadline; physical acceptance stays pending and no hardware gate is crossed
 
 spec:
-  path: docs/superpowers/specs/2026-07-16-research-driven-specialise-design.md
-  status: approved, unchanged; carried forward from the stale research-driven-specialise
-    branch (100+ commits behind main) after review confirmed nothing shipped since
-    2026-07-16 duplicates or conflicts with it
-  plan: docs/superpowers/plans/2026-08-06-research-driven-specialise.md
-  plan_status: regenerated against current main this session; the original 2026-07-16
-    plan's Task 0 (renaming init/SKILL.md -> specialise/SKILL.md, project init ->
-    project specialise) was dropped as obsolete - that rename never happened upstream,
-    superseded by the cheaper .claude/commands/specialise.md wrapper already in place
+  path: specs/changes/TPMS-001-passive-telemetry
+  status: proposed, independently reviewed (Claude Opus, /tmp/tpms-opus-review.log);
+    all Part-1 findings addressed (synthetic labelling, gist pin 9407e8d0,
+    passive-scan gate, identity shape check, pseudonym export, UI gate pass
+    rule, budget-authority correction, bounded-worker justification)
 
 completed:
-  - regenerated the implementation plan via superpowers:writing-plans: verified every
-    file:line reference against current main, dropped the obsolete Task 0, accounted
-    for the wiki's method/product axis adoption since the design was written
-  - executed all 6 tasks via superpowers:subagent-driven-development: fresh implementer
-    subagent per task, task-scoped spec+quality review after each, ledger tracked
-    throughout (.superpowers/sdd/2026-08-06-research-driven-specialise/progress.md)
-  - Task 1: `project dep-audit` command (osv-scanner wrapper, Nix-then-container-then-skip
-    ladder, wired into the check composite)
-  - Task 2: Kubernetes support in `project infra-check` via kubeconform
-  - Task 3: four consult/* skills (stack-research, budget-hosting, repo-topology,
-    dependency-vetting)
-  - Task 4: four specialise/* skills (scaffold-execution, security-scanning, infra-k8s,
-    local-sandbox)
-  - Task 5: wired the consult branch into .agents/skills/init/SKILL.md's Decide phase
-  - Task 6: documentation (AGENTS.md command table, docs/wiki/method/development.md,
-    docs/wiki/product/operations.md)
-  - Task 2 required one fix round: the original routing (transcribed from the
-    2026-07-16 plan) silently skipped IaC validation entirely when Kubernetes files
-    also happened to be present and no IaC tool was on PATH - fixed to always
-    validate-or-fail regardless of what else is present; independently re-verified by
-    the task reviewer across all 9 iac x k8s x tool-availability combinations
-  - final whole-branch review (opus) found 7 Important findings across the full
-    7912a43..c360671 range; two were escalated to the human as scope/design decisions
-    (see decisions below), the other five were clear defects
-  - one fix wave (433dccf) closed all 6 code-level findings (finding 7, this file
-    itself being stale, is this handoff update); extensive manual verification where
-    the sandbox lacked real tools - a real osv-scanner container pull against a
-    genuinely vulnerable pinned dependency to prove the FAIL path, fake kustomize/
-    kubeconform stand-in binaries to prove the render-then-validate wiring end to end
-  - scoped re-review confirmed all 6 findings ADDRESSED, no new Critical/Important
-    breakage
-  - full test suite (335 tests) and project check/self-test/repo-check green
-    throughout every task and every fix round
+  - read AGENTS.md from disk, ran project startup; template state confirmed
+  - evidence pinned and recorded: anufryieu@dd5cd70, cunzulatu@4ac6018,
+    Synacktiv slide 14, gist VCSEC proto @9407e8d0 (all in CON-001 +
+    docs/intake/)
+  - TPMS-001 proposal.md, change.toon (20 scenarios S1-S20, tasks T1-T12),
+    plan.md with dependency order, gates and acceptance criteria
+  - independent plan review by Claude Opus (user-supplied log) - verdict
+    "not ready for fan-out", all listed corrections applied and recorded in
+    plan.md's verification section
+  - knowledge: CON-001 (protocol evidence, fact vs inference), DOM-001
+    (domain), ADR-002 (serial-first + UI gate)
+  - T1 frozen core API headers committed (protocol.h, state.h, report.h,
+    diagnostic.h)
+  - lead-owned T8: tools/tpms_capture.py (passive BlueZ capture: hcitool
+    lescan --passive + btmon parse, pseudonym export) + unit tests
+    (tools/capture_records_without_connecting,
+    tools/capture_export_redacts_identifiers) - passing
+  - specialisation: project test/lint/build/run specialised, e2e/contract/
+    integration/component/image marked not_applicable, check-passive-only
+    static fitness wired into project check, CI updated, flake.nix dev shell
+    (cmake, gcc, bluez, platformio), .gitignore for build/capture outputs
+  - AGENTS.md project identity specialised, operating contract preserved
 
-in_progress: []
+in_progress:
+  - worker W1 (nw-flash-flex, .worktrees/w1-core, branch w1-core): core
+    decoder/state/report/diagnostic implementation, host acceptance tests
+    S1-S12+S15-S20, differential vectors vs pinned reference, replay CLI
+  - worker W2 (nw-flash-flex, .worktrees/w2-firmware, branch w2-firmware):
+    PlatformIO firmware (NimBLE passive scan adapter), cross-compile + size,
+    firmware runbook, Cardputer board-revision intake note
+  - worker W3 (nw-flash-flex, .worktrees/w3-docs, branch w3-docs): profile +
+    CUSTOMIZE consumed, README, UI information architecture spec, wiki
+    product pages, ADR docs/decisions/0002
 
 next:
-  - run /specialise on a genuinely greenfield project: exercises the shift-left
-    pipeline and context router end-to-end, and is also the first real test of
-    whether the new consult branch actually triggers and routes correctly - no
-    session has run the consult/* dialogue against a real project yet
-  - delete the superseded research-driven-specialise branch (100+ commits stale,
-    superseded by research-driven-specialise-v2; not deleted yet, left for explicit
-    confirmation)
-  - read why-this-not-a-skill.md end to end and adjust tone where it overreaches
-  - continue the mutation-check sweep on the remaining ~275 pre-existing tests, in
-    this risk order: test_router_precedence.py and test_taxonomy_check.py (core
-    context-router mechanisms), then test_qualification.py, test_explain.py,
-    test_observations.py, test_environment.py, test_skill_layers.py; lowest priority
-    is the ~93 doc-presence/wiring tests in test_static_analysis.py (skill file
-    exists / mentions X / is catalogued) plus the remaining ~24 tests already
-    partially covered this session (test_scaffold_acceptance.py's AC2-AC14 profile/
-    recovery/qualification tests and catalog-merge/domain-skill tests,
-    test_project_ready.py's 4 TestDispatcherIsTheSourceOfTruth tests,
-    test_hooks.py's TestHooksConfig structure checks and 3 of TestInstaller)
-  - promote remaining inbox proposals (INBOX-001..009) as evidence accumulates
-  - watch loop_state blocks for staleness: they must be removed once a fallback loop
-    completes or they read as abandoned work
-  - consider adding PYTHONDONTWRITEBYTECODE=1 (or an equivalent) to the test-running
-    path given the __pycache__ staleness hazard found earlier this session; not done
-    yet since it was worked around locally and hasn't caused a real false pass, only
-    a false red that was itself caught
-  - follow-up (non-blocking, deferred from research-driven-specialise review):
-    dep-audit's docker-exit-125 classification doesn't catch every "daemon
-    unreachable" presentation - observed a real case (Docker CLI 29.6.2) that returns
-    exit 1 with a message matching none of the 7 specified network-failure
-    substrings, so it currently surfaces as DEP AUDIT FAILED rather than a skip.
-    Extend the substring list or the exit-code check if this bites a real user
-  - follow-up (non-blocking, deferred): dep-audit no longer streams the wrapped
-    tool's own output on a successful run (capturing output was required for failure
-    classification) - only the one-line OK banner shows now; restore verbose success
-    output if scanner detail-on-success turns out to matter
-  - follow-up (non-blocking, deferred): has_manifests() in dep-audit does up to 14
-    separate rglob() tree walks instead of one pruned os.walk - fine for the
-    manifest-free template today; also currently walks gitignored paths (.venv,
-    node_modules), so a developer with local vendored deps could see a false-positive
-    "not_applicable" fixture failure. Worth collapsing into one walk that skips
-    .git/node_modules/.venv/.worktrees before this runs routinely on real projects
-  - the Kubernetes render-then-validate path (kustomize build | kubeconform via
-    stdin) is verified for process wiring (fake stand-in binaries proved the exact
-    argument construction, stdin content and error propagation) and the stdin CLI
-    syntax is corroborated by kubeconform's own documented usage patterns, but is
-    NOT verified against the real kustomize/kubeconform binaries end to end - neither
-    tool is installed in any sandbox this work ran in. Validate by generating one
-    project through specialise/infra-k8s before relying on it for real
+  - merge w1-core, w2-firmware, w3-docs into task/tpms-v1 (disjoint file sets)
+  - run project lint -> test -> build -> check -> ready on the integrated tree
+  - fix integration breakage (build-verify-repair, max 3 identical attempts)
+  - mark scenarios verified in change.toon acceptance, set status delivered
+  - write specs/capabilities/passive-telemetry.toon from delivered deltas
+  - update HANDOFF with acceptance evidence, tests_run, team_fallback
+  - final regression 14:33Z-14:48Z window reserved; cancel any worker still
+    running at 14:33Z
 
 decisions:
-  - id: research_driven_consultation_design_still_valid
+  - id: serial_first_passive_slice
     summary: >-
-      the 2026-07-16 approved design for research-driven /specialise consultation
-      required no changes; verified against every specialise/* skill shipped since
-      (static-analysis, build-pipeline, deployment-pipeline, observability,
-      infra-decision) with no overlap or conflict found
-  - id: plan_task_0_dropped_not_executed
+      host-verifiable passive decode slice with serial reporter; UI design-only
+      pending the voltage gate (>=3 awake frames from owner sensor, 1500-4300
+      mV, +/-50 mV stability, >=3 of 4 wheels, one independent reference)
+  - id: passive_scan_only_transport
     summary: >-
-      the original plan's orchestrator rename (init -> specialise) never happened
-      upstream and was not revived; main's .claude/commands/specialise.md wrapper
-      already gives the same /specialise UX more cheaply. This plan targets
-      init/SKILL.md as it actually exists
-  - id: kubeconform_validates_rendered_kustomize_output
+      passive BLE scan mode only (setActiveScan(false) / lescan --passive);
+      static no-connect fitness function wired into project check
+  - id: synthetic_labelling_for_fixtures
     summary: >-
-      when a kustomization is detected, infra-check now runs `kustomize build` and
-      pipes the rendered YAML into kubeconform via stdin, rather than pointing
-      kubeconform at the raw kustomize source directory (which is partial/patch YAML
-      that -strict validation would likely reject). Human-approved fix, not
-      end-to-end verified against real binaries - see next.actions
-  - id: new_skills_use_the_bare_name_convention
+      every committed fixture labelled synthetic; the only real frame is the
+      upstream sleep capture 01fe03; fitness check enforces the label
+  - id: gist_schema_roundtrip_is_deferred_evidence
     summary: >-
-      all 8 new skills (4 consult/*, 4 specialise/*) use bare name: values and
-      catalog keys matching their directory basename (e.g. infra-k8s, not
-      specialise-infra-k8s), matching all 58 pre-existing skills with zero exceptions.
-      Human-approved rename after the final review flagged the inconsistency;
-      directory paths (used by check-repo-contract and init/SKILL.md's wiring) were
-      unaffected by the rename
-  - id: dep_audit_failure_classification_is_heuristic
-    summary: >-
-      dep-audit distinguishes "tool/network unavailable" (skip, never a silent pass)
-      from "real finding or tool error" (fail) via docker exit code 125 plus a
-      7-substring case-insensitive match on captured output, not a fully exhaustive
-      classification - see the deferred docker-exit-1 follow-up in next.actions
-  - id: handoff_maintenance_is_a_controller_responsibility_in_sdd
-    summary: >-
-      the final whole-branch review flagged HANDOFF.toon staleness as a finding, but
-      it was handled by the controller directly (this update) rather than folded into
-      the subagent fix wave - it requires whole-delivery context no single dispatched
-      subagent held, and the SDD skill's fix-loop is scoped to code-level findings
-      from a diff, not session-level documentation state
+      TPWheelUnitInfo decoded only from synthetic gist-schema bytes; live use
+      needs approval and unknown VCSEC framing is recorded as an unknown
 
 risks:
-  - the Kubernetes kustomize-render path is unverified against real kustomize/
-    kubeconform binaries (see next.actions) - a project relying on
-    specialise/infra-k8s before that validation could hit a real, currently-unknown
-    integration bug
-  - dep-audit's failure classification is a heuristic, not exhaustive (see decisions
-    and next.actions) - a docker-daemon-unreachable case on some Docker CLI versions
-    will currently surface as a false FAILED rather than a skip
-  - no session has run the actual consult/* dialogue end to end against a real
-    greenfield project; the skills are well-reviewed prose but unexercised in practice
-  - dep-audit is wired into the `check` composite, which the Nix repo-contract
-    derivation runs in a network-less sandbox; the fix wave addressed the most likely
-    failure mode (network/tool unavailable -> skip, not fail) but this composite
-    membership itself was a design choice inherited from the original plan, not
-    independently re-litigated this session - worth an explicit decision if it proves
-    troublesome for generated projects
-  - has_manifests()'s tree walk includes gitignored paths (see next.actions
-    follow-up) - low likelihood, not yet hit in practice
+  - firmware cross-compile may fail on toolchain download within the window;
+    failure is recorded, not hidden
+  - awake advertisement may never be observed from these sensors (upstream
+    saw none in 3 hours); the advert path may be undeliverable in practice
+  - no real awake frame exists anywhere in this environment; all awake test
+    vectors are synthetic and cross-checked, not measured
 
 files_changed:
-  - .agentic-template/bin/dep-audit
-  - .agentic-template/bin/infra-check
-  - .agentic-template/bin/project
-  - .agentic-template/bin/check-repo-contract
-  - .agentic-template/bin/self-test
-  - .agents/skills/CATALOG.toon
-  - .agents/skills/init/SKILL.md
-  - .agents/skills/consult/stack-research/SKILL.md
-  - .agents/skills/consult/budget-hosting/SKILL.md
-  - .agents/skills/consult/repo-topology/SKILL.md
-  - .agents/skills/consult/dependency-vetting/SKILL.md
-  - .agents/skills/specialise/scaffold-execution/SKILL.md
-  - .agents/skills/specialise/security-scanning/SKILL.md
-  - .agents/skills/specialise/infra-k8s/SKILL.md
-  - .agents/skills/specialise/local-sandbox/SKILL.md
-  - AGENTS.md
-  - docs/wiki/method/development.md
-  - docs/wiki/product/operations.md
-  - docs/superpowers/specs/2026-07-16-research-driven-specialise-design.md
-  - docs/superpowers/plans/2026-08-06-research-driven-specialise.md
-  - HANDOFF.toon
+  - KICKOFF.md, TPMS-BRIEF.md (intake)
+  - specs/changes/TPMS-001-passive-telemetry/{proposal.md,change.toon,plan.md}
+  - docs/intake/{2026-11-27-synacktiv-slide14.txt,2026-11-27-gist-vcsec-proto-excerpt.md}
+  - .agents/knowledge/{contracts/CON-001-tesla-tpms-protocol-evidence.md,domains/DOM-001-tpms-monitoring.md,decisions/ADR-002-serial-first-passive-slice.md}
+  - core/include/tpms/{protocol.h,state.h,report.h,diagnostic.h}
+  - tools/tpms_capture.py, tools/tests/test_capture.py
+  - .agentic-template/bin/{project,tpms-test,tpms-lint,tpms-build,tpms-run,tpms-na,check-passive-only}
+  - flake.nix, .gitignore, .github/workflows/ci.yml, AGENTS.md
 
 tests_run:
-  - 2026-08-08 python3 -m unittest discover .agentic-template/tests: pass (335 tests),
-    re-confirmed independently after every one of the 6 tasks and after the fix wave
-  - 2026-08-08 .agentic-template/bin/project self-test: pass (SELF TEST OK) after every
-    task and after the fix wave
-  - 2026-08-08 .agentic-template/bin/project repo-check: pass (REPO CONTRACT OK) after
-    every task and after the fix wave
-  - 2026-08-08 .agentic-template/bin/project check: pass, dep-audit reports
-    not_applicable on this manifest-free template
-  - 2026-08-08 git diff --check: clean throughout
-  - 2026-08-08 manual verification beyond the test suite (tools not installed in any
-    sandbox this ran in): real osv-scanner container pull against requests==2.31.0
-    (three real CVEs) confirmed the FAIL path fires correctly and is never
-    miscategorised as a skip; simulated docker exit 125 confirmed the skip path;
-    fake stand-in kustomize/kubeconform binaries confirmed the render-then-validate
-    wiring carries rendered output (not raw kustomize source) to the validator, with
-    correct error propagation on both a missing kustomize binary and a failing
-    kustomize build
-  - 2026-08-08 task-scoped review verdicts: Task 1 clean, Task 2 needs-fixes -> 1 fix
-    round -> clean, Task 3 clean, Task 4 clean, Task 5 clean, Task 6 clean
-  - 2026-08-08 final whole-branch review (opus): 7 Important findings -> fix wave ->
-    scoped re-review: all 6 in-scope findings ADDRESSED, no new Critical/Important
-    breakage
+  - 2026-11-27 python3 tools/tests/test_capture.py: all PASS (S13, S14 test ids)
+  - 2026-11-27 .agentic-template/bin/project check: REPO CONTRACT OK, PROFILE
+    OK (template state, W3 specialising), HANDOFF OK, KNOWLEDGE OK, CHANGES OK,
+    SECRETS OK, passive-only PASS
+  - pending: host C++ suite (W1), firmware build (W2), validators (W3),
+    integrated lint/test/build/ready
 
 knowledge:
   consulted:
-    - docs/superpowers/specs/2026-07-16-research-driven-specialise-design.md
-    - .agents/skills/CATALOG.toon
-    - .agents/skills/init/SKILL.md
-    - .agents/skills/specialise/infra-decision/SKILL.md (checked for overlap with the
-      new consult/budget-hosting skill; found complementary, not competing)
+    - CON-001-tesla-tpms-protocol-evidence.md
+    - DOM-001-tpms-monitoring.md
+    - ADR-002-serial-first-passive-slice.md
+    - specs/changes/TPMS-001-passive-telemetry/plan.md
   proposals: []
   no_record: >-
-    this delivery's durable reasoning lives in the design spec, the regenerated
-    implementation plan, the SDD ledger
-    (.superpowers/sdd/2026-08-06-research-driven-specialise/progress.md) and the
-    decisions above; nothing here rises to a project-wide architecture pattern or
-    durable domain fact distinct from what those already record, so no
-    .agents/knowledge/ entry or new ADR was added. docs/decisions/ has exactly one
-    prior ADR and this repo's convention for session-level decisions has consistently
-    been the HANDOFF.toon decisions list, not a new ADR per feature
+    nothing durable beyond the entries above yet; final knowledge-capture
+    happens at handoff
 
 team_fallback:
-  current: single lead agent (controller) dispatching fresh subagents per task and
-    review, via superpowers:subagent-driven-development
-  reason: bounded, well-specified feature with a pre-approved design and a fully
-    regenerated implementation plan; task-scoped review plus a final whole-branch
-    review gave independent-challenge coverage without needing a persistent team
+  current: single accountable lead + 3 bounded subagents (nw-flash-flex) in
+    isolated worktrees, disjoint file sets, hard 35-minute limits
+  reason: user explicitly authorised bounded workers; brief asks for single
+    lead with fallback; subagents are bounded, not a persistent team
   lost_challenge: >-
-    a truly independent second implementer team; mitigated by dispatching each task
-    to a fresh subagent with no memory of prior tasks' choices, a separate reviewer
-    subagent for every task (never the implementer grading its own work), a
-    most-capable-model final whole-branch review that re-executed code rather than
-    trusting the diff, and two decisions (kustomize-render approach, naming
-    convention) explicitly escalated to the human rather than resolved unilaterally
+    no independent implementer challenge per task (workers implement, lead
+    reviews and integrates); mitigated by the independent Opus plan review
+    already completed and by lead-run build-verify-repair on integration
