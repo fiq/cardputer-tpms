@@ -23,6 +23,18 @@ spec:
     TPMS-002); ADR-003 recorded
 
 completed:
+  - INDEPENDENT IMPLEMENTATION REVIEW (NeuralWatt Flex, foreground) found
+    a real HIGH bug: the release flow was a SILENT NO-OP — enter/confirm
+    cleared pending_release_ (destroying the slot number) before the
+    firmware's consume could read it, while reporting success; the host
+    test had encoded the broken contract. FIXED with a confirmed-flag
+    contract (stage sets pending; enter/confirm set release_confirmed_;
+    consume_confirmed_release() is the single consumer, the slot number
+    survives until applied; K13 rewritten to the real contract); cosmetic
+    findings also fixed (console release validates the slot exists and
+    holds a sensor; released holes are skipped in slots/candidates
+    listings). Verdict before fix: FIX-THEN-SHIP; all findings addressed
+    and re-verified green
   - SUPERVISOR REVIEW ROUND 2 (all findings fixed): the starvation-free
     claim was WRONG and is retracted — W10 proves four fresh unbound
     neighbors still block a late real sensor; the user-facing fix is
