@@ -18,12 +18,14 @@ implementation.
 
 ## Project identity
 
-This repository is an AI-first project template. Agents should reduce
-decision fatigue by inspecting evidence, recommending sensible defaults, and
-asking only the smallest useful question set when material ambiguity remains.
-
-The template is the source of reusable project specialisation. Generated
-projects must no longer present themselves as the template after `/specialise`.
+This repository is **cardputer-tpms**: an offline, MIT-licensed TPMS
+(tyre-pressure) diagnostic firmware project for the M5Stack Cardputer,
+targeting a 2022 Tesla Model 3's BLE sensors. It was specialised from the
+AI-first project template; the template's operating contract below is
+preserved unchanged. `TPMS-BRIEF.md` is the project intent and acceptance
+contract. The lead agent reduces decision fatigue by inspecting evidence,
+recommending sensible defaults, and asking only the smallest useful question
+set when material ambiguity remains.
 
 ## Canonical commands
 
