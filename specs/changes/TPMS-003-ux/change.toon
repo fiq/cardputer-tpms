@@ -13,7 +13,7 @@ change:
 deltas:
   - op: ADDED
     capability: manual-diagnostics-ui
-    requirement: Wheel positions bind to sensor slots only through an explicit staged, operator-confirmed change; undo reverts the last confirmed change; one wheel binds one slot.
+    requirement: Wheel positions bind to sensor slots only through an explicit staged, operator-confirmed change; undo reverts the last confirmed change; one wheel binds one slot. Candidate slots are bounded with operator-controlled recovery, NOT starvation-free: a wheel-bound slot is never displaced or releaseable, an unbound slot is displaced only after two minutes of silence or released explicitly by the operator (staged and confirmed), and frames heard while the table is full are counted as untracked frames (per frame, not unique sensors).
     scenarios:
       - id: W1
         when: the assignment model is fresh
@@ -98,6 +98,12 @@ deltas:
       - id: K12
         when: a candidate is confirmed onto an occupied wheel
         then: the prior binding is evicted with exactly one binding remaining
+      - id: K13
+        when: the operator stages and confirms a slot release
+        then: an unbound slot is freed for the next new sensor and the release is consumed exactly once
+      - id: K14
+        when: a release is staged for a wheel-bound slot or a slot that does not exist
+        then: the release is refused and nothing changes
       - id: KE1
         when: a key is held across polls or two keys rise in one poll
         then: exactly one event is emitted per new press
@@ -211,6 +217,12 @@ acceptance:
     layer: unit
   - scenario: K12
     test_id: host/ui_rebinding_evicts_prior_binding
+    layer: unit
+  - scenario: K13
+    test_id: host/ui_release_is_staged_and_confirmed
+    layer: unit
+  - scenario: K14
+    test_id: host/ui_release_refuses_bound_and_out_of_range
     layer: unit
   - scenario: KE1
     test_id: host/ui_key_edges_held_key_fires_once

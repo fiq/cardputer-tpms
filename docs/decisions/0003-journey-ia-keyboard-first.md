@@ -48,16 +48,24 @@ controls on the device (serial console secondary).
 
 - The false wheel-identity association is closed at the layout level and
   guarded by mutation M3 (a v1-regression mutation fails the suite).
-- Candidate slots are bounded but starvation-free: a wheel-bound slot is
-  never displaced, an unbound slot only after two minutes of silence, and
-  sensors beyond four are counted as extra (console + JSON), never merged
-  (mutation M9; supervisor blocker fix).
+- Candidate slots are bounded with operator-controlled recovery, NOT
+  starvation-free: four fresh unbound neighbors can still hold all four
+  slots until the operator stages and confirms a slot release (the `r`
+  key on DISCOVER or the console `release <slot>` command; a wheel-bound
+  slot is never releaseable and never displaced; mutation M10). Sensors
+  heard while the table is full are counted as untracked FRAMES (per
+  rejected frame, not unique sensors). The fully automatic
+  any-neighbor-cannot-block-me property is deliberately NOT claimed.
 - The passive scan uses the installed NimBLE 1.4.x asynchronous overload
   `start(duration, scanCompleteCB, is_continue)` — the loop never blocks
   on a scan burst, so keyboard, console and dashboard stay responsive.
   The BLE callback only decodes and enqueues into a bounded ring; all
-  slot/controller/serial mutation happens on the loop task (no
-  cross-task races; dropped frames counted).
+  slot/controller/serial mutation happens on the loop task. Cross-task
+  shared state is synchronized: the ring and its drop counter live under
+  a portMUX (reads via a mux-guarded helper), and `gScanComplete` is a
+  volatile flag set by the scan-completion callback and consumed on the
+  loop task. The callback never blocks and never touches hardware
+  connections.
 - Wheel assignments are RAM/session-only: a reboot clears them. No
   persistence exists and none is claimed.
 - The default passive env is unchanged (no display/keyboard deps); the
@@ -65,8 +73,9 @@ controls on the device (serial console secondary).
 - Undo is one level (the last confirmed change); a deeper history would
   need a different data structure with no evidence of need.
 - Revisit when: the board revision is confirmed and the keyboard is
-  physically validated, or the owner wants on-device assignment
-  persistence.
+  physically validated; the owner wants on-device assignment
+  persistence; or more than four concurrent candidates must be tracked
+  automatically (a larger bounded table would need its own spec).
 
 ## Validation
 

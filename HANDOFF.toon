@@ -23,6 +23,25 @@ spec:
     TPMS-002); ADR-003 recorded
 
 completed:
+  - SUPERVISOR REVIEW ROUND 2 (all findings fixed): the starvation-free
+    claim was WRONG and is retracted — W10 proves four fresh unbound
+    neighbors still block a late real sensor; the user-facing fix is
+    OPERATOR-CONTROLLED RELEASE: 'r' on DISCOVER (or console `release
+    <slot>`) stages freeing an unbound slot, enter/confirm applies
+    (K13/K14 host-tested, mutation M10; bound slots refused); the
+    requirement is recorded as bounded-with-manual-recovery, NOT complete
+    starvation-freedom (ADR-003, change.toon wording updated);
+    gExtraSensors relabelled to gUntrackedFrames — it counts rejected
+    FRAMES, not unique sensors (console + JSON say frames); cross-task
+    sync hardened: dropped-frames read via mux-guarded helper,
+    gScanComplete is a volatile flag consumed on the loop task, the BLE
+    callback never blocks (enqueue only, portMUX held for a bounded copy)
+  - TEST-INFRASTRUCTURE DEFECT FOUND AND FIXED (supervisor-driven re-check):
+    tests/host/main.cpp capped registration at 64 cases and silently
+    dropped the rest — five tests (incl. key edges and both release tests)
+    had NEVER RUN and earlier green claims for them were vacuous; the cap
+    is now 256 with a LOUD harness failure on overflow; all 69 cases
+    run green; mutation M10 was only observable after this fix
   - SUPERVISOR BLOCKER FIXES (independent review): (1) slot starvation —
     bounded candidate displacement via core
     choose_displacement_slot (W10-W13 host-tested, mutation M9): a
@@ -117,6 +136,10 @@ decisions:
       regression the supervisor found in Chromium is now mutation-guarded
 
 risks:
+  - CANDIDATE MANAGEMENT IS NOT STARVATION-FREE (exact limitation): four
+    fresh unbound neighbors can hold all four slots; recovery is manual
+    (r / release, staged+confirmed); untracked-frame counts are per
+    rejected frame, not unique sensors
   - keyboard + display physically unverified; M5 board detection on the
     generic devkitc-1 build target may not select the TCA8418 reader
     (published SDK selects by board id); the serial log and DIAG screen
