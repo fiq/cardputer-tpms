@@ -1,132 +1,179 @@
 session:
-  updated: 2026-11-27T13:37Z
-  status: implementing_tpms_001_vertical_slice
+  updated: 2026-11-27T14:16Z
+  status: delivered_pending_physical_acceptance
   branch: task/tpms-v1
   deadline: 2026-11-27T14:48:54Z
   regression_reserve_from: 2026-11-27T14:33Z
 
 goal:
   current: >-
-    deliver TPMS-001 (passive TPMS telemetry vertical slice, serial-first)
-    through fan-out workers, integrate, regress and hand off before the
-    deadline; physical acceptance stays pending and no hardware gate is crossed
+    TPMS-001 passive telemetry vertical slice delivered on task/tpms-v1;
+    physical acceptance (real sensor voltage) remains pending by design and
+    is the next owner-gated step
 
 spec:
   path: specs/changes/TPMS-001-passive-telemetry
-  status: proposed, independently reviewed (Claude Opus, /tmp/tpms-opus-review.log);
-    all Part-1 findings addressed (synthetic labelling, gist pin 9407e8d0,
-    passive-scan gate, identity shape check, pseudonym export, UI gate pass
-    rule, budget-authority correction, bounded-worker justification)
+  status: delivered; independently reviewed twice by Claude Opus (initial
+    verdict "not ready for fan-out" and re-review "conditionally acceptable"),
+    all five re-review blockers addressed (clock recorded, budget-authority
+    clause fixed, UI gate rule corrected, task statuses re-verified by
+    mutation, thresholds named in the spec)
 
 completed:
-  - read AGENTS.md from disk, ran project startup; template state confirmed
-  - evidence pinned and recorded: anufryieu@dd5cd70, cunzulatu@4ac6018,
-    Synacktiv slide 14, gist VCSEC proto @9407e8d0 (all in CON-001 +
-    docs/intake/)
-  - TPMS-001 proposal.md, change.toon (20 scenarios S1-S20, tasks T1-T12),
-    plan.md with dependency order, gates and acceptance criteria
-  - independent plan review by Claude Opus (user-supplied log) - verdict
-    "not ready for fan-out", all listed corrections applied and recorded in
-    plan.md's verification section
-  - knowledge: CON-001 (protocol evidence, fact vs inference), DOM-001
-    (domain), ADR-002 (serial-first + UI gate)
-  - T1 frozen core API headers committed (protocol.h, state.h, report.h,
-    diagnostic.h)
-  - lead-owned T8: tools/tpms_capture.py (passive BlueZ capture: hcitool
-    lescan --passive + btmon parse, pseudonym export) + unit tests
-    (tools/capture_records_without_connecting,
-    tools/capture_export_redacts_identifiers) - passing
-  - specialisation: project test/lint/build/run specialised, e2e/contract/
-    integration/component/image marked not_applicable, check-passive-only
-    static fitness wired into project check, CI updated, flake.nix dev shell
-    (cmake, gcc, bluez, platformio), .gitignore for build/capture outputs
-  - AGENTS.md project identity specialised, operating contract preserved
-  - W1 core slice merged to task/tpms-v1 (d9d459a) after the lead finished its
-    missing pieces (replay CLI, differential vectors, demo fixture, mutation
-    log): strict decoder, state model, reporter, diagnostic round-trip; 18
-    host acceptance cases green (ctest 2/2 including replay demo); 27-vector
-    differential cross-check vs pinned MIT reference dd5cd70
-  - integrated tree green: project lint OK, project test OK, project ready
-    PASS (8 PASS / 0 FAIL), project run demonstrates the slice end to end
-    (fresh/stale/missing/unavailable with source, age, activity counters)
+  - plan, spec, evidence base and gates, twice Opus-reviewed with all
+    findings addressed and recorded in plan.md's verification section
+  - knowledge: CON-001 (pinned protocol evidence, fact vs inference),
+    DOM-001 (domain), ADR-002 (serial-first + UI gate); docs/decisions/0002;
+    docs/intake/ evidence files (Synacktiv slide 14 text, gist excerpt at
+    revision 9407e8d0, Cardputer board revision note)
+  - pure C++17 core (frozen API): strict advertisement decode (default +
+    legacy profiles, sleep/malformed/implausible/not-a-sensor rejection),
+    heard-vs-measured slot state, activity counters, serial reporter with
+    unavailable, gist-schema TPWheelUnitInfo round-trip decoder
+  - host acceptance suite: 18 cases mapped to scenarios S1-S20, ctest 2/2
+    (including replay demo), 27-vector differential cross-check against the
+    pinned MIT reference decoder dd5cd70 (sha256 recorded in the fixture)
+  - mutation evidence: tests/host/MUTATION_LOG.md (decode break: 3 tests red;
+    S13/S14/S17 post-review re-verification: each proven red then green; the
+    S17 mutation exposed and fixed a comment-matching weakness in the
+    positive passive-scan check)
+  - host replay CLI demonstrated end to end (fresh/stale/missing/unavailable
+    with source, age, activity counters) via project run
+  - passive BlueZ capture tool (hcitool lescan --passive + btmon parse,
+    sequential-pseudonym export) with unit tests
+  - ESP32-S3 firmware: NimBLE 1.4.3 passive-scan adapter (setActiveScan(false)
+    verified as an actual call by the fitness function), cross-compiled
+    successfully: RAM 9.1% (29816/327680 bytes), flash 15.3% (510137/3342336
+    bytes); build-only, nothing flashed; runbook with size evidence and the
+    three-attempt LDF failure record (core linked via forwarding TUs instead)
+  - template specialised: project test/lint/build/run wired, image/e2e/
+    contract/integration/component/image-test marked not_applicable with
+    reasons, check-passive-only + fixture-labelling fitness functions wired
+    into project check and the pre-commit gate, CI updated, flake dev shell
+    (cmake, gcc, bluez, platformio), AGENTS identity, README, UI information
+    architecture (design only), product wiki, ADR-0002
+  - full gate stack green on the integrated branch: project check, lint,
+    test, build (host), build with TPMS_BUILD_FIRMWARE=1 (host + firmware),
+    run, ready (14/14 PASS), self-test OK
 
-in_progress:
-  - worker W2-continue (nw-flash-flex, .worktrees/w2-firmware): firmware
-    cross-compile, size report, runbook finalisation
-  - worker W3-retry (nw-flash-flex, .worktrees/w3-docs): profile, README,
-    UI-IA spec, wiki product pages, ADR
-  - T12 remainder: final regression, evidence, knowledge capture
+in_progress: []
 
 next:
-  - merge w2-firmware, w3-docs into task/tpms-v1 (disjoint file sets)
-  - rerun project lint -> test -> build -> check -> ready on the integrated tree
-  - fix integration breakage (build-verify-repair, max 3 identical attempts)
-  - set change status delivered, verify scenarios against test evidence
-  - final regression 14:33Z-14:48Z window reserved; cancel any worker still
-    running at 14:33Z
+  - owner-gated physical acceptance: run the passive capture during a drive
+    (python3 tools/tpms_capture.py capture), read activity counters, and if
+    awake frames appear compare decoded values against a tyre gauge
+  - if awake advertisement never appears across a drive, the advert path is
+    undeliverable for these sensors: revisit against the owner-approved
+    diagnostic path (VCSEC framing unknown; nothing implemented)
+  - UI implementation only after the gate passes (>=3 awake frames from the
+    owner's sensor, 1500-4300 mV, +/-50 mV, >=3 of 4 distinct sensors)
+  - confirm the owner's exact board revision against M5Stack documentation
+    before any flash (approval-gated regardless)
+  - promote CON-001/DOM-001/ADR-002 from proposed to canonical after the
+    owner reviews them; promote remaining inbox INBOX-001..009 separately
+  - open a PR from task/tpms-v1 when the owner is ready (no push was made)
 
 decisions:
   - id: serial_first_passive_slice
     summary: >-
       host-verifiable passive decode slice with serial reporter; UI design-only
-      pending the voltage gate (>=3 awake frames from owner sensor, 1500-4300
-      mV, +/-50 mV stability, >=3 of 4 wheels, one independent reference)
+      pending the voltage gate (corrected pass rule: >=3 awake frames from the
+      owner's sensor, 1500-4300 mV, +/-50 mV stability, >=3 of 4 distinct
+      sensors; no reference-reading clause, no wheel-position clause)
   - id: passive_scan_only_transport
     summary: >-
       passive BLE scan mode only (setActiveScan(false) / lescan --passive);
-      static no-connect fitness function wired into project check
+      static no-connect fitness function with a positive call-form check
   - id: synthetic_labelling_for_fixtures
     summary: >-
-      every committed fixture labelled synthetic; the only real frame is the
-      upstream sleep capture 01fe03; fitness check enforces the label
+      every committed fixture labelled synthetic, enforced by a fitness
+      function; the only real frame is the upstream sleep capture 01fe03
   - id: gist_schema_roundtrip_is_deferred_evidence
     summary: >-
-      TPWheelUnitInfo decoded only from synthetic gist-schema bytes; live use
-      needs approval and unknown VCSEC framing is recorded as an unknown
+      TPWheelUnitInfo decoded only from synthetic gist-schema bytes (gist has
+      no stated licence, so only field numbers are recorded); live use needs
+      approval and unknown VCSEC framing is a recorded unknown
+  - id: firmware_core_linked_via_forwarding_tus
+    summary: >-
+      after three failed LDF attempts (headers resolved, core .cpp never
+      linked), the firmware compiles core/src in place through one-line
+      forwarding translation units; single source of truth preserved
 
 risks:
-  - firmware cross-compile may fail on toolchain download within the window;
-    failure is recorded, not hidden
+  - no awake real frame exists anywhere in the evidence; every awake test
+    vector is synthetic and differentially cross-checked, not measured
   - awake advertisement may never be observed from these sensors (upstream
-    saw none in 3 hours); the advert path may be undeliverable in practice
-  - no real awake frame exists anywhere in this environment; all awake test
-    vectors are synthetic and cross-checked, not measured
+    saw none in 3 hours); the advert measurement path may be undeliverable
+  - board target is a documented fallback (esp32-s3-devkitc-1); the owner's
+    exact unit revision is unconfirmed
+  - pressure/temperature encodings remain upstream-fitted hypotheses; the
+    legacy profile is kept for A/B against a gauge
+  - pre-existing advisory wiki drift in docs/wiki/method/why-this-not-a-skill.md
+    (unknown knowledge ids in a template-era diagram, present since the
+    initial commit; advisory only, out of scope this run)
 
 files_changed:
-  - KICKOFF.md, TPMS-BRIEF.md (intake)
-  - specs/changes/TPMS-001-passive-telemetry/{proposal.md,change.toon,plan.md}
-  - docs/intake/{2026-11-27-synacktiv-slide14.txt,2026-11-27-gist-vcsec-proto-excerpt.md}
-  - .agents/knowledge/{contracts/CON-001-tesla-tpms-protocol-evidence.md,domains/DOM-001-tpms-monitoring.md,decisions/ADR-002-serial-first-passive-slice.md}
-  - core/include/tpms/{protocol.h,state.h,report.h,diagnostic.h}
-  - tools/tpms_capture.py, tools/tests/test_capture.py
-  - .agentic-template/bin/{project,tpms-test,tpms-lint,tpms-build,tpms-run,tpms-na,check-passive-only}
-  - flake.nix, .gitignore, .github/workflows/ci.yml, AGENTS.md
+  - core/{include/tpms/*.h,src/*.cpp}, core/library.json
+  - tests/{host/*,fixtures/*}, apps/tpms_replay/main.cpp, CMakeLists.txt
+  - firmware/{platformio.ini,src/main.cpp,src/tpms_core_*.cpp,.gitignore}
+  - tools/{tpms_capture.py,tests/test_capture.py}
+  - specs/{changes/TPMS-001-passive-telemetry/*,capabilities/passive-telemetry.toon}
+  - docs/{intake/*,product/ui-information-architecture.md,decisions/0002-*,wiki/product/*,wiki/method/development.md,context-store.md}
+  - .agents/knowledge/{contracts/CON-001,domains/DOM-001,decisions/ADR-002}, .agents/hooks.toon
+  - .agentic-template/bin/{project,tpms-*,check-passive-only,self-test}, .agentic-template/tests/{test_hooks,test_project_ready}.py
+  - PROJECT_PROFILE.toon, CUSTOMIZE_THIS_PROJECT.toon, README.md, AGENTS.md,
+    flake.nix, .gitignore, compose.yaml, .github/workflows/ci.yml,
+    KICKOFF.md, TPMS-BRIEF.md, HANDOFF.toon
 
 tests_run:
-  - 2026-11-27 python3 tools/tests/test_capture.py: all PASS (S13, S14 test ids)
-  - 2026-11-27 .agentic-template/bin/project check: REPO CONTRACT OK, PROFILE
-    OK (template state, W3 specialising), HANDOFF OK, KNOWLEDGE OK, CHANGES OK,
-    SECRETS OK, passive-only PASS
-  - pending: host C++ suite (W1), firmware build (W2), validators (W3),
-    integrated lint/test/build/ready
+  - 2026-11-27 project test: TEST OK (ctest 2/2: 18 acceptance cases + replay
+    demo; Python capture-tool tests all PASS)
+  - 2026-11-27 project lint: LINT OK (warnings-as-errors build, fitness
+    functions, git diff --check)
+  - 2026-11-27 project build: BUILD OK (host); TPMS_BUILD_FIRMWARE=1 build:
+    BUILD OK (host + firmware), RAM 9.1%, flash 15.3%
+  - 2026-11-27 project ready: READY PASS (14/14)
+  - 2026-11-27 project self-test: SELF TEST OK (fixture-driven integration
+    self-test, after making its template-state mutations specialisation-aware)
+  - 2026-11-27 project check: all validators OK (repo-contract, profile,
+    handoff, knowledge, changes, secrets, context router, passive-only)
+  - mutation evidence: tests/host/MUTATION_LOG.md (decode break, S13, S14,
+    S17 each observed failing then passing; two checker weaknesses found and
+    fixed during mutation: comment-matching positive check, export redaction
+    test dependency on pseudonymise)
+  - physical acceptance: NOT RUN and not claimable in this environment; no
+    sensor, no hardware, no flash; see next.actions
 
 knowledge:
   consulted:
     - CON-001-tesla-tpms-protocol-evidence.md
     - DOM-001-tpms-monitoring.md
     - ADR-002-serial-first-passive-slice.md
-    - specs/changes/TPMS-001-passive-telemetry/plan.md
+    - specs/changes/TPMS-001-passive-telemetry/{plan.md,change.toon,proposal.md}
+    - docs/intake/* (Synacktiv slide 14, gist excerpt, board revision)
   proposals: []
   no_record: >-
-    nothing durable beyond the entries above yet; final knowledge-capture
-    happens at handoff
+    the durable learning of this delivery (LDF never links an unreferenced
+    library's sources; positive fitness checks must match call form not
+    comment text; TOON parser rejects folded scalars) is recorded in
+    MUTATION_LOG.md, the runbook and this file's decisions; a formal
+    .agents/knowledge/learnings entry is deferred for owner review rather
+    than promoted unreviewed at the deadline
 
 team_fallback:
-  current: single accountable lead + 3 bounded subagents (nw-flash-flex) in
-    isolated worktrees, disjoint file sets, hard 35-minute limits
-  reason: user explicitly authorised bounded workers; brief asks for single
-    lead with fallback; subagents are bounded, not a persistent team
+  current: single accountable lead, sequential execution (no workers survived
+    the session restarts)
+  reason: >-
+    two rounds of bounded subagents (W1 core, W2 firmware x2, W3 docs x2)
+    were dispatched; W1's partial work and W2's committed work were
+    recovered from worktrees, but the sessions terminated the workers twice,
+    so the lead completed the remaining work sequentially in the foreground
+    per the user's instruction
   lost_challenge: >-
-    no independent implementer challenge per task (workers implement, lead
-    reviews and integrates); mitigated by the independent Opus plan review
-    already completed and by lead-run build-verify-repair on integration
+    no independent implementer for the docs slice (W3 never completed a run;
+    the lead wrote the profile, README, UI spec and wiki) and no independent
+    reviewer of the final integrated tree; mitigated by the two independent
+    Opus plan reviews before implementation, the differential cross-check
+    against a pinned independent implementation, mutation evidence, and the
+    deterministic gate stack (check/lint/test/build/ready/self-test) all
+    green on the delivered branch
