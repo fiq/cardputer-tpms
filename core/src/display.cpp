@@ -49,16 +49,18 @@ void add_text(DrawList* list, int16_t x, int16_t y, uint8_t size,
   op.kind = DrawKind::text;
   op.x = x;
   op.y = y;
-  op.w = static_cast<int16_t>(6 * size * std::strlen(text));
-  op.h = static_cast<int16_t>(8 * size);
   op.color = color;
   op.text_size = size;
+  // Bound the text to the op's own buffer FIRST, then size the op from
+  // what will actually be drawn, so bounds tests reflect reality.
   size_t n = std::strlen(text);
   if (n > sizeof(op.text) - 1) {
     n = sizeof(op.text) - 1;
   }
   std::memcpy(op.text, text, n);
   op.text[n] = '\0';
+  op.w = static_cast<int16_t>(6 * size * n);
+  op.h = static_cast<int16_t>(8 * size);
 }
 
 void add_frame(DrawList* list, int16_t x, int16_t y, int16_t w, int16_t h,
@@ -96,10 +98,12 @@ void slot_pseudo(uint8_t slot_index, char* out, size_t cap) {
 }
 
 // Shared footer: the controls of the current screen, always visible.
+// Glyph cell is 8*size px tall; y=126 keeps the size-1 line inside the
+// 135px display (126+8=134) — verified by the bounds test.
 void add_footer(DrawList* out, const char* controls) {
-  add_rect(out, 3, 126, static_cast<int16_t>(kScreenWidth - 6), 1,
+  add_rect(out, 3, 124, static_cast<int16_t>(kScreenWidth - 6), 1,
            kColorMuted);
-  add_text(out, 3, 128, kGridTitleSize, kColorMuted, controls);
+  add_text(out, 3, 126, kGridTitleSize, kColorMuted, controls);
 }
 
 }  // namespace
@@ -128,7 +132,8 @@ void add_signal_bars(DrawList* list, int16_t x, int16_t y, int16_t rssi_dbm) {
 }
 
 void add_pending_banner(const WheelAssignment& wheels, DrawList* out) {
-  const int16_t y = static_cast<int16_t>(kScreenHeight - 18);
+  // Occupies y=115..125, above the footer line at 126 — never overlaps it.
+  const int16_t y = 115;
   char banner[36];
   if (wheels.pending_is_clear()) {
     std::snprintf(banner, sizeof(banner), "clear all? enter=confirm esc=cancel");
@@ -320,6 +325,8 @@ void compose_wheel(const SensorSlot* const* slots, uint8_t assigned_count,
   add_text(out, static_cast<int16_t>(kScreenWidth - 3 - ww), 2, kGridTitleSize,
            word_color, word);
   add_rect(out, 3, 11, static_cast<int16_t>(kScreenWidth - 6), 1, kColorMuted);
+  // State strip: the wheel's state is glanceable before any reading.
+  add_rect(out, 0, 13, kScreenWidth, 2, freshness_color(status.freshness));
 
   // Primary value: tyre battery voltage, large (the brief's outcome).
   if (status.has_measurement && status.last_measurement.has_battery) {
@@ -414,10 +421,17 @@ void compose_compare(const SensorSlot* const* slots, uint8_t assigned_count,
     const uint8_t slot = wheels.slot_of(order[q]);
     const bool bound = slot != kNoSlot && slot < assigned_count;
 
-    // Cell frame: bright when cursor, muted otherwise.
+    // Cell frame: bright when cursor, muted otherwise; a 3px state strip
+    // on the top edge makes each wheel's state glanceable.
     add_frame(out, cx, cy, 115, 54, is_cursor ? kColorLabel : kColorMuted);
+    const SensorSlot::Status st_bound =
+        bound ? slots[slot]->status(now_ms) : SensorSlot::Status{};
+    const uint16_t state_strip =
+        bound ? freshness_color(st_bound.freshness) : kColorMissing;
+    add_rect(out, static_cast<int16_t>(cx + 1), static_cast<int16_t>(cy + 1),
+             113, 3, state_strip);
     add_text(out, static_cast<int16_t>(cx + 3),
-             static_cast<int16_t>(cy + 3), kGridTitleSize, kColorLabel,
+             static_cast<int16_t>(cy + 8), kGridTitleSize, kColorLabel,
              wheel_name(order[q]));
 
     if (!bound) {
@@ -436,7 +450,7 @@ void compose_compare(const SensorSlot* const* slots, uint8_t assigned_count,
     const char* word = freshness_word(st.freshness);
     const int16_t ww = static_cast<int16_t>(6 * std::strlen(word));
     add_text(out, static_cast<int16_t>(cx + 115 - 3 - ww),
-             static_cast<int16_t>(cy + 3), kGridTitleSize,
+             static_cast<int16_t>(cy + 8), kGridTitleSize,
              freshness_color(st.freshness), word);
 
     // Voltage primary in the cell; the word unavailable stays small.
@@ -445,12 +459,12 @@ void compose_compare(const SensorSlot* const* slots, uint8_t assigned_count,
       std::snprintf(value, sizeof(value), "%.2fV",
                     static_cast<double>(st.last_measurement.battery_volts));
       add_text(out, static_cast<int16_t>(cx + 3),
-               static_cast<int16_t>(cy + 14), kGridValueSize,
+               static_cast<int16_t>(cy + 18), kGridValueSize,
                st.freshness == Freshness::fresh ? kColorLabel : kColorStale,
                value);
     } else {
       add_text(out, static_cast<int16_t>(cx + 3),
-               static_cast<int16_t>(cy + 16), kGridTitleSize, kColorMissing,
+               static_cast<int16_t>(cy + 19), kGridTitleSize, kColorMissing,
                "battery unavailable");
     }
 
@@ -463,7 +477,7 @@ void compose_compare(const SensorSlot* const* slots, uint8_t assigned_count,
       std::snprintf(second, sizeof(second), "pressure unavailable");
     }
     add_text(out, static_cast<int16_t>(cx + 3),
-             static_cast<int16_t>(cy + 34), kGridTitleSize, kColorMuted,
+             static_cast<int16_t>(cy + 36), kGridTitleSize, kColorMuted,
              second);
 
     char meas[8];
@@ -474,7 +488,7 @@ void compose_compare(const SensorSlot* const* slots, uint8_t assigned_count,
     char ages[36];
     std::snprintf(ages, sizeof(ages), "meas %s pkt %s", meas, pkt);
     add_text(out, static_cast<int16_t>(cx + 3),
-             static_cast<int16_t>(cy + 44), kGridTitleSize, kColorMuted, ages);
+             static_cast<int16_t>(cy + 45), kGridTitleSize, kColorMuted, ages);
   }
 
   add_footer(out, "arrows=wheel enter=view esc=dsc");

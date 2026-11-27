@@ -323,3 +323,92 @@ TEST_CASE("host/display_diag_is_honest", display_diag) {
   CHECK(find_text(on, "absent (driver unverified)") != nullptr);
   return true;
 }
+
+namespace {
+
+// Layout bounds: every op, text or rect, must land fully inside the
+// 240x135 screen. Text boxes use the drawn (truncated) length. This is
+// the guard that keeps footers, banners and long dynamic values from
+// clipping on the real display.
+bool ops_in_bounds(const tpms::DrawList& list, size_t* first_bad) {
+  for (size_t i = 0; i < list.count; ++i) {
+    const tpms::DrawOp& op = list.ops[i];
+    const int32_t w =
+        op.kind == tpms::DrawKind::text ? op.w : op.w;
+    const int32_t x2 = static_cast<int32_t>(op.x) + w;
+    const int32_t y2 = static_cast<int32_t>(op.y) + op.h;
+    if (op.x < 0 || op.y < 0 || x2 > tpms::kScreenWidth ||
+        y2 > tpms::kScreenHeight) {
+      if (first_bad != nullptr) {
+        *first_bad = i;
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
+}  // namespace
+
+TEST_CASE("host/display_all_screens_within_bounds", display_bounds) {
+  // D11: every screen in every realistic state stays inside 240x135:
+  // four mixed wheels, a selected row, worst-case long dynamic values,
+  // and the staged banner. Regression guard for the clipped footer found
+  // in browser rendering (supervisor, 2026-11-27).
+  tpms::SensorSlot fresh(0, tpms::SlotConfig{});
+  tpms::SensorSlot stale(1, tpms::SlotConfig{});
+  tpms::SensorSlot missing(2, tpms::SlotConfig{});
+  tpms::SensorSlot long_values(3, tpms::SlotConfig{});
+  fresh.observe(decode_payload(nominal_awake_payload(),
+                               tpms::kDefaultProfile,
+                               tpms::Source::advertisement, -50, 600000));
+  stale.observe(decode_payload(nominal_awake_payload(),
+                              tpms::kDefaultProfile,
+                              tpms::Source::advertisement, -60, 500));
+  missing.observe(decode_payload(real_sleep_payload(), tpms::kDefaultProfile,
+                                 tpms::Source::advertisement, -72, 600000));
+  long_values.observe(decode_payload(nominal_awake_payload(),
+                                     tpms::kDefaultProfile,
+                                     tpms::Source::advertisement, -90, 599000));
+  const tpms::SensorSlot* slots[4] = {&fresh, &stale, &missing, &long_values};
+
+  tpms::WheelAssignment wheels;
+  CHECK(wheels.stage(tpms::Wheel::front_left, 0));
+  CHECK(wheels.confirm());
+  CHECK(wheels.stage(tpms::Wheel::front_right, 1));
+  CHECK(wheels.confirm());
+  CHECK(wheels.stage(tpms::Wheel::rear_left, 2));
+  CHECK(wheels.confirm());
+  CHECK(wheels.stage(tpms::Wheel::rear_right, 3));
+  CHECK(wheels.confirm());
+
+  size_t bad = 0;
+  tpms::DrawList list;
+  for (uint8_t selected = 0; selected < 4; ++selected) {
+    tpms::compose_discover(slots, 4, selected, 601000, &list);
+    CHECK(ops_in_bounds(list, &bad));
+  }
+  for (uint8_t q = 0; q < 4; ++q) {
+    tpms::compose_compare(slots, 4, wheels, q, 601000, &list);
+    CHECK(ops_in_bounds(list, &bad));
+  }
+  for (uint8_t s = 0; s < 4; ++s) {
+    tpms::compose_wheel(slots, 4, wheels, s, 601000, &list);
+    CHECK(ops_in_bounds(list, &bad));
+  }
+  for (uint8_t q = 0; q < 4; ++q) {
+    tpms::compose_assign(slots, 4, 3, q, 601000, &list);
+    CHECK(ops_in_bounds(list, &bad));
+  }
+  tpms::compose_assign(slots, 4, 3, 2, 601000, &list);
+  tpms::WheelAssignment staged;
+  CHECK(staged.stage(tpms::Wheel::front_left, 0));
+  tpms::add_pending_banner(staged, &list);
+  CHECK(ops_in_bounds(list, &bad));
+
+  tpms::compose_diag(true, true, &list);
+  CHECK(ops_in_bounds(list, &bad));
+  tpms::compose_diag(false, false, &list);
+  CHECK(ops_in_bounds(list, &bad));
+  return true;
+}

@@ -1,264 +1,311 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>cardputer-tpms — TPMS-003 UX mockups (simulated)</title>
+<title>cardputer-tpms &#183; UX journey (simulated)</title>
 <style>
-:root{color-scheme:dark;--ink:#e8eef2;--muted:#9fb0bd;--line:#3a4653;
---bg:#0b0d10;--panel:#11151a;--accent:#3ce68b;--amber:#ffc75a;--cyan:#55dded}
+:root{color-scheme:dark;--ink:#d7e2dc;--dim:#7d8f87;--line:#22302b;
+--bg:#070b09;--panel:#0c120f;--grn:#3ce68b;--amb:#ffc75a;--cyan:#55dded;
+--red:#ff6a5e}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;
-background:var(--bg);color:var(--ink);line-height:1.5}
-header.hero{padding:2rem 1rem 1rem;max-width:62rem;margin:0 auto}
-h1{font-size:1.8rem;margin:0 0 .25rem}
-.badge{display:inline-block;background:var(--amber);color:#111;font-weight:700;
-font-size:.8rem;padding:.15rem .6rem;border-radius:1rem;vertical-align:middle}
-.sub{color:var(--muted);margin:.2rem 0 1rem}
-.provenance{background:var(--panel);border:1px solid var(--line);
-border-radius:.6rem;padding:.75rem 1rem;font-size:.9rem}
-.provenance code{color:var(--cyan)}
-nav{position:sticky;top:0;background:#0b0d10ee;backdrop-filter:blur(6px);
-border-bottom:1px solid var(--line);padding:.5rem 1rem;z-index:9}
-nav .in{max-width:62rem;margin:0 auto;display:flex;flex-wrap:wrap;gap:.75rem}
-nav a{color:var(--cyan);text-decoration:none;font-size:.9rem}
-nav a:hover{text-decoration:underline}
-main{max-width:62rem;margin:0 auto;padding:0 1rem 3rem}
-h2{border-bottom:1px solid var(--line);padding-bottom:.3rem;margin-top:2.5rem}
-.scene{margin-top:1.5rem}
-.device{margin:0}
-.bezel{display:inline-block;background:#1c2127;border:1px solid #45505c;
-border-radius:.6rem;padding:.9rem;box-shadow:0 8px 30px #0009}
-.bezel svg{display:block;border-radius:3px;background:#000}
-figcaption{color:var(--muted);font-size:.85rem;margin-top:.4rem}
-.note{color:var(--ink);max-width:48rem}
-.keys{color:var(--muted);font-size:.9rem}
-kbd{background:#222a31;border:1px solid #45505c;border-bottom-width:2px;
-border-radius:.3rem;padding:0 .35rem;font-family:ui-monospace,monospace;
-font-size:.85em}
-.legend{display:flex;flex-wrap:wrap;gap:1rem;margin-top:.75rem}
-.legend span{font-weight:700}
-.fresh{color:var(--accent)}.stale{color:var(--amber)}
-.missing{color:var(--muted)}
-.concept{border:2px dashed var(--amber);border-radius:.6rem;padding:1rem;
-background:#1a1608}
-.concept h3{margin-top:0}
-.concept .tag{background:var(--amber);color:#111;font-weight:700;
-font-size:.75rem;padding:.1rem .5rem;border-radius:1rem;margin-left:.5rem;
-vertical-align:middle}
-.browser{border:1px solid var(--line);border-radius:.7rem;overflow:hidden;
-box-shadow:0 10px 34px #000a;margin:1rem 0}
-.browser .bar{background:#1c2127;padding:.4rem .6rem;display:flex;gap:.4rem;
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.55 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+::selection{background:var(--grn);color:#04130b}
+a{color:var(--cyan)}
+.wrap{max-width:64rem;margin:0 auto;padding:0 1.25rem 4rem}
+header{padding:2.4rem 0 1.2rem;border-bottom:1px solid var(--line)}
+h1{font-size:1.5rem;margin:0;letter-spacing:.02em;color:var(--grn)}
+h1 .cursor{animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.sub{color:var(--dim);margin:.5rem 0 0;max-width:46rem}
+.badges{margin-top:.9rem;display:flex;gap:.5rem;flex-wrap:wrap}
+.badge{font-size:.72rem;padding:.18rem .6rem;border:1px solid var(--line);
+border-radius:2rem;color:var(--dim)}
+.badge.warn{border-color:var(--amb);color:var(--amb)}
+nav{position:sticky;top:0;z-index:9;background:#070b09f2;
+backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+padding:.55rem 0;margin:0 -1.25rem;padding-left:1.25rem;padding-right:1.25rem}
+nav .in{max-width:64rem;margin:0 auto;display:flex;gap:1.1rem;flex-wrap:wrap;
+font-size:.85rem}
+nav b{color:var(--grn)}
+nav a{color:var(--dim);text-decoration:none}
+nav a:hover{color:var(--ink)}
+h2{color:var(--grn);font-size:1.05rem;margin:2.6rem 0 .4rem;
+border-bottom:1px dashed var(--line);padding-bottom:.35rem}
+h2 .tag{color:var(--dim);font-weight:400;font-size:.8rem}
+p.note{color:var(--dim);max-width:50rem;margin:.4rem 0 0}
+p.note b,li b{color:var(--ink)}
+/* ---- interactive device ---- */
+.journey{display:grid;grid-template-columns:auto 1fr;gap:1.5rem;margin-top:1.4rem;
+align-items:start}
+@media(max-width:56rem){.journey{grid-template-columns:1fr}}
+.device{background:#101511;border:1px solid #2b3a33;border-radius:.9rem;
+padding:1rem 1rem .8rem;box-shadow:0 18px 60px #000c,inset 0 1px 0 #1d2822}
+.screen{position:relative;background:#000;border-radius:4px;overflow:hidden;
+border:1px solid #060907}
+.screen canvas{display:block;width:100%;height:auto}
+.screen .led{position:absolute;top:6px;right:8px;width:6px;height:6px;
+border-radius:50%;background:var(--grn);box-shadow:0 0 8px var(--grn)}
+.device .brand{display:flex;justify-content:space-between;color:var(--dim);
+font-size:.7rem;margin:.55rem .2rem 0;letter-spacing:.14em}
+.jright{min-width:0}
+.stephead{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap}
+.stepnum{color:var(--grn);font-size:.8rem}
+.steptitle{font-size:1.05rem;color:var(--ink);margin:0}
+.keysrow{display:flex;gap:.4rem;flex-wrap:wrap;margin:.9rem 0 .6rem;
 align-items:center}
-.browser .bar .dot{width:.7rem;height:.7rem;border-radius:50%;background:#45505c}
-.browser .bar .url{flex:1;background:#0b0d10;border-radius:.4rem;color:var(--muted);
-font-size:.75rem;padding:.15rem .5rem;font-family:ui-monospace,monospace}
-.phone{max-width:24rem;border:1px solid var(--line);border-radius:1.4rem;
-padding:.6rem;box-shadow:0 10px 34px #000a;margin:1rem 0}
-.phone .notch{width:35%;height:1rem;background:#1c2127;border-radius:1rem;
-margin:0 auto .4rem}
-.webbody{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;
-padding:.75rem}
-.webbody h1{font-size:1.15rem;margin:0 0 .15rem}
-.webnote{color:var(--muted);font-size:.8rem;margin:.1rem 0 .6rem}
+kbd{background:#131a16;border:1px solid #2b3a33;border-bottom-width:3px;
+border-radius:.35rem;padding:.1rem .5rem;font-size:.85em;color:var(--ink);
+cursor:pointer;user-select:none}
+kbd:hover{border-color:var(--grn)}
+kbd.primary{border-color:var(--grn);color:var(--grn)}
+.kdesc{color:var(--dim);font-size:.8rem}
+.stepnote{color:var(--dim);margin:.2rem 0 0;max-width:34rem;font-size:.92rem}
+.progress{display:flex;gap:.3rem;margin-bottom:.9rem;flex-wrap:wrap}
+.progress i{width:1.6rem;height:3px;background:var(--line);border-radius:2px}
+.progress i.on{background:var(--grn)}
+.simtag{display:inline-block;margin-left:.6rem;font-size:.68rem;color:var(--amb);
+border:1px solid var(--amb);border-radius:2rem;padding:.05rem .55rem;
+vertical-align:middle}
+/* ---- galleries ---- */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));
+gap:1.1rem;margin-top:1rem}
+.shot{background:var(--panel);border:1px solid var(--line);border-radius:.6rem;
+padding:.65rem}
+.shot .svghost svg{display:block;width:100%;height:auto;background:#000;
+border-radius:3px}
+.shot h3{margin:.5rem 0 .15rem;font-size:.85rem;color:var(--grn)}
+.shot p{margin:0;color:var(--dim);font-size:.78rem}
+/* ---- dashboard mock ---- */
+.browser{border:1px solid var(--line);border-radius:.8rem;overflow:hidden;
+box-shadow:0 16px 50px #000a;margin-top:1rem}
+.browser .bar{background:#101511;padding:.45rem .7rem;display:flex;gap:.4rem;
+align-items:center}
+.browser .dot{width:.55rem;height:.55rem;border-radius:50%;background:#2b3a33}
+.browser .url{flex:1;background:var(--bg);border-radius:.4rem;color:var(--dim);
+font-size:.72rem;padding:.14rem .55rem}
+.webbody{background:#0b0d10;color:#e8eef2;padding:1rem;
+font-family:system-ui,sans-serif}
+.webbody h1{font-size:1.05rem;color:#e8eef2;margin:0 0 .1rem}
+.webnote{color:#9fb0bd;font-size:.78rem;margin:.1rem 0 .7rem}
 .wgrid{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,
-minmax(14rem,1fr))}
-.wslot{border:1px solid var(--line);border-radius:.5rem;padding:.6rem}
-.wslot h2{font-size:.95rem;margin:0 0 .3rem;border:0;display:flex;
-gap:.5rem;justify-content:space-between;align-items:baseline}
-.wstate{font-size:.7rem;font-weight:700;letter-spacing:.05em}
-.wslot dl{margin:0;display:grid;grid-template-columns:auto 1fr;
-gap:.05rem .6rem;font-size:.78rem}
-.wslot dt{color:var(--muted)}.wslot dd{margin:0}
-.wunavail{color:var(--amber);font-weight:600}
-.wcounters{color:var(--muted);font-size:.72rem;margin:.35rem 0 0}
+minmax(13.5rem,1fr))}
+.wslot{border:1px solid #3a4653;border-radius:.5rem;padding:.6rem}
+.wslot h2{font-size:.9rem;margin:0 0 .3rem;border:0;display:flex;
+gap:.5rem;justify-content:space-between;color:#e8eef2}
+.wstate{font-size:.68rem;font-weight:700;letter-spacing:.05em}
+.fresh{color:#3ce68b}.stale{color:#ffc75a}.missing{color:#b9c6cf}
+.wslot dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.05rem .6rem;
+font-size:.74rem}
+.wslot dt{color:#9fb0bd}.wslot dd{margin:0;font-variant-numeric:tabular-nums}
+.wunavail{color:#ffc75a;font-weight:600}
+.wcounters{color:#9fb0bd;font-size:.68rem;margin:.35rem 0 0}
+.phone{max-width:23rem;border:1px solid var(--line);border-radius:1.3rem;
+padding:.55rem;margin-top:1rem;box-shadow:0 16px 50px #000a}
+.concept{border:2px dashed var(--amb);border-radius:.7rem;padding:1rem 1.2rem;
+margin-top:1rem;background:#141107}
+.concept h3{color:var(--amb);margin:.1rem 0 .4rem;font-size:.95rem}
 pre.log{background:#000;border:1px solid var(--line);border-radius:.5rem;
-padding:.75rem;overflow:auto;font-size:.8rem;color:#bfe9cf}
-footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);
-padding-top:1rem;max-width:62rem;margin:0 auto 2rem}
+padding:.8rem;overflow:auto;font-size:.78rem;color:#bfe9cf;margin:.6rem 0 0}
+footer{color:var(--dim);font-size:.8rem;border-top:1px solid var(--line);
+padding-top:1rem;margin-top:3rem}
 footer code{color:var(--cyan)}
-a.top{color:var(--cyan);font-size:.85rem;float:right;text-decoration:none}
 </style></head><body>
-<header class="hero">
-<h1>cardputer-tpms &mdash; UX mockups <span class="badge">SIMULATED DATA</span></h1>
-<p class="sub">Cardputer screens, web dashboard and the full stationary user
-journey for review. Nothing on this page was measured: every value comes from
-labelled synthetic fixtures. Nothing has been validated on hardware.</p>
-<div class="provenance">
-<strong>Provenance:</strong> the Cardputer screens below are the real
-draw-op lists produced by the repository's own layout composer
-(<code>core/src/display.cpp</code>, the same code the device executes),
-rendered here by <code>apps/tpms_preview</code> at 3&times; scale.
-Regenerate with
-<code>build-host/apps/tpms_preview/tpms_preview &gt; scenes.json &amp;&amp;
-python3 tools/render_previews.py scenes.json docs/preview/index.html</code>.
-The web dashboard panels are static mockups of
-<code>firmware/src/dashboard.cpp</code> with simulated data.
-Diagnostic screens are explicitly-marked concepts: no radio diagnostic step
-exists in this codebase (fail-closed by design).
-</div>
-<div class="legend">
-<span class="fresh">FRESH green</span>
-<span class="stale">STALE amber</span>
-<span class="missing">MISSING grey</span>
-<span>every state is a word + a colour, never colour alone</span>
+<div class="wrap">
+<header>
+<h1>raf@cardputer:~/tpms$ ./preview --journey<span class="cursor">&#9608;</span></h1>
+<p class="sub">The Cardputer TPMS user journey, end to end: discover
+candidates with signal shown only as a hint, assign wheels explicitly with
+confirm and undo, read a focused wheel battery, compare four wheels, and an
+advanced-diagnostics screen that tells the truth.</p>
+<div class="badges">
+<span class="badge warn">ALL VALUES SIMULATED</span>
+<span class="badge">screens = real DrawOps from core/src/display.cpp</span>
+<span class="badge">no hardware validation claimed</span>
+<span class="badge">keyboard driver unverified on hardware</span>
 </div>
 </header>
-<nav><div class="in"><a href="#journey">Journey</a><a href="#scene-boot">1</a><a href="#scene-discovery">2</a><a href="#scene-signal-ambiguity">3</a><a href="#scene-candidate-selection">4</a><a href="#scene-assignment-staged">5</a><a href="#scene-all-assigned">6</a><a href="#scene-detail-voltage">7</a><a href="#scene-stale-unavailable">8</a>
-<a href="#dashboard">Web dashboard</a><a href="#diag">Diagnostics</a>
-<a href="#results">Results</a></div></nav>
-<main>
-<h2 id="journey">The stationary workflow, end to end</h2>
-<p class="note">The workflow is designed for standing beside a parked car
-(or a spare sensor off the wheel): discover passively, accept that signal
-strength is ambiguous, pick candidates by hand, confirm each wheel binding
-explicitly, and undo mistakes. Diagnostics remain gated behind an approval
-step that is deliberately not implemented. <strong>No step ever transmits to
-a sensor:</strong> the scan is passive-only and the diagnostic radio step
-fails closed.</p>
 
-<section id="scene-boot" class="scene">
-  <h3>1. Boot — no sensors yet</h3>
-  <p class="note">All four quadrants are titled by wheel position and say unassigned; no sensor has been seen.</p>
-  <p class="keys">boot &rarr; grid view, cursor on FL</p>
-  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="1. Boot — no sensors yet (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><rect x="0" y="0" width="360" height="3" fill="#ffffff"/><rect x="0" y="183" width="360" height="3" fill="#ffffff"/><rect x="0" y="0" width="3" height="186" fill="#ffffff"/><rect x="357" y="0" width="3" height="186" fill="#ffffff"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="12" y="96" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="126" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="372" y="96" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="126" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="12" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">0/4 a=assign enter=detail u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
-</section>
-<section id="scene-discovery" class="scene">
-  <h3>2. Discovery — two sensors heard</h3>
-  <p class="note">Sleep-only sensors appear as candidates (S0, S1) in slot order with a signal hint; MISSING means no measurement ever, never zero.</p>
-  <p class="keys">passive scan only &middot; no keys pressed</p>
-  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="2. Discovery — two sensors heard (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="66" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S0</text><text x="222" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="12" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -58dBm</text><rect x="360" y="0" width="360" height="3" fill="#ffffff"/><rect x="360" y="183" width="360" height="3" fill="#ffffff"/><rect x="360" y="0" width="3" height="186" fill="#ffffff"/><rect x="717" y="0" width="3" height="186" fill="#ffffff"/><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="426" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S1</text><text x="582" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="372" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -63dBm</text><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="12" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">0/4 a=assign enter=detail u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
-</section>
-<section id="scene-signal-ambiguity" class="scene">
-  <h3>3. Signal is ambiguous — detail view</h3>
-  <p class="note">The detail view names the pseudonym, says unassigned, and shows the signal hint with the words not identity.</p>
-  <p class="keys">keys: <kbd>enter</kbd> (open detail of S0)</p>
-  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="3. Signal is ambiguous — detail view (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0 unassigned</text><text x="585" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="9" y="84" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="9" y="162" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">pressure unavailable</text><text x="405" y="162" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">temp unavailable</text><text x="9" y="228" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">measured never ago</text><text x="9" y="258" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">packet 1s ago</text><text x="9" y="288" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">signal -58dBm hint not identity</text><text x="9" y="324" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">adverts 1 sleep 1</text><text x="9" y="354" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">awake 0 rejected 0</text><text x="9" y="396" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/down=slot esc=back u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
-</section>
-<section id="scene-candidate-selection" class="scene">
-  <h3>4. Candidate selection — assign mode</h3>
-  <p class="note">Rows are slot order (never signal-sorted); the selected row is inverted. Signal is printed as a hint only.</p>
-  <p class="keys">keys: <kbd>a</kbd> <kbd>&darr;</kbd> (assign mode, row S1)</p>
-  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="4. Candidate selection — assign mode (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">ASSIGN FL</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="9" y="66" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0 sig=-58dBm unassigned</text><rect x="0" y="78" width="720" height="39" fill="#00ffff"/><text x="9" y="108" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#000000" xml:space="preserve">S1 sig=-63dBm unassigned</text><text x="9" y="246" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/down=row enter=stage esc=cancel</text><text x="9" y="276" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">signal is a hint, not identity</text><text x="9" y="306" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">two enters confirm; u=undo after</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
-</section>
-<section id="scene-assignment-staged" class="scene">
-  <h3>5. Assignment staged — nothing changed yet</h3>
-  <p class="note">The banner names the staged binding and the keys that resolve it. Nothing is committed until enter.</p>
-  <p class="keys">keys: <kbd>enter</kbd> (stage FL=S1)</p>
-  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="5. Assignment staged — nothing changed yet (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><rect x="0" y="0" width="360" height="3" fill="#ffffff"/><rect x="0" y="183" width="360" height="3" fill="#ffffff"/><rect x="0" y="0" width="3" height="186" fill="#ffffff"/><rect x="357" y="0" width="3" height="186" fill="#ffffff"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="66" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S0</text><text x="222" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="12" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -58dBm</text><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="426" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S1</text><text x="582" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="372" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -63dBm</text><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="12" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><rect x="0" y="378" width="720" height="27" fill="#00ffff"/><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#000000" xml:space="preserve">FL=S1? enter=confirm esc=cancel</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
-</section>
-<section id="scene-all-assigned" class="scene">
-  <h3>6. All wheels assigned — mixed honesty</h3>
-  <p class="note">Voltage is primary. FL fresh, FR stale (amber), RL missing (sleep-only, battery unavailable), RR fresh.</p>
-  <p class="keys">keys: <kbd>enter</kbd> <kbd>enter</kbd> then repeat for FR, RL, RR</p>
-  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="6. All wheels assigned — mixed honesty (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><rect x="0" y="0" width="360" height="3" fill="#ffffff"/><rect x="0" y="183" width="360" height="3" fill="#ffffff"/><rect x="0" y="0" width="3" height="186" fill="#ffffff"/><rect x="357" y="0" width="3" height="186" fill="#ffffff"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="222" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="582" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 11m</text><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="222" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="249" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="306" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="336" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 0s</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="582" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="249" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="306" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="336" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 0s</text><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">4/4 a=assign enter=detail u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
-</section>
-<section id="scene-detail-voltage" class="scene">
-  <h3>7. Single-wheel detail — voltage primary</h3>
-  <p class="note">Tyre battery voltage is the large reading (the brief's primary outcome) with pressure and temperature secondary; measurement age and packet age are separate labelled values.</p>
-  <p class="keys">keys: <kbd>&darr;</kbd> <kbd>enter</kbd> (detail of FL)</p>
-  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="7. Single-wheel detail — voltage primary (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0 unassigned</text><text x="585" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="9" y="84" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="9" y="162" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">pressure unavailable</text><text x="405" y="162" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">temp unavailable</text><text x="9" y="228" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">measured never ago</text><text x="9" y="258" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">packet 0s ago</text><text x="9" y="288" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">signal -57dBm hint not identity</text><text x="9" y="324" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">adverts 2 sleep 2</text><text x="9" y="354" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">awake 0 rejected 0</text><text x="9" y="396" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/down=slot esc=back u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
-</section>
-<section id="scene-stale-unavailable" class="scene">
-  <h3>8. Stale and unavailable, said in words</h3>
-  <p class="note">FL is stale (measured 14m ago, amber); the other quadrants are unassigned with a candidate sensor and its signal hint. No number is invented for any missing field.</p>
-  <p class="keys">14 minutes pass with no awake frame (no keys)</p>
-  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="8. Stale and unavailable, said in words (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="222" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 14m</text><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="426" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S1</text><text x="582" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 14m</text><text x="372" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -68dBm</text><rect x="0" y="186" width="360" height="3" fill="#ffffff"/><rect x="0" y="369" width="360" height="3" fill="#ffffff"/><rect x="0" y="186" width="3" height="186" fill="#ffffff"/><rect x="357" y="186" width="3" height="186" fill="#ffffff"/><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="12" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">1/4 a=assign enter=detail u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
-</section>
+<nav><div class="in"><b>tpms</b>
+<a href="#journey">journey</a><a href="#screens">all screens</a>
+<a href="#dashboard">web dashboard</a><a href="#diag">diagnostics</a>
+<a href="#results">results</a></div></nav>
 
-<h2 id="dashboard">Web dashboard (opt-in, read-only)</h2>
+<h2 id="journey">the stationary journey <span class="tag">&#8212; interactive:
+press the keys</span></h2>
+<p class="note">This is a scripted playback of the journey state machine
+(<code>core/src/ui_controller.cpp</code>, host-tested as K1&#8211;K12). Each
+step is a real draw-op list produced by the same composer the device
+executes. Click the highlighted key, or press it on your keyboard, to take
+the next step. <b>Nothing here talks to a sensor:</b> the scan is passive
+and the diagnostic radio step fails closed.</p>
+
+<div class="journey">
+  <div class="device">
+    <div class="screen"><canvas id="scr" width="720" height="405"></canvas>
+    <span class="led"></span></div>
+    <div class="brand"><span>M5STACK</span><span>CARDPUTER 240&#215;135</span>
+    <span>3&#215; scale</span></div>
+  </div>
+  <div class="jright">
+    <div class="progress" id="prog"></div>
+    <div class="stephead"><span class="stepnum" id="stepnum"></span>
+    <h3 class="steptitle" id="steptitle"></h3>
+    <span class="simtag">simulated</span></div>
+    <div class="keysrow" id="keys"></div>
+    <p class="stepnote" id="stepnote"></p>
+  </div>
+</div>
+
+<h2 id="screens">every screen <span class="tag">&#8212; static gallery,
+same DrawOps</span></h2>
+<p class="note">All nine screens of the journey IA at a glance, rendered
+from the exact draw-op lists <code>apps/tpms_preview</code> emits.</p>
+<div class="gallery"><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="1. Discover — nothing yet"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">DISCOVER</text><text x="198" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">passive scan</text><text x="549" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">0 sensors</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="9" y="114" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">no sensors yet</text><text x="9" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">sleep-only traffic may be all these</text><text x="9" y="186" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">sensors ever emit</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">enter=no-op c=cmp x=diag u=undo</text></svg></div><h3>1. Discover — nothing yet</h3><p>No sensors have been seen. The screen says so in words; enter is a documented no-op. No wheel positions appear.</p></div><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="2. Discover — candidates, signal as a hint"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">DISCOVER</text><text x="198" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">passive scan</text><text x="549" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">2 sensors</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="15" y="72" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0</text><rect x="90" y="66" width="6" height="6" fill="#ffffff"/><rect x="99" y="60" width="6" height="12" fill="#ffffff"/><rect x="108" y="54" width="6" height="18" fill="#ffffff"/><rect x="117" y="48" width="6" height="24" fill="#9c9e9c"/><text x="138" y="72" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">-58dBm hint</text><text x="585" y="72" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><text x="138" y="102" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas  pkt 1s</text><rect x="0" y="120" width="720" height="72" fill="#00ffff"/><text x="15" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">S1</text><rect x="90" y="144" width="6" height="6" fill="#ffffff"/><rect x="99" y="138" width="6" height="12" fill="#ffffff"/><rect x="108" y="132" width="6" height="18" fill="#ffffff"/><rect x="117" y="126" width="6" height="24" fill="#9c9e9c"/><text x="138" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">-63dBm hint</text><text x="585" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">MISSING</text><text x="138" y="180" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">no meas  pkt 1s</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/dn=select enter=assign c=cmp</text></svg></div><h3>2. Discover — candidates, signal as a hint</h3><p>Rows are stable slot order, never signal-sorted. Signal is a bar + dBm + the word hint; MISSING means no measurement ever.</p></div><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="3. Discover — one candidate measured"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">DISCOVER</text><text x="198" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">passive scan</text><text x="549" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">3 sensors</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="15" y="72" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0</text><rect x="90" y="66" width="6" height="6" fill="#ffffff"/><rect x="99" y="60" width="6" height="12" fill="#ffffff"/><rect x="108" y="54" width="6" height="18" fill="#ffffff"/><rect x="117" y="48" width="6" height="24" fill="#9c9e9c"/><text x="138" y="72" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">-58dBm hint</text><text x="585" y="72" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><text x="138" y="102" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas  pkt 2s</text><rect x="0" y="120" width="720" height="72" fill="#00ffff"/><text x="15" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">S1</text><rect x="90" y="144" width="6" height="6" fill="#ffffff"/><rect x="99" y="138" width="6" height="12" fill="#ffffff"/><rect x="108" y="132" width="6" height="18" fill="#ffffff"/><rect x="117" y="126" width="6" height="24" fill="#ffffff"/><text x="138" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">-52dBm hint</text><text x="585" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">MISSING</text><text x="138" y="180" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">no meas  pkt 1s</text><text x="15" y="228" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">S2</text><rect x="90" y="222" width="6" height="6" fill="#ffffff"/><rect x="99" y="216" width="6" height="12" fill="#9c9e9c"/><rect x="108" y="210" width="6" height="18" fill="#9c9e9c"/><rect x="117" y="204" width="6" height="24" fill="#9c9e9c"/><text x="138" y="228" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">-77dBm hint</text><text x="585" y="228" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><text x="138" y="258" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas  pkt 0s</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/dn=select enter=assign c=cmp</text></svg></div><h3>3. Discover — one candidate measured</h3><p>S1 carries an awake frame: FRESH word in green, real voltage available. The other two stay MISSING with words, never zeros.</p></div><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="4. Assign — which wheel is S1?"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">ASSIGN S1 to which wheel?</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><rect x="9" y="66" width="6" height="6" fill="#ffffff"/><rect x="18" y="60" width="6" height="12" fill="#ffffff"/><rect x="27" y="54" width="6" height="18" fill="#ffffff"/><rect x="36" y="48" width="6" height="24" fill="#ffffff"/><text x="60" y="72" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">-52dBm hint: not identity</text><text x="9" y="114" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">FRONT</text><rect x="312" y="84" width="96" height="234" fill="#9c9e9c"/><rect x="348" y="72" width="24" height="12" fill="#9c9e9c"/><rect x="252" y="96" width="54" height="42" fill="#00ffff"/><text x="258" y="129" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">FL</text><rect x="420" y="96" width="54" height="3" fill="#ffffff"/><rect x="420" y="135" width="54" height="3" fill="#ffffff"/><rect x="420" y="96" width="3" height="42" fill="#ffffff"/><rect x="471" y="96" width="3" height="42" fill="#ffffff"/><text x="426" y="129" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><rect x="252" y="246" width="54" height="3" fill="#ffffff"/><rect x="252" y="285" width="54" height="3" fill="#ffffff"/><rect x="252" y="246" width="3" height="42" fill="#ffffff"/><rect x="303" y="246" width="3" height="42" fill="#ffffff"/><text x="258" y="279" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><rect x="420" y="246" width="54" height="3" fill="#ffffff"/><rect x="420" y="285" width="54" height="3" fill="#ffffff"/><rect x="420" y="246" width="3" height="42" fill="#ffffff"/><rect x="471" y="246" width="3" height="42" fill="#ffffff"/><text x="426" y="279" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">arrows=wheel enter=stage esc=cancel</text><text x="9" y="324" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">strongest signal is not</text><text x="9" y="354" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">proof of position</text></svg></div><h3>4. Assign — which wheel is S1?</h3><p>The car glyph fixes orientation (FRONT at top); the cursor highlights the wheel under selection. The candidate's signal is repeated with the not-identity words.</p></div><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="5. Staged — nothing committed yet"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">ASSIGN S1 to which wheel?</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><rect x="9" y="66" width="6" height="6" fill="#ffffff"/><rect x="18" y="60" width="6" height="12" fill="#ffffff"/><rect x="27" y="54" width="6" height="18" fill="#ffffff"/><rect x="36" y="48" width="6" height="24" fill="#ffffff"/><text x="60" y="72" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">-52dBm hint: not identity</text><text x="9" y="114" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">FRONT</text><rect x="312" y="84" width="96" height="234" fill="#9c9e9c"/><rect x="348" y="72" width="24" height="12" fill="#9c9e9c"/><rect x="252" y="96" width="54" height="42" fill="#00ffff"/><text x="258" y="129" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">FL</text><rect x="420" y="96" width="54" height="3" fill="#ffffff"/><rect x="420" y="135" width="54" height="3" fill="#ffffff"/><rect x="420" y="96" width="3" height="42" fill="#ffffff"/><rect x="471" y="96" width="3" height="42" fill="#ffffff"/><text x="426" y="129" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><rect x="252" y="246" width="54" height="3" fill="#ffffff"/><rect x="252" y="285" width="54" height="3" fill="#ffffff"/><rect x="252" y="246" width="3" height="42" fill="#ffffff"/><rect x="303" y="246" width="3" height="42" fill="#ffffff"/><text x="258" y="279" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><rect x="420" y="246" width="54" height="3" fill="#ffffff"/><rect x="420" y="285" width="54" height="3" fill="#ffffff"/><rect x="420" y="246" width="3" height="42" fill="#ffffff"/><rect x="471" y="246" width="3" height="42" fill="#ffffff"/><text x="426" y="279" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">arrows=wheel enter=stage esc=cancel</text><text x="9" y="324" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">strongest signal is not</text><text x="9" y="354" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">proof of position</text><rect x="0" y="345" width="720" height="30" fill="#00ffff"/><text x="9" y="372" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#000000" xml:space="preserve">FL=S1? enter=confirm esc=cancel</text></svg></div><h3>5. Staged — nothing committed yet</h3><p>The banner names the staged binding and the keys that resolve it. A second enter confirms; esc cancels; u undoes after the fact.</p></div><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="6. Compare — one wheel bound"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">COMPARE  1/4 wheels bound</text><text x="600" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">FRONT</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><rect x="12" y="45" width="345" height="3" fill="#ffffff"/><rect x="12" y="204" width="345" height="3" fill="#ffffff"/><rect x="12" y="45" width="3" height="162" fill="#ffffff"/><rect x="354" y="45" width="3" height="162" fill="#ffffff"/><rect x="15" y="48" width="339" height="9" fill="#bdbebd"/><text x="21" y="93" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="222" y="93" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><text x="21" y="126" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">battery unavailable</text><text x="21" y="177" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="21" y="204" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">meas never pkt 1s</text><rect x="363" y="45" width="345" height="3" fill="#9c9e9c"/><rect x="363" y="204" width="345" height="3" fill="#9c9e9c"/><rect x="363" y="45" width="3" height="162" fill="#9c9e9c"/><rect x="705" y="45" width="3" height="162" fill="#9c9e9c"/><rect x="366" y="48" width="339" height="9" fill="#bdbebd"/><text x="372" y="93" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="372" y="123" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">unassigned</text><text x="372" y="159" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no reading</text><rect x="12" y="213" width="345" height="3" fill="#9c9e9c"/><rect x="12" y="372" width="345" height="3" fill="#9c9e9c"/><rect x="12" y="213" width="3" height="162" fill="#9c9e9c"/><rect x="354" y="213" width="3" height="162" fill="#9c9e9c"/><rect x="15" y="216" width="339" height="9" fill="#bdbebd"/><text x="21" y="261" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="21" y="291" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">unassigned</text><text x="21" y="327" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no reading</text><rect x="363" y="213" width="345" height="3" fill="#9c9e9c"/><rect x="363" y="372" width="345" height="3" fill="#9c9e9c"/><rect x="363" y="213" width="3" height="162" fill="#9c9e9c"/><rect x="705" y="213" width="3" height="162" fill="#9c9e9c"/><rect x="366" y="216" width="339" height="9" fill="#bdbebd"/><text x="372" y="261" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="291" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">unassigned</text><text x="372" y="327" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no reading</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">arrows=wheel enter=view esc=dsc</text></svg></div><h3>6. Compare — one wheel bound</h3><p>Unassigned wheels are empty outlines with the word unassigned — a candidate sensor NEVER borrows a wheel position. Cursor on FL.</p></div><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="7. Compare — four wheels, honest states"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">COMPARE  4/4 wheels bound</text><text x="600" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">FRONT</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><rect x="12" y="45" width="345" height="3" fill="#ffffff"/><rect x="12" y="204" width="345" height="3" fill="#ffffff"/><rect x="12" y="45" width="3" height="162" fill="#ffffff"/><rect x="354" y="45" width="3" height="162" fill="#ffffff"/><rect x="15" y="48" width="339" height="9" fill="#bdbebd"/><text x="21" y="93" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="222" y="93" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><text x="21" y="126" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">battery unavailable</text><text x="21" y="177" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="21" y="204" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">meas never pkt 1s</text><rect x="363" y="45" width="345" height="3" fill="#9c9e9c"/><rect x="363" y="204" width="345" height="3" fill="#9c9e9c"/><rect x="363" y="45" width="3" height="162" fill="#9c9e9c"/><rect x="705" y="45" width="3" height="162" fill="#9c9e9c"/><rect x="366" y="48" width="339" height="9" fill="#bdbebd"/><text x="372" y="93" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="573" y="93" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><text x="372" y="126" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">battery unavailable</text><text x="372" y="177" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="204" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">meas never pkt 11m</text><rect x="12" y="213" width="345" height="3" fill="#9c9e9c"/><rect x="12" y="372" width="345" height="3" fill="#9c9e9c"/><rect x="12" y="213" width="3" height="162" fill="#9c9e9c"/><rect x="354" y="213" width="3" height="162" fill="#9c9e9c"/><rect x="15" y="216" width="339" height="9" fill="#bdbebd"/><text x="21" y="261" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="222" y="261" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><text x="21" y="294" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">battery unavailable</text><text x="21" y="345" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="21" y="372" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">meas never pkt 0s</text><rect x="363" y="213" width="345" height="3" fill="#9c9e9c"/><rect x="363" y="372" width="345" height="3" fill="#9c9e9c"/><rect x="363" y="213" width="3" height="162" fill="#9c9e9c"/><rect x="705" y="213" width="3" height="162" fill="#9c9e9c"/><rect x="366" y="216" width="339" height="9" fill="#bdbebd"/><text x="372" y="261" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="573" y="261" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><text x="372" y="294" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">battery unavailable</text><text x="372" y="345" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="372" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">meas never pkt 0s</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">arrows=wheel enter=view esc=dsc</text></svg></div><h3>7. Compare — four wheels, honest states</h3><p>Voltage is primary in every cell. FL fresh, FR stale (amber word), RL missing (word, battery unavailable), RR fresh.</p></div><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="8. Wheel — voltage primary"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0 unassigned</text><text x="585" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">MISSING</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><rect x="0" y="39" width="720" height="6" fill="#bdbebd"/><text x="9" y="84" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">battery unavailable</text><text x="9" y="162" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">pressure unavailable</text><text x="405" y="162" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">temp unavailable</text><text x="9" y="228" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">measured never ago</text><text x="9" y="258" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">packet 0s ago</text><rect x="9" y="282" width="6" height="6" fill="#ffffff"/><rect x="18" y="276" width="6" height="12" fill="#ffffff"/><rect x="27" y="270" width="6" height="18" fill="#ffffff"/><rect x="36" y="264" width="6" height="24" fill="#9c9e9c"/><text x="60" y="288" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">signal -57dBm hint not identity</text><text x="9" y="336" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">adverts 2 sleep 2 awake 0</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/dn=wheel esc=back u=undo</text></svg></div><h3>8. Wheel — voltage primary</h3><p>Tyre battery voltage is the large reading (the brief's primary outcome); pressure and temperature are secondary; measurement age and packet age are separate labelled values.</p></div><div class="shot"><div class="svghost"><svg viewBox="0 0 720 405" preserveAspectRatio="xMidYMid meet" role="img" aria-label="9. Diag — honest by design"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffffff" xml:space="preserve">DIAG  advanced</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="9" y="78" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">session:</text><text x="180" y="78" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">disabled (console: diag on)</text><text x="9" y="114" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">radio step:</text><text x="234" y="114" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#ffa600" xml:space="preserve">NOT IMPLEMENTED</text><text x="9" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">result:</text><text x="162" y="150" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#bdbebd" xml:space="preserve">unavailable by design</text><text x="9" y="186" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">keyboard:</text><text x="198" y="186" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">present (driver unverified)</text><rect x="9" y="210" width="702" height="90" fill="#000000"/><rect x="9" y="210" width="702" height="3" fill="#9c9e9c"/><rect x="9" y="297" width="702" height="3" fill="#9c9e9c"/><rect x="9" y="210" width="3" height="90" fill="#9c9e9c"/><rect x="708" y="210" width="3" height="90" fill="#9c9e9c"/><text x="24" y="246" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no connection is attempted.</text><text x="24" y="276" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">read-only; enabling needs the</text><text x="24" y="306" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">serial console at the device.</text><rect x="9" y="372" width="702" height="3" fill="#9c9e9c"/><text x="9" y="402" font-family="ui-monospace,Menlo,monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">esc=back</text></svg></div><h3>9. Diag — honest by design</h3><p>The advanced diagnostics screen says what is true: the radio step is NOT IMPLEMENTED, the result is unavailable by design, and the keyboard driver is unverified. No screen implies a working diagnostic.</p></div></div>
+
+<h2 id="dashboard">web dashboard <span class="tag">opt-in, read-only,
+simulated data</span></h2>
 <p class="note">The dashboard compiles only in the opt-in build with
-operator-provided credentials (it refuses an open AP). It is read-only:
-wheel assignment and diagnostics happen at the device. This mock uses
-simulated data to show the desktop and phone layouts.</p>
+operator-provided credentials (it refuses an open AP) and stays read-only:
+assignment and diagnostics happen at the device. Static mock of
+<code>firmware/src/dashboard.cpp</code>.</p>
 <div class="browser"><div class="bar"><span class="dot"></span>
 <span class="dot"></span><span class="dot"></span>
 <span class="url">http://192.168.4.1/</span></div>
 <div class="webbody"><h1>TPMS passive monitor</h1>
-<p class="webnote">read-only status &middot; wheel assignment happens at the
-device console &middot; signal is a hint, not identity</p>
-<p class="webnote" style="border:1px solid var(--accent);border-radius:.4rem;
-padding:.3rem .5rem;display:inline-block">pending at device: RR=S3
-(confirm or cancel at the console)</p>
+<p class="webnote">read-only &#183; wheel assignment happens at the device
+&#183; signal is a hint, not identity</p>
 <div class="wgrid"><section class="wslot"><h2>FL <span class="wstate fresh">FRESH</span></h2>
-<dl><dt>pressure</dt><dd>2.85 bar</dd><dt>temperature</dt><dd>18.0 °C</dd>
+<dl><dt>pressure</dt><dd>2.85 bar</dd><dt>temperature</dt><dd>18.0 &#176;C</dd>
 <dt>tyre battery</dt><dd>3.12 V</dd><dt>measured</dt><dd>4s ago</dd>
 <dt>last packet</dt><dd>1s ago</dd>
 <dt>signal</dt><dd>-57 dBm (hint, not identity)</dd></dl>
-<p class="wcounters">210 adverts · 205 sleep · 5 awake · 0 rejected</p></section>
+<p class="wcounters">210 adverts &#183; 205 sleep &#183; 5 awake &#183; 0 rejected</p></section>
 <section class="wslot"><h2>FR <span class="wstate stale">STALE</span></h2>
-<dl><dt>pressure</dt><dd>2.90 bar</dd><dt>temperature</dt><dd>22.0 °C</dd>
+<dl><dt>pressure</dt><dd>2.90 bar</dd><dt>temperature</dt><dd>22.0 &#176;C</dd>
 <dt>tyre battery</dt><dd>3.054 V</dd><dt>measured</dt><dd>12m ago</dd>
 <dt>last packet</dt><dd>2s ago</dd>
 <dt>signal</dt><dd>-61 dBm (hint, not identity)</dd></dl>
-<p class="wcounters">198 adverts · 193 sleep · 5 awake · 0 rejected</p></section>
+<p class="wcounters">198 adverts &#183; 193 sleep &#183; 5 awake &#183; 0 rejected</p></section>
 <section class="wslot"><h2>RL <span class="wstate missing">MISSING</span></h2>
 <dl><dt>pressure</dt><dd><span class="wunavail">unavailable</span></dd>
 <dt>temperature</dt><dd><span class="wunavail">unavailable</span></dd>
 <dt>tyre battery</dt><dd><span class="wunavail">unavailable</span></dd>
 <dt>measured</dt><dd>never</dd><dt>last packet</dt><dd>3s ago</dd>
 <dt>signal</dt><dd>-66 dBm (hint, not identity)</dd></dl>
-<p class="wcounters">175 adverts · 175 sleep · 0 awake · 0 rejected</p></section>
-<section class="wslot"><h2>S3 unassigned
-<span class="wstate missing">MISSING</span></h2>
+<p class="wcounters">175 adverts &#183; 175 sleep &#183; 0 awake &#183; 0 rejected</p></section>
+<section class="wslot"><h2>RR <span class="wstate missing">MISSING</span></h2>
 <dl><dt>pressure</dt><dd><span class="wunavail">unavailable</span></dd>
 <dt>temperature</dt><dd><span class="wunavail">unavailable</span></dd>
 <dt>tyre battery</dt><dd><span class="wunavail">unavailable</span></dd>
 <dt>measured</dt><dd>never</dd><dt>last packet</dt><dd>5s ago</dd>
 <dt>signal</dt><dd>-59 dBm (hint, not identity)</dd></dl>
-<p class="wcounters">160 adverts · 160 sleep · 0 awake · 0 rejected</p></section>
+<p class="wcounters">160 adverts &#183; 160 sleep &#183; 0 awake &#183; 0 rejected</p></section>
 </div></div></div>
-<div class="phone"><div class="notch"></div>
-<div class="webbody"><h1>TPMS passive monitor</h1>
-<p class="webnote">read-only &middot; simulated</p>
+<div class="phone"><div class="webbody"><h1>TPMS passive monitor</h1>
+<p class="webnote">read-only &#183; phone layout &#183; simulated</p>
 <div class="wgrid"><section class="wslot"><h2>FL <span class="wstate fresh">FRESH</span></h2>
-<dl><dt>pressure</dt><dd>2.85 bar</dd><dt>temperature</dt><dd>18.0 °C</dd>
+<dl><dt>pressure</dt><dd>2.85 bar</dd><dt>temperature</dt><dd>18.0 &#176;C</dd>
 <dt>tyre battery</dt><dd>3.12 V</dd><dt>measured</dt><dd>4s ago</dd>
 <dt>last packet</dt><dd>1s ago</dd>
 <dt>signal</dt><dd>-57 dBm (hint, not identity)</dd></dl>
-<p class="wcounters">210 adverts · 205 sleep · 5 awake · 0 rejected</p></section>
+<p class="wcounters">210 adverts &#183; 205 sleep &#183; 5 awake &#183; 0 rejected</p></section>
 <section class="wslot"><h2>FR <span class="wstate stale">STALE</span></h2>
-<dl><dt>pressure</dt><dd>2.90 bar</dd><dt>temperature</dt><dd>22.0 °C</dd>
+<dl><dt>pressure</dt><dd>2.90 bar</dd><dt>temperature</dt><dd>22.0 &#176;C</dd>
 <dt>tyre battery</dt><dd>3.054 V</dd><dt>measured</dt><dd>12m ago</dd>
 <dt>last packet</dt><dd>2s ago</dd>
 <dt>signal</dt><dd>-61 dBm (hint, not identity)</dd></dl>
-<p class="wcounters">198 adverts · 193 sleep · 5 awake · 0 rejected</p></section>
+<p class="wcounters">198 adverts &#183; 193 sleep &#183; 5 awake &#183; 0 rejected</p></section>
 </div></div></div>
 
-<h2 id="diag">Diagnostics &mdash; approval concept <span
-class="badge">NOT IMPLEMENTED</span></h2>
+<h2 id="diag">diagnostics <span class="tag">honest by design</span></h2>
 <div class="concept">
-<h3>What exists today <span class="tag">real, fail-closed</span></h3>
+<h3>what exists today (real, fail-closed)</h3>
 <p class="note">A bounded manual diagnostic session exists in code and is
 host-tested: disabled by default, one outstanding request, tick()-enforced
-timeouts, a request budget, read-only. The radio step does not exist and
-fails closed &mdash; no connection is ever attempted. Enabling a session is
-a physical operator action at the serial console:</p>
+timeouts, a request budget, strictly read-only. The radio step does not
+exist and fails closed &#8212; no connection is ever attempted. Enabling a
+session is a physical operator action at the serial console:</p>
 <pre class="log">tpms-passive: scanning (passive mode; no scan requests transmitted)
-console: type help for wheel assignment (stage, confirm, undo)
-slot=0 state=fresh age=4000ms pressure=290.0kPa temperature=22.0C battery=3.054V source=advertisement rssi=-61
 diag on
 diag=enabled (bounded session; radio step not implemented)
 diag status
-diag state=1 requests=0 replies=0 armed_not_transmitted=0
-  ^ the honest state today: no request is ever transmitted (fail-closed)</pre>
-<h3>Approval concept <span class="tag">CONCEPT ONLY</span></h3>
-<p class="note">Before any radio diagnostic could exist, the owner would
-have to approve an operator-selected target sensor, verified characteristic
-UUIDs and a bounded asynchronous connect/indicate/cleanup flow with host
-tests. Until then the UI keeps saying the honest thing: unavailable by
-design. No such screen is implemented and none is claimed.</p>
+diag state=1 requests=0 replies=0 armed_not_transmitted=0</pre>
+<h3>what would be required before any radio step</h3>
+<p class="note">Owner approval of an operator-selected target sensor,
+verified characteristic UUIDs, and a bounded asynchronous
+connect/indicate/cleanup flow with host tests. Until then every surface
+keeps saying the honest thing: <b>unavailable by design</b>. The DIAG screen
+in the journey above is the implemented truth, not a promise.</p>
 </div>
 
-<h2 id="results">Results, honestly</h2>
-<p class="note">"Results" in this project means: a verified per-wheel
-reading with its age, source and availability &mdash; or an explicit
-unavailable. The detail screens above (scenes 3, 7, 8) are the result
-surface: voltage primary, pressure and temperature secondary, measurement
-age separate from packet age, counters for judging whether the passive path
-delivers awake frames at all. Every number on this page is simulated; no
-sensor has been read in this project.</p>
-</main>
-<footer>Generated from real DrawOps by <code>tools/render_previews.py</code>
-&middot; all data simulated &middot; no hardware validation claimed &middot;
-see <code>specs/changes/TPMS-003-ux/</code> and <code>docs/preview/README.md</code>
-</footer>
+<h2 id="results">results, honestly</h2>
+<p class="note">A "result" in this project is a verified per-wheel reading
+with its age, source and availability &#8212; or an explicit
+unavailable. The WHEEL and COMPARE screens above are the result surface:
+voltage primary, both ages labelled, counters for judging whether the
+passive path delivers awake frames at all. Every number on this page is
+simulated; <b>no sensor has been read in this project</b>.</p>
+
+<footer>generated from real DrawOps by <code>tools/render_previews.py</code>
+&#183; regenerate:
+<code>build-host/apps/tpms_preview/tpms_preview &gt; scenes.json &amp;&amp;
+python3 tools/render_previews.py scenes.json docs/preview/index.html</code>
+&#183; see <code>specs/changes/TPMS-003-ux/design.md</code></footer>
+</div>
+<script>
+const scenes = [{"id": "discover-empty", "title": "1. Discover \u2014 nothing yet", "note": "No sensors have been seen. The screen says so in words; enter is a documented no-op. No wheel positions appear.", "key": "boot", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "DISCOVER"}, {"kind": "text", "x": 66, "y": 2, "size": 1, "color": 40179, "text": "passive scan"}, {"kind": "text", "x": 183, "y": 2, "size": 1, "color": 40179, "text": "0 sensors"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 30, "size": 1, "color": 48631, "text": "no sensors yet"}, {"kind": "text", "x": 3, "y": 42, "size": 1, "color": 40179, "text": "sleep-only traffic may be all these"}, {"kind": "text", "x": 3, "y": 54, "size": 1, "color": 40179, "text": "sensors ever emit"}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "enter=no-op c=cmp x=diag u=undo"}]}, {"id": "discover", "title": "2. Discover \u2014 candidates, signal as a hint", "note": "Rows are stable slot order, never signal-sorted. Signal is a bar + dBm + the word hint; MISSING means no measurement ever.", "key": "passive scan", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "DISCOVER"}, {"kind": "text", "x": 66, "y": 2, "size": 1, "color": 40179, "text": "passive scan"}, {"kind": "text", "x": 183, "y": 2, "size": 1, "color": 40179, "text": "2 sensors"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 5, "y": 16, "size": 1, "color": 65535, "text": "S0"}, {"kind": "rect", "x": 30, "y": 22, "w": 2, "h": 2, "color": 65535}, {"kind": "rect", "x": 33, "y": 20, "w": 2, "h": 4, "color": 65535}, {"kind": "rect", "x": 36, "y": 18, "w": 2, "h": 6, "color": 65535}, {"kind": "rect", "x": 39, "y": 16, "w": 2, "h": 8, "color": 40179}, {"kind": "text", "x": 46, "y": 16, "size": 1, "color": 40179, "text": "-58dBm hint"}, {"kind": "text", "x": 195, "y": 16, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "text", "x": 46, "y": 26, "size": 1, "color": 40179, "text": "no meas  pkt 1s"}, {"kind": "rect", "x": 0, "y": 40, "w": 240, "h": 24, "color": 2047}, {"kind": "text", "x": 5, "y": 42, "size": 1, "color": 0, "text": "S1"}, {"kind": "rect", "x": 30, "y": 48, "w": 2, "h": 2, "color": 65535}, {"kind": "rect", "x": 33, "y": 46, "w": 2, "h": 4, "color": 65535}, {"kind": "rect", "x": 36, "y": 44, "w": 2, "h": 6, "color": 65535}, {"kind": "rect", "x": 39, "y": 42, "w": 2, "h": 8, "color": 40179}, {"kind": "text", "x": 46, "y": 42, "size": 1, "color": 0, "text": "-63dBm hint"}, {"kind": "text", "x": 195, "y": 42, "size": 1, "color": 0, "text": "MISSING"}, {"kind": "text", "x": 46, "y": 52, "size": 1, "color": 0, "text": "no meas  pkt 1s"}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "up/dn=select enter=assign c=cmp"}]}, {"id": "discover-awake", "title": "3. Discover \u2014 one candidate measured", "note": "S1 carries an awake frame: FRESH word in green, real voltage available. The other two stay MISSING with words, never zeros.", "key": "down", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "DISCOVER"}, {"kind": "text", "x": 66, "y": 2, "size": 1, "color": 40179, "text": "passive scan"}, {"kind": "text", "x": 183, "y": 2, "size": 1, "color": 40179, "text": "3 sensors"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 5, "y": 16, "size": 1, "color": 65535, "text": "S0"}, {"kind": "rect", "x": 30, "y": 22, "w": 2, "h": 2, "color": 65535}, {"kind": "rect", "x": 33, "y": 20, "w": 2, "h": 4, "color": 65535}, {"kind": "rect", "x": 36, "y": 18, "w": 2, "h": 6, "color": 65535}, {"kind": "rect", "x": 39, "y": 16, "w": 2, "h": 8, "color": 40179}, {"kind": "text", "x": 46, "y": 16, "size": 1, "color": 40179, "text": "-58dBm hint"}, {"kind": "text", "x": 195, "y": 16, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "text", "x": 46, "y": 26, "size": 1, "color": 40179, "text": "no meas  pkt 2s"}, {"kind": "rect", "x": 0, "y": 40, "w": 240, "h": 24, "color": 2047}, {"kind": "text", "x": 5, "y": 42, "size": 1, "color": 0, "text": "S1"}, {"kind": "rect", "x": 30, "y": 48, "w": 2, "h": 2, "color": 65535}, {"kind": "rect", "x": 33, "y": 46, "w": 2, "h": 4, "color": 65535}, {"kind": "rect", "x": 36, "y": 44, "w": 2, "h": 6, "color": 65535}, {"kind": "rect", "x": 39, "y": 42, "w": 2, "h": 8, "color": 65535}, {"kind": "text", "x": 46, "y": 42, "size": 1, "color": 0, "text": "-52dBm hint"}, {"kind": "text", "x": 195, "y": 42, "size": 1, "color": 0, "text": "MISSING"}, {"kind": "text", "x": 46, "y": 52, "size": 1, "color": 0, "text": "no meas  pkt 1s"}, {"kind": "text", "x": 5, "y": 68, "size": 1, "color": 65535, "text": "S2"}, {"kind": "rect", "x": 30, "y": 74, "w": 2, "h": 2, "color": 65535}, {"kind": "rect", "x": 33, "y": 72, "w": 2, "h": 4, "color": 40179}, {"kind": "rect", "x": 36, "y": 70, "w": 2, "h": 6, "color": 40179}, {"kind": "rect", "x": 39, "y": 68, "w": 2, "h": 8, "color": 40179}, {"kind": "text", "x": 46, "y": 68, "size": 1, "color": 40179, "text": "-77dBm hint"}, {"kind": "text", "x": 195, "y": 68, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "text", "x": 46, "y": 78, "size": 1, "color": 40179, "text": "no meas  pkt 0s"}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "up/dn=select enter=assign c=cmp"}]}, {"id": "assign", "title": "4. Assign \u2014 which wheel is S1?", "note": "The car glyph fixes orientation (FRONT at top); the cursor highlights the wheel under selection. The candidate's signal is repeated with the not-identity words.", "key": "enter", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "ASSIGN S1 to which wheel?"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "rect", "x": 3, "y": 22, "w": 2, "h": 2, "color": 65535}, {"kind": "rect", "x": 6, "y": 20, "w": 2, "h": 4, "color": 65535}, {"kind": "rect", "x": 9, "y": 18, "w": 2, "h": 6, "color": 65535}, {"kind": "rect", "x": 12, "y": 16, "w": 2, "h": 8, "color": 65535}, {"kind": "text", "x": 20, "y": 16, "size": 1, "color": 40179, "text": "-52dBm hint: not identity"}, {"kind": "text", "x": 3, "y": 30, "size": 1, "color": 40179, "text": "FRONT"}, {"kind": "rect", "x": 104, "y": 28, "w": 32, "h": 78, "color": 40179}, {"kind": "rect", "x": 116, "y": 24, "w": 8, "h": 4, "color": 40179}, {"kind": "rect", "x": 84, "y": 32, "w": 18, "h": 14, "color": 2047}, {"kind": "text", "x": 86, "y": 35, "size": 1, "color": 0, "text": "FL"}, {"kind": "rect", "x": 140, "y": 32, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 140, "y": 45, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 140, "y": 32, "w": 1, "h": 14, "color": 65535}, {"kind": "rect", "x": 157, "y": 32, "w": 1, "h": 14, "color": 65535}, {"kind": "text", "x": 142, "y": 35, "size": 1, "color": 65535, "text": "FR"}, {"kind": "rect", "x": 84, "y": 82, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 84, "y": 95, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 84, "y": 82, "w": 1, "h": 14, "color": 65535}, {"kind": "rect", "x": 101, "y": 82, "w": 1, "h": 14, "color": 65535}, {"kind": "text", "x": 86, "y": 85, "size": 1, "color": 65535, "text": "RL"}, {"kind": "rect", "x": 140, "y": 82, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 140, "y": 95, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 140, "y": 82, "w": 1, "h": 14, "color": 65535}, {"kind": "rect", "x": 157, "y": 82, "w": 1, "h": 14, "color": 65535}, {"kind": "text", "x": 142, "y": 85, "size": 1, "color": 65535, "text": "RR"}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "arrows=wheel enter=stage esc=cancel"}, {"kind": "text", "x": 3, "y": 100, "size": 1, "color": 40179, "text": "strongest signal is not"}, {"kind": "text", "x": 3, "y": 110, "size": 1, "color": 40179, "text": "proof of position"}]}, {"id": "assign-staged", "title": "5. Staged \u2014 nothing committed yet", "note": "The banner names the staged binding and the keys that resolve it. A second enter confirms; esc cancels; u undoes after the fact.", "key": "enter", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "ASSIGN S1 to which wheel?"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "rect", "x": 3, "y": 22, "w": 2, "h": 2, "color": 65535}, {"kind": "rect", "x": 6, "y": 20, "w": 2, "h": 4, "color": 65535}, {"kind": "rect", "x": 9, "y": 18, "w": 2, "h": 6, "color": 65535}, {"kind": "rect", "x": 12, "y": 16, "w": 2, "h": 8, "color": 65535}, {"kind": "text", "x": 20, "y": 16, "size": 1, "color": 40179, "text": "-52dBm hint: not identity"}, {"kind": "text", "x": 3, "y": 30, "size": 1, "color": 40179, "text": "FRONT"}, {"kind": "rect", "x": 104, "y": 28, "w": 32, "h": 78, "color": 40179}, {"kind": "rect", "x": 116, "y": 24, "w": 8, "h": 4, "color": 40179}, {"kind": "rect", "x": 84, "y": 32, "w": 18, "h": 14, "color": 2047}, {"kind": "text", "x": 86, "y": 35, "size": 1, "color": 0, "text": "FL"}, {"kind": "rect", "x": 140, "y": 32, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 140, "y": 45, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 140, "y": 32, "w": 1, "h": 14, "color": 65535}, {"kind": "rect", "x": 157, "y": 32, "w": 1, "h": 14, "color": 65535}, {"kind": "text", "x": 142, "y": 35, "size": 1, "color": 65535, "text": "FR"}, {"kind": "rect", "x": 84, "y": 82, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 84, "y": 95, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 84, "y": 82, "w": 1, "h": 14, "color": 65535}, {"kind": "rect", "x": 101, "y": 82, "w": 1, "h": 14, "color": 65535}, {"kind": "text", "x": 86, "y": 85, "size": 1, "color": 65535, "text": "RL"}, {"kind": "rect", "x": 140, "y": 82, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 140, "y": 95, "w": 18, "h": 1, "color": 65535}, {"kind": "rect", "x": 140, "y": 82, "w": 1, "h": 14, "color": 65535}, {"kind": "rect", "x": 157, "y": 82, "w": 1, "h": 14, "color": 65535}, {"kind": "text", "x": 142, "y": 85, "size": 1, "color": 65535, "text": "RR"}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "arrows=wheel enter=stage esc=cancel"}, {"kind": "text", "x": 3, "y": 100, "size": 1, "color": 40179, "text": "strongest signal is not"}, {"kind": "text", "x": 3, "y": 110, "size": 1, "color": 40179, "text": "proof of position"}, {"kind": "rect", "x": 0, "y": 115, "w": 240, "h": 10, "color": 2047}, {"kind": "text", "x": 3, "y": 116, "size": 1, "color": 0, "text": "FL=S1? enter=confirm esc=cancel"}]}, {"id": "compare-partial", "title": "6. Compare \u2014 one wheel bound", "note": "Unassigned wheels are empty outlines with the word unassigned \u2014 a candidate sensor NEVER borrows a wheel position. Cursor on FL.", "key": "enter (confirm)", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "COMPARE  1/4 wheels bound"}, {"kind": "text", "x": 200, "y": 2, "size": 1, "color": 40179, "text": "FRONT"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "rect", "x": 4, "y": 15, "w": 115, "h": 1, "color": 65535}, {"kind": "rect", "x": 4, "y": 68, "w": 115, "h": 1, "color": 65535}, {"kind": "rect", "x": 4, "y": 15, "w": 1, "h": 54, "color": 65535}, {"kind": "rect", "x": 118, "y": 15, "w": 1, "h": 54, "color": 65535}, {"kind": "rect", "x": 5, "y": 16, "w": 113, "h": 3, "color": 48631}, {"kind": "text", "x": 7, "y": 23, "size": 1, "color": 65535, "text": "FL"}, {"kind": "text", "x": 74, "y": 23, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "text", "x": 7, "y": 34, "size": 1, "color": 48631, "text": "battery unavailable"}, {"kind": "text", "x": 7, "y": 51, "size": 1, "color": 40179, "text": "pressure unavailable"}, {"kind": "text", "x": 7, "y": 60, "size": 1, "color": 40179, "text": "meas never pkt 1s"}, {"kind": "rect", "x": 121, "y": 15, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 121, "y": 68, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 121, "y": 15, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 235, "y": 15, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 122, "y": 16, "w": 113, "h": 3, "color": 48631}, {"kind": "text", "x": 124, "y": 23, "size": 1, "color": 65535, "text": "FR"}, {"kind": "text", "x": 124, "y": 33, "size": 1, "color": 48631, "text": "unassigned"}, {"kind": "text", "x": 124, "y": 45, "size": 1, "color": 40179, "text": "no reading"}, {"kind": "rect", "x": 4, "y": 71, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 4, "y": 124, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 4, "y": 71, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 118, "y": 71, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 5, "y": 72, "w": 113, "h": 3, "color": 48631}, {"kind": "text", "x": 7, "y": 79, "size": 1, "color": 65535, "text": "RL"}, {"kind": "text", "x": 7, "y": 89, "size": 1, "color": 48631, "text": "unassigned"}, {"kind": "text", "x": 7, "y": 101, "size": 1, "color": 40179, "text": "no reading"}, {"kind": "rect", "x": 121, "y": 71, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 121, "y": 124, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 121, "y": 71, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 235, "y": 71, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 122, "y": 72, "w": 113, "h": 3, "color": 48631}, {"kind": "text", "x": 124, "y": 79, "size": 1, "color": 65535, "text": "RR"}, {"kind": "text", "x": 124, "y": 89, "size": 1, "color": 48631, "text": "unassigned"}, {"kind": "text", "x": 124, "y": 101, "size": 1, "color": 40179, "text": "no reading"}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "arrows=wheel enter=view esc=dsc"}]}, {"id": "compare-all", "title": "7. Compare \u2014 four wheels, honest states", "note": "Voltage is primary in every cell. FL fresh, FR stale (amber word), RL missing (word, battery unavailable), RR fresh.", "key": "c (page)", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "COMPARE  4/4 wheels bound"}, {"kind": "text", "x": 200, "y": 2, "size": 1, "color": 40179, "text": "FRONT"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "rect", "x": 4, "y": 15, "w": 115, "h": 1, "color": 65535}, {"kind": "rect", "x": 4, "y": 68, "w": 115, "h": 1, "color": 65535}, {"kind": "rect", "x": 4, "y": 15, "w": 1, "h": 54, "color": 65535}, {"kind": "rect", "x": 118, "y": 15, "w": 1, "h": 54, "color": 65535}, {"kind": "rect", "x": 5, "y": 16, "w": 113, "h": 3, "color": 48631}, {"kind": "text", "x": 7, "y": 23, "size": 1, "color": 65535, "text": "FL"}, {"kind": "text", "x": 74, "y": 23, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "text", "x": 7, "y": 34, "size": 1, "color": 48631, "text": "battery unavailable"}, {"kind": "text", "x": 7, "y": 51, "size": 1, "color": 40179, "text": "pressure unavailable"}, {"kind": "text", "x": 7, "y": 60, "size": 1, "color": 40179, "text": "meas never pkt 1s"}, {"kind": "rect", "x": 121, "y": 15, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 121, "y": 68, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 121, "y": 15, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 235, "y": 15, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 122, "y": 16, "w": 113, "h": 3, "color": 48631}, {"kind": "text", "x": 124, "y": 23, "size": 1, "color": 65535, "text": "FR"}, {"kind": "text", "x": 191, "y": 23, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "text", "x": 124, "y": 34, "size": 1, "color": 48631, "text": "battery unavailable"}, {"kind": "text", "x": 124, "y": 51, "size": 1, "color": 40179, "text": "pressure unavailable"}, {"kind": "text", "x": 124, "y": 60, "size": 1, "color": 40179, "text": "meas never pkt 11m"}, {"kind": "rect", "x": 4, "y": 71, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 4, "y": 124, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 4, "y": 71, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 118, "y": 71, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 5, "y": 72, "w": 113, "h": 3, "color": 48631}, {"kind": "text", "x": 7, "y": 79, "size": 1, "color": 65535, "text": "RL"}, {"kind": "text", "x": 74, "y": 79, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "text", "x": 7, "y": 90, "size": 1, "color": 48631, "text": "battery unavailable"}, {"kind": "text", "x": 7, "y": 107, "size": 1, "color": 40179, "text": "pressure unavailable"}, {"kind": "text", "x": 7, "y": 116, "size": 1, "color": 40179, "text": "meas never pkt 0s"}, {"kind": "rect", "x": 121, "y": 71, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 121, "y": 124, "w": 115, "h": 1, "color": 40179}, {"kind": "rect", "x": 121, "y": 71, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 235, "y": 71, "w": 1, "h": 54, "color": 40179}, {"kind": "rect", "x": 122, "y": 72, "w": 113, "h": 3, "color": 48631}, {"kind": "text", "x": 124, "y": 79, "size": 1, "color": 65535, "text": "RR"}, {"kind": "text", "x": 191, "y": 79, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "text", "x": 124, "y": 90, "size": 1, "color": 48631, "text": "battery unavailable"}, {"kind": "text", "x": 124, "y": 107, "size": 1, "color": 40179, "text": "pressure unavailable"}, {"kind": "text", "x": 124, "y": 116, "size": 1, "color": 40179, "text": "meas never pkt 0s"}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "arrows=wheel enter=view esc=dsc"}]}, {"id": "wheel", "title": "8. Wheel \u2014 voltage primary", "note": "Tyre battery voltage is the large reading (the brief's primary outcome); pressure and temperature are secondary; measurement age and packet age are separate labelled values.", "key": "enter", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "S0 unassigned"}, {"kind": "text", "x": 195, "y": 2, "size": 1, "color": 48631, "text": "MISSING"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "rect", "x": 0, "y": 13, "w": 240, "h": 2, "color": 48631}, {"kind": "text", "x": 3, "y": 20, "size": 1, "color": 48631, "text": "battery unavailable"}, {"kind": "text", "x": 3, "y": 46, "size": 1, "color": 65535, "text": "pressure unavailable"}, {"kind": "text", "x": 135, "y": 46, "size": 1, "color": 65535, "text": "temp unavailable"}, {"kind": "text", "x": 3, "y": 68, "size": 1, "color": 40179, "text": "measured never ago"}, {"kind": "text", "x": 3, "y": 78, "size": 1, "color": 40179, "text": "packet 0s ago"}, {"kind": "rect", "x": 3, "y": 94, "w": 2, "h": 2, "color": 65535}, {"kind": "rect", "x": 6, "y": 92, "w": 2, "h": 4, "color": 65535}, {"kind": "rect", "x": 9, "y": 90, "w": 2, "h": 6, "color": 65535}, {"kind": "rect", "x": 12, "y": 88, "w": 2, "h": 8, "color": 40179}, {"kind": "text", "x": 20, "y": 88, "size": 1, "color": 40179, "text": "signal -57dBm hint not identity"}, {"kind": "text", "x": 3, "y": 104, "size": 1, "color": 40179, "text": "adverts 2 sleep 2 awake 0"}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "up/dn=wheel esc=back u=undo"}]}, {"id": "diag", "title": "9. Diag \u2014 honest by design", "note": "The advanced diagnostics screen says what is true: the radio step is NOT IMPLEMENTED, the result is unavailable by design, and the keyboard driver is unverified. No screen implies a working diagnostic.", "key": "x (page)", "ops": [{"kind": "rect", "x": 0, "y": 0, "w": 240, "h": 135, "color": 0}, {"kind": "text", "x": 3, "y": 2, "size": 1, "color": 65535, "text": "DIAG  advanced"}, {"kind": "rect", "x": 3, "y": 11, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 18, "size": 1, "color": 40179, "text": "session:"}, {"kind": "text", "x": 60, "y": 18, "size": 1, "color": 40179, "text": "disabled (console: diag on)"}, {"kind": "text", "x": 3, "y": 30, "size": 1, "color": 40179, "text": "radio step:"}, {"kind": "text", "x": 78, "y": 30, "size": 1, "color": 64800, "text": "NOT IMPLEMENTED"}, {"kind": "text", "x": 3, "y": 42, "size": 1, "color": 40179, "text": "result:"}, {"kind": "text", "x": 54, "y": 42, "size": 1, "color": 48631, "text": "unavailable by design"}, {"kind": "text", "x": 3, "y": 54, "size": 1, "color": 40179, "text": "keyboard:"}, {"kind": "text", "x": 66, "y": 54, "size": 1, "color": 40179, "text": "present (driver unverified)"}, {"kind": "rect", "x": 3, "y": 70, "w": 234, "h": 30, "color": 0}, {"kind": "rect", "x": 3, "y": 70, "w": 234, "h": 1, "color": 40179}, {"kind": "rect", "x": 3, "y": 99, "w": 234, "h": 1, "color": 40179}, {"kind": "rect", "x": 3, "y": 70, "w": 1, "h": 30, "color": 40179}, {"kind": "rect", "x": 236, "y": 70, "w": 1, "h": 30, "color": 40179}, {"kind": "text", "x": 8, "y": 74, "size": 1, "color": 40179, "text": "no connection is attempted."}, {"kind": "text", "x": 8, "y": 84, "size": 1, "color": 40179, "text": "read-only; enabling needs the"}, {"kind": "text", "x": 8, "y": 94, "size": 1, "color": 40179, "text": "serial console at the device."}, {"kind": "rect", "x": 3, "y": 124, "w": 234, "h": 1, "color": 40179}, {"kind": "text", "x": 3, "y": 126, "size": 1, "color": 40179, "text": "esc=back"}]}];
+const S = 3, W = 240 * S, H = 135 * S;
+const css = c => { const r5=(c>>11)&31, g6=(c>>5)&63, b5=c&31;
+  return `rgb(${Math.round(r5*255/31)},${Math.round(g6*255/63)},${Math.round(b5*255/31)})`; };
+function draw(ctx, scene){
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H);
+  for (const op of scene.ops){
+    if (op.kind === 'rect'){
+      ctx.fillStyle = css(op.color);
+      ctx.fillRect(op.x*S, op.y*S, Math.max(op.w,0)*S, Math.max(op.h,0)*S);
+    } else {
+      const fs = Math.floor(6*S*op.size/0.6);
+      ctx.font = `${fs}px ui-monospace, Menlo, monospace`;
+      ctx.fillStyle = css(op.color);
+      ctx.fillText(op.text, op.x*S, op.y*S + Math.floor(0.8*fs));
+    }
+  }
+}
+const canvas = document.getElementById('scr');
+const ctx = canvas.getContext('2d');
+let idx = 0;
+const prog = document.getElementById('prog');
+function renderProg(){
+  prog.innerHTML = scenes.map((_, i) =>
+    `<i class="${i <= idx ? 'on' : ''}"></i>`).join('');
+}
+function show(i){
+  idx = Math.max(0, Math.min(scenes.length - 1, i));
+  const s = scenes[idx];
+  draw(ctx, s);
+  document.getElementById('stepnum').textContent =
+    `step ${idx + 1}/${scenes.length}`;
+  document.getElementById('steptitle').textContent = s.title;
+  document.getElementById('stepnote').textContent = s.note;
+  const keys = document.getElementById('keys');
+  keys.innerHTML = `<kbd class="primary">${s.key}</kbd>
+    <span class="kdesc">press to continue</span>
+    ${idx > 0 ? '<kbd id="back">&#8592;</kbd>' : ''}
+    ${idx < scenes.length - 1 ? '<kbd id="fwd">&#8594;</kbd>' : ''}`;
+  const fwd = document.getElementById('fwd');
+  if (fwd) fwd.onclick = () => show(idx + 1);
+  const back = document.getElementById('back');
+  if (back) back.onclick = () => show(idx - 1);
+  const primary = keys.querySelector('kbd.primary');
+  primary.onclick = () => show(idx + 1);
+  renderProg();
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'Enter') show(idx + 1);
+  else if (e.key === 'ArrowLeft') show(idx - 1);
+});
+show(0);
+
+</script>
 </body></html>
