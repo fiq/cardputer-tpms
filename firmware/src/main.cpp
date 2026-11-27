@@ -42,6 +42,10 @@ constexpr uint32_t kActivityPeriodMs = 30000UL;
 constexpr uint16_t kScanIntervalMs = 100;
 constexpr uint16_t kScanWindowMs = 99;
 
+// Each start() burst blocks for this many seconds while callbacks receive
+// advertisements; loop() then re-checks the activity ticker and restarts.
+constexpr uint32_t kScanBurstSeconds = 5;
+
 // Restart guard if the controller ever stops scanning.
 constexpr uint32_t kScanRestartGuardMs = 5000UL;
 
@@ -131,7 +135,10 @@ void startPassiveScan() {
   gScan->setInterval(kScanIntervalMs);
   gScan->setWindow(kScanWindowMs);
   gScan->setDuplicateFilter(false);
-  gScan->start(0, false, false);  // scan until stopped; non-blocking
+  // NimBLE-Arduino 1.4.x: the two-argument start(duration, is_continue)
+  // blocks for `duration` seconds while advertisements flow to the callbacks,
+  // so loop() iterates once per scan burst and restarts a stopped scan.
+  gScan->start(kScanBurstSeconds, false);
   gLastScanStartMs = millis();
 }
 
