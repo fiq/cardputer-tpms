@@ -39,6 +39,18 @@ deltas:
       - id: W8
         when: clear-all is staged and confirmed
         then: every binding is removed and undo restores them
+      - id: W10
+        when: all four slots are held by fresh unbound neighbors
+        then: no slot is displaced and the new sensor is counted as extra
+      - id: W11
+        when: an unbound slot has been quiet past the threshold
+        then: a newly heard sensor displaces that slot
+      - id: W12
+        when: a wheel-bound slot is quiet and an unbound slot is quiet
+        then: only the unbound slot may be displaced and a fully bound table refuses
+      - id: W13
+        when: two unbound slots are quiet past the threshold
+        then: the one quiet for longer is displaced
   - op: ADDED
     capability: manual-diagnostics-ui
     requirement: A sleep frame after an awake frame updates heard-ness but never erases the measured values; the reporter and UI render values from the last measurement with measurement age and packet age as separate labelled values.
@@ -151,6 +163,18 @@ acceptance:
     layer: unit
   - scenario: W8
     test_id: host/wheels_clear_all_is_staged_and_undoable
+    layer: unit
+  - scenario: W10
+    test_id: host/wheels_displacement_refuses_fresh_neighbors
+    layer: unit
+  - scenario: W11
+    test_id: host/wheels_displacement_takes_quietest_unbound
+    layer: unit
+  - scenario: W12
+    test_id: host/wheels_displacement_never_evicts_bound
+    layer: unit
+  - scenario: W13
+    test_id: host/wheels_displacement_prefers_longest_quiet
     layer: unit
   - scenario: D-core
     test_id: host/report_sleep_after_measurement_keeps_values

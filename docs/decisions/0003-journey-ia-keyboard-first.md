@@ -48,13 +48,25 @@ controls on the device (serial console secondary).
 
 - The false wheel-identity association is closed at the layout level and
   guarded by mutation M3 (a v1-regression mutation fails the suite).
+- Candidate slots are bounded but starvation-free: a wheel-bound slot is
+  never displaced, an unbound slot only after two minutes of silence, and
+  sensors beyond four are counted as extra (console + JSON), never merged
+  (mutation M9; supervisor blocker fix).
+- The passive scan uses the installed NimBLE 1.4.x asynchronous overload
+  `start(duration, scanCompleteCB, is_continue)` — the loop never blocks
+  on a scan burst, so keyboard, console and dashboard stay responsive.
+  The BLE callback only decodes and enqueues into a bounded ring; all
+  slot/controller/serial mutation happens on the loop task (no
+  cross-task races; dropped frames counted).
+- Wheel assignments are RAM/session-only: a reboot clears them. No
+  persistence exists and none is claimed.
 - The default passive env is unchanged (no display/keyboard deps); the
   keyboard and display compile only in `cardputer-ui`/`cardputer-diag`.
 - Undo is one level (the last confirmed change); a deeper history would
   need a different data structure with no evidence of need.
 - Revisit when: the board revision is confirmed and the keyboard is
   physically validated, or the owner wants on-device assignment
-  persistence (currently bindings are session-only).
+  persistence.
 
 ## Validation
 
