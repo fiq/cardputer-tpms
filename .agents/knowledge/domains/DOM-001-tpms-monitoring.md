@@ -36,5 +36,7 @@ evidence:
 - **Unavailable** — a field the frame did not carry; reported as a word, never
   as a number.
 - **Awake window** — the interval between the first and last awake frame of a
-  drive; advertisement volume and awake counts are the evidence needed to judge
-  whether the passive advert path can deliver measurements at all.
+  trip (sensors are expected to measure only while the wheels turn, and
+  testing is stationary-only by rule — never operate the capture tool while
+  driving); advertisement volume and awake counts are the evidence needed to
+  judge whether the passive advert path can deliver measurements at all.

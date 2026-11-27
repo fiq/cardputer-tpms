@@ -21,7 +21,9 @@ axis: product
 - **Missing** — never heard, or never measured; rendered as a state word,
   never as zero.
 - **Unavailable** — a field the frame did not carry; a word, never a number.
-- **Awake window** — first-to-last awake frame of a drive. Advertisement
+- **Awake window** — first-to-last awake frame of a trip; sensors are expected
+  to measure only while the wheels are turning, and testing is stationary-only
+  by rule (never operate the capture tool while driving). Advertisement
   volume, sleep and awake counts per unit are the evidence for judging
   whether the passive advertisement path can deliver measurements at all.
 - **Identity** — company id alone is not identity: Tesla vehicles and phone

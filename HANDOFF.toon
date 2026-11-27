@@ -64,12 +64,17 @@ completed:
 in_progress: []
 
 next:
-  - owner-gated physical acceptance: run the passive capture during a drive
-    (python3 tools/tpms_capture.py capture), read activity counters, and if
-    awake frames appear compare decoded values against a tyre gauge
-  - if awake advertisement never appears across a drive, the advert path is
-    undeliverable for these sensors: revisit against the owner-approved
-    diagnostic path (VCSEC framing unknown; nothing implemented)
+  - owner-gated physical acceptance: run the passive capture STATIONARY ONLY
+    (parked, or with a spare sensor off the wheel - the brief forbids testing
+    while driving); read activity counters; note these sensors are expected
+    to measure only while the wheels turn, so a stationary session may
+    legitimately show sleep-only traffic - that is evidence, not failure;
+    never operate the capture tool while driving
+  - if awake advertisement never appears in a stationary session, that does
+    not prove the path undeliverable (sensors may only measure while the
+    wheels turn); use a spare sensor off the wheel, or revisit against the
+    owner-approved diagnostic path (VCSEC framing unknown; nothing
+    implemented). Do not collect data while driving
   - UI implementation only after the gate passes (>=3 awake frames from the
     owner's sensor, 1500-4300 mV, +/-50 mV, >=3 of 4 distinct sensors)
   - confirm the owner's exact board revision against M5Stack documentation
@@ -148,6 +153,19 @@ tests_run:
     test dependency on pseudonymise)
   - physical acceptance: NOT RUN and not claimable in this environment; no
     sensor, no hardware, no flash; see next.actions
+  - supervisor_checks (2026-11-27T14:20Z): an independent supervisor run
+    confirmed project lint, project test, project run, project check,
+    project ready and TPMS_BUILD_FIRMWARE=1 project build all pass on the
+    delivered branch; a supervisor safety review then flagged that
+    HANDOFF.toon recommended passive capture "during a drive",
+    contradicting TPMS-BRIEF.md ("Do not test while driving"). Corrected in
+    HANDOFF.toon, PROJECT_PROFILE.toon (two validation paths),
+    docs/wiki/product/domain.md and docs/wiki/product/operations.md: all
+    capture guidance is now STATIONARY ONLY (parked, or a spare sensor off
+    the wheel), with the physical limitation recorded honestly (sensors may
+    measure only while wheels turn, so stationary sessions may show
+    sleep-only traffic) and no instruction anywhere to operate the tool
+    while driving; approval gates unchanged
   - supervisor_recovery (2026-11-27T14:20Z): the w1-core worktree was removed
     after stashing; the stash was dropped in error during cleanup. Recovered
     via git fsck --unreachable and verified with git show: the dropped stash

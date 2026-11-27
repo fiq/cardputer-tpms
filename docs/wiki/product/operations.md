@@ -68,7 +68,9 @@ documentation.
 1. Read the activity lines: are advertisements arriving at all?
 2. Sleep-only counters with zero awake counts mean the sensor is heard but
    never measured — expected while parked; the upstream evidence suggests
-   these units may only measure while driving.
-3. If awake frames never appear across a drive, the passive advertisement
-   path is undeliverable for these sensors; the owner-approved diagnostic
-   path is the alternative, and it is not implemented.
+   these units may only measure while the wheels are turning.
+3. Testing is STATIONARY ONLY: never operate the capture tool while driving.
+   If awake frames never appear in a stationary session, that does not prove
+   the path undeliverable (rotation may be required); use a spare sensor off
+   the wheel, or revisit the owner-approved diagnostic path, which is not
+   implemented.

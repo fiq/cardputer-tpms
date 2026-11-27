@@ -67,7 +67,7 @@ inferences:
     based_on:
       - upstream observed no awake advertisement in three hours
     confidence: medium
-    validation: run the passive capture tool during a drive and read the activity counters
+    validation: run the passive capture tool STATIONARY ONLY (parked, or a spare sensor off the wheel; the brief forbids testing while driving) and read the activity counters
 
 decisions:
   - id: project_concept_date
@@ -334,7 +334,7 @@ unknowns:
     consequence_if_wrong: measurements require the gated diagnostic path
     blocking: false
     validation:
-      - run tools/tpms_capture.py during a drive and read activity counters
+      - run tools/tpms_capture.py in a STATIONARY session (parked, or a spare sensor off the wheel; never while driving) and read activity counters
     status: open
   - id: pressure_temperature_encoding
     question: Are the default-profile encodings (absolute kPa, Celsius plus 50) correct for these sensors?
