@@ -138,6 +138,12 @@ tests_run:
     2 blockers (dashboard_status_json linkage; display gate missing from
     default-env guard) — both fixed; reviewer noted exhausted-budget is
     more restrictive than the re-enable hint suggests (fail-safe, kept)
+  - 2026-11-27 TPMS-002 supervisor findings fixed: dashboard never starts an
+    open AP (requires operator-provided -DTPMS_DASHBOARD_SSID AND
+    -DTPMS_DASHBOARD_PASSWORD at build time; refuses nullptr/empty, no
+    hardcoded secret); display voltage rendered at large type (size 2) with
+    "battery unavailable" kept small so it cannot masquerade as a number;
+    both pio envs + host suite re-verified green after the fixes
   - 2026-11-27 TPMS-002 compile verification (supervisor-directed rerun):
     cardputer-diag opt-in env SUCCESS (10.7s, cached core at
     /tmp/opencode/pio-core, build dir /tmp/tpms-gatt-independent-build) after

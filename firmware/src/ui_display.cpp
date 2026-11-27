@@ -42,12 +42,17 @@ void display_render(const SensorSlot* const* slots, uint8_t assigned_count,
     gDisplay.printf("slot%u %s", slots[i]->slot_index(),
                     freshness_word(status.freshness));
     gDisplay.setCursor(x, y + 12);
+    // Voltage is the primary value: large type where it exists. The
+    // "unavailable" word stays small so it can never masquerade as a number
+    // and always fits its half-screen cell.
     if (status.has_measurement && status.last.has_battery) {
+      gDisplay.setTextSize(2);
       gDisplay.printf("%.3fV", static_cast<double>(status.last.battery_volts));
+      gDisplay.setTextSize(1);
     } else {
       gDisplay.print("battery unavailable");
     }
-    gDisplay.setCursor(x, y + 24);
+    gDisplay.setCursor(x, y + 34);
     gDisplay.printf("%lus %lu/%lu/%lu",
                     static_cast<unsigned long>(status.heard_age_ms / 1000),
                     static_cast<unsigned long>(slots[i]->activity().advertisement_count),

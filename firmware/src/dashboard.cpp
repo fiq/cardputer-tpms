@@ -38,6 +38,15 @@ void handleStatus() {
 }  // namespace
 
 void dashboard_begin(const char* ssid, const char* password) {
+  // No open access point: the operator must provide BOTH an SSID and a
+  // password as build-time definitions (no hardcoded secret is committed).
+  // Without credentials the dashboard compiles but never starts.
+  if (ssid == nullptr || ssid[0] == '\0' || password == nullptr ||
+      password[0] == '\0') {
+    WiFi.mode(WIFI_AP);
+    WiFi.disconnect(true, true);
+    return;  // refuse: an unauthenticated AP broadcasting telemetry is unsafe
+  }
   WiFi.softAP(ssid, password);
   gServer.on("/", handleIndex);
   gServer.on("/api/status", handleStatus);

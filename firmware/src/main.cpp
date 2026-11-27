@@ -279,8 +279,16 @@ void setup() {
 
   Serial.println("tpms-passive: scanning (passive mode; no scan requests transmitted)");
 #if TPMS_ENABLE_DASHBOARD
-  tpms::dashboard_begin("tpms-dashboard", nullptr);
-  Serial.println("tpms-dashboard: AP up, read-only status page (no sensor control)");
+#ifdef TPMS_DASHBOARD_SSID
+#ifdef TPMS_DASHBOARD_PASSWORD
+  tpms::dashboard_begin(TPMS_DASHBOARD_SSID, TPMS_DASHBOARD_PASSWORD);
+  Serial.println("tpms-dashboard: AP up with operator-provided credentials, read-only status");
+#else
+  Serial.println("tpms-dashboard: NOT started (TPMS_DASHBOARD_SSID set without TPMS_DASHBOARD_PASSWORD; no open AP)");
+#endif
+#else
+  Serial.println("tpms-dashboard: compiled but NOT started (no -DTPMS_DASHBOARD_SSID/-DTPMS_DASHBOARD_PASSWORD provided)");
+#endif
 #endif
 #if TPMS_ENABLE_DISPLAY
   tpms::display_begin();
