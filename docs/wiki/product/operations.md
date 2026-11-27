@@ -4,6 +4,19 @@ axis: product
 
 # Operations
 
+## Observability
+
+The slice's observability is the serial line plus activity counters
+(`PROJECT_PROFILE.toon` decision `observability_from_specialise`): one
+self-describing line per slot event (value, unit, source, age, freshness,
+`unavailable` for absent fields) and a per-slot activity line every 30 s on
+the device (advertisement, sleep, awake, rejected counts, awake window). On
+the host the same output is produced by `project run`. There is no network,
+display or log shipping in this slice; reading device serial output requires
+owner approval (serial-port access is gated). Correlation between an
+observation and its raw frame is by slot index plus the preserved raw bytes in
+the replay/capture records.
+
 ## Passive capture (host)
 
 ```sh

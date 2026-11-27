@@ -345,16 +345,51 @@ def main():
         (work.parent / "restore").rename(work)
 
         custom = work / "CUSTOMIZE_THIS_PROJECT.toon"
-        replace(custom, "status: template", "status: customised")
-        if not expect(
-            work,
-            "customised project with unspecialised profile fails",
-            PROJECT + ["check-profile"],
-            1,
-            "required specialisation is unresolved",
-        ):
-            failures += 1
-        replace(custom, "status: customised", "status: template")
+        custom_text = custom.read_text()
+        # A specialised project has already consumed its bootstrap contract,
+        # so the "mark customised" mutation is not applicable: the meaningful
+        # equivalent is that a consumed contract with unresolved profile
+        # markers must fail. Flip the profile to a marker state instead.
+        if "status: template" in custom_text:
+            replace(custom, "status: template", "status: customised")
+            mutation_applies = True
+        else:
+            mutation_applies = False
+        profile_marker = work / "PROJECT_PROFILE.toon"
+        profile_marker_text = profile_marker.read_text()
+        if mutation_applies:
+            if not expect(
+                work,
+                "customised project with unspecialised profile fails",
+                PROJECT + ["check-profile"],
+                1,
+                "required specialisation is unresolved",
+            ):
+                failures += 1
+            replace(custom, "status: customised", "status: template")
+        else:
+            # Specialised project: prove the resolved-state guard still
+            # fires by reintroducing an unresolved marker, then restore.
+            resolved = profile_marker.read_text()
+            profile_marker.write_text(
+                resolved.replace(
+                    "  state: specialised", "  state: specialised\n  language: unknown", 1
+                )
+                if "  state: specialised" in resolved
+                else resolved.replace(
+                    "application_shape: embedded_firmware_single_device",
+                    "application_shape: unknown",
+                    1,
+                )
+            )
+            if not expect(
+                work,
+                "consumed contract with unresolved profile fails",
+                PROJECT + ["check-profile"],
+                1,
+            ):
+                failures += 1
+            profile_marker.write_text(resolved)
 
         # ---- unspecialised commands ----
         # Template state: unwired commands must fail clearly. A specialised
@@ -738,9 +773,10 @@ def main():
         )
         profile.write_text(specialised_profile)
 
-        # Mark CUSTOMIZE as consumed
+        # Mark CUSTOMIZE as consumed (idempotent for an already-consumed file)
         custom = work / "CUSTOMIZE_THIS_PROJECT.toon"
-        replace(custom, "status: template", "status: consumed")
+        if "status: template" in custom.read_text():
+            replace(custom, "status: template", "status: consumed")
 
         # Write a project-facing README with all required sections
         readme = work / "README.md"
