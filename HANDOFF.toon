@@ -55,6 +55,11 @@ completed:
   - full gate stack green on the integrated branch: project check, lint,
     test, build (host), build with TPMS_BUILD_FIRMWARE=1 (host + firmware),
     run, ready (14/14 PASS), self-test OK
+  - supervisor-directed recovery and hardening: dropped-stash contents
+    verified via git fsck as already represented on HEAD (see
+    tests_run.supervisor_recovery), build outputs untracked from git,
+    positive passive-scan check made comment-proof and mutation-proven
+    both directions, voltage-overclaim sweep clean
 
 in_progress: []
 
@@ -143,6 +148,27 @@ tests_run:
     test dependency on pseudonymise)
   - physical acceptance: NOT RUN and not claimable in this environment; no
     sensor, no hardware, no flash; see next.actions
+  - supervisor_recovery (2026-11-27T14:20Z): the w1-core worktree was removed
+    after stashing; the stash was dropped in error during cleanup. Recovered
+    via git fsck --unreachable and verified with git show: the dropped stash
+    f28c57050f34592abadd0c7867dbec065ea322bc contained exactly one change,
+    the deletion of tests/fixtures/differential_vectors.json, which is
+    already recorded on HEAD (commit "fix: test command uses ctest; drop
+    stale json fixture"); the file is absent from git ls-files. Two further
+    unreachable stash commits were inspected and confirmed already on HEAD:
+    f4211c459cefcdcc17376602520632553c4583f5 (runbook + forwarding TUs,
+    committed in the firmware merge) and
+    f7f53e09135025ee6382ec3ccc73c5c7b8498aff (ADR-002/plan gate-rule edits,
+    present on HEAD). No unique work was lost. All five unreachable commits
+    (with their index counterparts) are pinned under
+    refs/supervisor-recovery/* for owner inspection and were NOT dropped
+    again. Lesson applied: never drop a stash without fsck evidence that its
+    content is represented elsewhere.
+  - build outputs: build-host/ was accidentally committed by the w1-core
+    merge (its branch predated the .gitignore); untracked in commit
+    "chore: untrack host build outputs committed by the w1-core merge",
+    directory removed, git ls-files confirms zero tracked build files and a
+    clean status; build-host/ and firmware/.pio/ remain gitignored and local
 
 knowledge:
   consulted:

@@ -46,3 +46,18 @@ mutation re-run to prove it now fails. Additionally, removing the address
 `rec.pop` in `export` alone did NOT fail S14 — that path receives
 already-pseudonymised input, so the meaningful redaction mutation is in
 `pseudonymise()`; recorded here rather than hidden.
+
+## Supervisor-directed hardening (post-delivery)
+
+The comment weakness was closed completely: the positive check now walks
+lines and requires the needle on a line that is not a `//`, `*` or `;`
+comment. Proof by mutation, both directions:
+
+| Mutation | Result |
+|---|---|
+| call replaced by `// gScan->setActiveScan(false); call commented out` (comment contains the exact call text) | FAIL `host/passive_adapter_never_connects` (non-comment requirement); restored → PASS |
+| no mutation (real call present) | PASS |
+
+A repo-wide sweep for voltage overclaims found none: every "verified
+voltage" match is a gate definition, a requirement, or the owner's own
+brief/kickoff text. No document claims a sensor voltage was measured.

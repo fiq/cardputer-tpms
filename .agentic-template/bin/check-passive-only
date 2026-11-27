@@ -117,8 +117,18 @@ def main():
         target = ROOT / path
         if not target.exists():
             problems.append(f"passive-only: {path} missing ({why})")
-        elif needle not in target.read_text(encoding="utf-8", errors="replace"):
-            problems.append(f"passive-only: {path} lacks {needle!r} ({why})")
+            continue
+        # The needle must appear on a line that is actual code: a comment
+        # mentioning the API is not a call (a mutation once passed on the
+        # header comment, which is why this walks lines, not raw text).
+        found = False
+        for line in target.read_text(encoding="utf-8", errors="replace").splitlines():
+            stripped = line.lstrip()
+            if needle in line and not stripped.startswith("//") and not stripped.startswith("*") and not stripped.startswith(";"):
+                found = True
+                break
+        if not found:
+            problems.append(f"passive-only: {path} lacks a non-comment {needle!r} ({why})")
     if problems:
         print("PASSIVE-ONLY CHECK FAILED")
         for problem in problems:
