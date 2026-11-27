@@ -15,17 +15,27 @@ import sys
 
 ROOT = Path.cwd()
 SCAN_DIRS = ["core", "firmware", "apps", "tools"]
+# Build outputs and downloaded dependency caches are not our code.
+SKIP_PARTS = {".pio", "build-host", "__pycache__", "libdeps"}
 FORBIDDEN = [
     "NimBLEClient",
     "BLEClient",
     "createClient",
     "->connect(",
+    ".connect(",
     ".Connect(",
+    "connectToServer",
+    "ble_gap_connect",
     "BleakClient",
     "bluetoothctl",
     "gatttool",
     "btgatt-client",
 ]
+# The firmware must positively configure passive scanning.
+POSITIVE_CHECKS = {
+    "firmware/src/main.cpp": ("setActiveScan(false)",
+                              "passive scan mode must be configured explicitly"),
+}
 ALLOWLIST = {  # file -> forbidden token -> reason
     "tools/tpms_capture.py": {
         # the tool's own docstring and rejection list name these hazards; the
@@ -70,6 +80,8 @@ def failures():
                 ".c", ".cc", ".cpp", ".h", ".hpp", ".py", ".ino", ".md", ".json", ".ini",
             }:
                 continue
+            if SKIP_PARTS & set(path.parts):
+                continue
             try:
                 text = path.read_text(encoding="utf-8", errors="replace")
             except OSError:
@@ -100,6 +112,12 @@ def failures():
 
 def main():
     problems = failures()
+    for path, (needle, why) in POSITIVE_CHECKS.items():
+        target = ROOT / path
+        if not target.exists():
+            problems.append(f"passive-only: {path} missing ({why})")
+        elif needle not in target.read_text(encoding="utf-8", errors="replace"):
+            problems.append(f"passive-only: {path} lacks {needle!r} ({why})")
     if problems:
         print("PASSIVE-ONLY CHECK FAILED")
         for problem in problems:
