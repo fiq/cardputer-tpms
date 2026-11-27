@@ -1,99 +1,86 @@
 session:
-  updated: 2026-11-27T14:16Z
-  status: delivered_pending_physical_acceptance
+  updated: 2026-11-27T20:37Z
+  status: tpms_002_core_delivered_gated_surfaces_compile_only
   branch: task/tpms-v1
-  deadline: 2026-11-27T14:48:54Z
-  regression_reserve_from: 2026-11-27T14:33Z
+  deadline: 2026-11-27T20:41:02Z
+  regression_reserve_from: 2026-11-27T20:36Z
 
 goal:
   current: >-
-    TPMS-001 passive telemetry vertical slice delivered on task/tpms-v1;
-    physical acceptance (real sensor voltage) remains pending by design and
-    is the next owner-gated step
+    TPMS-002 (owner-directed): skip MicroPython (C++/NimBLE chosen to reuse
+    the existing core); bounded manual diagnostic session delivered and
+    host-tested; gated firmware surfaces (dashboard, display, diag transport)
+    implemented fail-closed and wired; the diag RADIO step is deliberately NOT
+    implemented and the opt-in env compile was still pending at handoff
 
 spec:
   path: specs/changes/TPMS-001-passive-telemetry
-  status: delivered; independently reviewed twice by Claude Opus (initial
-    verdict "not ready for fan-out" and re-review "conditionally acceptable"),
-    all five re-review blockers addressed (clock recorded, budget-authority
-    clause fixed, UI gate rule corrected, task statuses re-verified by
-    mutation, thresholds named in the spec)
+  status: TPMS-001 delivered; TPMS-002 change artifact (proposal.md/change.toon)
+    NOT yet written (timebox) — record as immediate next action before any
+    further TPMS-002 work
 
 completed:
-  - plan, spec, evidence base and gates, twice Opus-reviewed with all
-    findings addressed and recorded in plan.md's verification section
-  - knowledge: CON-001 (pinned protocol evidence, fact vs inference),
-    DOM-001 (domain), ADR-002 (serial-first + UI gate); docs/decisions/0002;
-    docs/intake/ evidence files (Synacktiv slide 14 text, gist excerpt at
-    revision 9407e8d0, Cardputer board revision note)
-  - pure C++17 core (frozen API): strict advertisement decode (default +
-    legacy profiles, sleep/malformed/implausible/not-a-sensor rejection),
-    heard-vs-measured slot state, activity counters, serial reporter with
-    unavailable, gist-schema TPWheelUnitInfo round-trip decoder
-  - host acceptance suite: 18 cases mapped to scenarios S1-S20, ctest 2/2
-    (including replay demo), 27-vector differential cross-check against the
-    pinned MIT reference decoder dd5cd70 (sha256 recorded in the fixture)
-  - mutation evidence: tests/host/MUTATION_LOG.md (decode break: 3 tests red;
-    S13/S14/S17 post-review re-verification: each proven red then green; the
-    S17 mutation exposed and fixed a comment-matching weakness in the
-    positive passive-scan check)
-  - host replay CLI demonstrated end to end (fresh/stale/missing/unavailable
-    with source, age, activity counters) via project run
-  - passive BlueZ capture tool (hcitool lescan --passive + btmon parse,
-    sequential-pseudonym export) with unit tests
-  - ESP32-S3 firmware: NimBLE 1.4.3 passive-scan adapter (setActiveScan(false)
-    verified as an actual call by the fitness function), cross-compiled
-    successfully: RAM 9.1% (29816/327680 bytes), flash 15.3% (510137/3342336
-    bytes); build-only, nothing flashed; runbook with size evidence and the
-    three-attempt LDF failure record (core linked via forwarding TUs instead)
-  - template specialised: project test/lint/build/run wired, image/e2e/
-    contract/integration/component/image-test marked not_applicable with
-    reasons, check-passive-only + fixture-labelling fitness functions wired
-    into project check and the pre-commit gate, CI updated, flake dev shell
-    (cmake, gcc, bluez, platformio), AGENTS identity, README, UI information
-    architecture (design only), product wiki, ADR-0002
-  - full gate stack green on the integrated branch: project check, lint,
-    test, build (host), build with TPMS_BUILD_FIRMWARE=1 (host + firmware),
-    run, ready (14/14 PASS), self-test OK
-  - supervisor-directed recovery and hardening: dropped-stash contents
-    verified via git fsck as already represented on HEAD (see
-    tests_run.supervisor_recovery), build outputs untracked from git,
-    positive passive-scan check made comment-proof and mutation-proven
-    both directions, voltage-overclaim sweep clean
+  - TPMS-002 core: bounded manual diagnostic session (disabled by default,
+    one outstanding request, tick()-enforced session/reply timeouts, request
+    budget cap, expiry requires operator re-enable, strictly read-only) plus
+    typed TPDataRequest encoder (field 35); 9 new host cases, all green;
+    timeout mutation proven red then green
+  - TPMS-002 firmware (additive, no rewrite): diag_transport (fail-closed;
+    NO connection attempt — recorded not-implemented seam), dashboard
+    (read-only device-local status), ui_display (four-slot grid, voltage and
+    verified counters); all compiled out of the default binary
+    (-DTPMS_ENABLE_*=0) and wired in main.cpp behind the same gates
+  - independent NeuralWatt Flex review of the full implementation state: 2
+    blockers found (cross-TU linkage of dashboard_status_json — guaranteed
+    opt-in link failure; TPMS_ENABLE_DISPLAY missing from the default-env
+    fitness guard) — both fixed and re-checked
+  - check-passive-only updated: default pio env must not enable any gate (=1
+    forbidden there); no client/connect tokens anywhere (allowlist unchanged
+    from TPMS-001); positive setActiveScan(false) check intact
+  - default build verified: project build (host + firmware cardputer env)
+    SUCCESS after changes; full gate stack green (check, lint, test,
+    passive-only)
+
+in_progress:
+  - none; opt-in env compile verified post-fix (supervisor-directed rerun with
+    PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core,
+    PLATFORMIO_BUILD_DIR=/tmp/tpms-gatt-independent-build: cardputer-diag
+    SUCCESS 10.7s after the linkage fix; default cardputer env SUCCESS;
+    host suite green; handoff/check/passive-only green)
 
 in_progress: []
 
 next:
-  - owner-gated physical acceptance: run the passive capture STATIONARY ONLY
-    (parked, or with a spare sensor off the wheel - the brief forbids testing
-    while driving); read activity counters; note these sensors are expected
-    to measure only while the wheels turn, so a stationary session may
-    legitimately show sleep-only traffic - that is evidence, not failure;
-    never operate the capture tool while driving
-  - if awake advertisement never appears in a stationary session, that does
-    not prove the path undeliverable (sensors may only measure while the
-    wheels turn); use a spare sensor off the wheel, or revisit against the
-    owner-approved diagnostic path (VCSEC framing unknown; nothing
-    implemented). Do not collect data while driving
-  - UI implementation only after the gate passes (>=3 awake frames from the
-    owner's sensor, 1500-4300 mV, +/-50 mV, >=3 of 4 distinct sensors)
-  - confirm the owner's exact board revision against M5Stack documentation
-    before any flash (approval-gated regardless)
-  - promote CON-001/DOM-001/ADR-002 from proposed to canonical after the
-    owner reviews them; promote remaining inbox INBOX-001..009 separately
+  - write the TPMS-002 change artifact (specs/changes/TPMS-002-diag-ui/
+    proposal.md + change.toon) BEFORE further implementation; the scope was
+    user-directed this session and its spec debt is recorded here
+  - implement the diagnostic RADIO step only with an owner-approved,
+    operator-selected target sensor, verified characteristic UUIDs (16-bit
+    0212/0213 are recorded upstream; full UUIDs are UNKNOWN — do not invent),
+    a bounded asynchronous connect/indicate/cleanup flow with host tests,
+    and the VCSEC framing question answered or explicitly bounded; until
+    then direct GATT diagnostics remain UNAVAILABLE by design (fail-closed)
+  - TPMS-001 physical acceptance remains owner-gated and STATIONARY ONLY
+    (parked, or a spare sensor off the wheel; the brief forbids testing
+    while driving)
   - open a PR from task/tpms-v1 when the owner is ready (no push was made)
 
 decisions:
-  - id: serial_first_passive_slice
+  - id: micropython_skipped_cpp_nimble_chosen
     summary: >-
-      host-verifiable passive decode slice with serial reporter; UI design-only
-      pending the voltage gate (corrected pass rule: >=3 awake frames from the
-      owner's sensor, 1500-4300 mV, +/-50 mV stability, >=3 of 4 distinct
-      sensors; no reference-reading clause, no wheel-position clause)
-  - id: passive_scan_only_transport
+      owner decision this session: skip MicroPython; keep C++/NimBLE to reuse
+      the delivered core (fwd TUs, host-tested decode) unchanged
+  - id: diag_radio_fail_closed
     summary: >-
-      passive BLE scan mode only (setActiveScan(false) / lescan --passive);
-      static no-connect fitness function with a positive call-form check
+      the manual diagnostic transport compiles only behind -DTPMS_ENABLE_DIAG=1
+      and performs NO connection (stub fails closed): a safe connection needs
+      an operator-selected target, verified UUIDs and bounded async connect —
+      none of which exist; nothing is invented (UUIDs, framing, semantics)
+  - id: gated_surfaces_not_working_claims
+    summary: >-
+      dashboard/display/diag are implemented gated seams wired in main.cpp;
+      no working diagnostics/UI/dashboard is claimed: no end-to-end user-
+      visible flow has run, and nothing is physically verified
   - id: synthetic_labelling_for_fixtures
     summary: >-
       every committed fixture labelled synthetic, enforced by a fitness
@@ -123,7 +110,14 @@ risks:
     initial commit; advisory only, out of scope this run)
 
 files_changed:
-  - core/{include/tpms/*.h,src/*.cpp}, core/library.json
+  - core/{include/tpms/diag_session.h,src/diag_session.cpp}, tests/host/
+    test_diag_session.cpp, CMakeLists.txt, tests/host/CMakeLists.txt,
+    firmware/src/tpms_core_diag_session.cpp (TPMS-002 core, commit d843f2a)
+  - firmware/{src/main.cpp,src/diag_transport.*,src/dashboard.*,
+    src/ui_display.*,platformio.ini}, .agentic-template/bin/check-passive-only
+    (TPMS-002 gated surfaces, this session)
+  - HANDOFF.toon
+  - (TPMS-001, below) core/{include/tpms/*.h,src/*.cpp}, core/library.json
   - tests/{host/*,fixtures/*}, apps/tpms_replay/main.cpp, CMakeLists.txt
   - firmware/{platformio.ini,src/main.cpp,src/tpms_core_*.cpp,.gitignore}
   - tools/{tpms_capture.py,tests/test_capture.py}
@@ -133,9 +127,24 @@ files_changed:
   - .agentic-template/bin/{project,tpms-*,check-passive-only,self-test}, .agentic-template/tests/{test_hooks,test_project_ready}.py
   - PROJECT_PROFILE.toon, CUSTOMIZE_THIS_PROJECT.toon, README.md, AGENTS.md,
     flake.nix, .gitignore, compose.yaml, .github/workflows/ci.yml,
-    KICKOFF.md, TPMS-BRIEF.md, HANDOFF.toon
+    KICKOFF.md, TPMS-BRIEF.md
 
 tests_run:
+  - 2026-11-27 TPMS-002: host suite green including 9 new diag-session cases
+    (ctest 2/2); reply-timeout mutation proven red then restored green;
+    default firmware env build SUCCESS (host + cardputer env) after all
+    changes; project check/lint/test + check-passive-only all green
+  - 2026-11-27 TPMS-002 independent review (NeuralWatt Flex, foreground):
+    2 blockers (dashboard_status_json linkage; display gate missing from
+    default-env guard) — both fixed; reviewer noted exhausted-budget is
+    more restrictive than the re-enable hint suggests (fail-safe, kept)
+  - 2026-11-27 TPMS-002 compile verification (supervisor-directed rerun):
+    cardputer-diag opt-in env SUCCESS (10.7s, cached core at
+    /tmp/opencode/pio-core, build dir /tmp/tpms-gatt-independent-build) after
+    the linkage fix; default cardputer env SUCCESS; host suite green
+  - 2026-11-27 TPMS-002 NOT verified: no end-to-end user-visible flow, nothing
+    physical; no sensor, no hardware, no flash, no live connect/scan/write in
+    this run
   - 2026-11-27 project test: TEST OK (ctest 2/2: 18 acceptance cases + replay
     demo; Python capture-tool tests all PASS)
   - 2026-11-27 project lint: LINT OK (warnings-as-errors build, fitness
