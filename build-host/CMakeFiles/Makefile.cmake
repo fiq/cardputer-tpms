@@ -29,11 +29,11 @@ set(CMAKE_MAKEFILE_DEPENDS
   "/home/raf/.nix-profile/share/cmake-4.4/Modules/Platform/Linux-Initialize.cmake"
   "/home/raf/.nix-profile/share/cmake-4.4/Modules/Platform/Linux.cmake"
   "/home/raf/.nix-profile/share/cmake-4.4/Modules/Platform/UnixPaths.cmake"
-  "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/CMakeLists.txt"
-  "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/apps/tpms_replay/CMakeLists.txt"
+  "/home/raf/Code/github/m5/cardputer-tpms/CMakeLists.txt"
+  "/home/raf/Code/github/m5/cardputer-tpms/apps/tpms_replay/CMakeLists.txt"
   "CMakeFiles/4.4.3/CMakeCXXCompiler.cmake"
   "CMakeFiles/4.4.3/CMakeSystem.cmake"
-  "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/CMakeLists.txt"
+  "/home/raf/Code/github/m5/cardputer-tpms/tests/host/CMakeLists.txt"
   )
 
 # The corresponding makefile is:

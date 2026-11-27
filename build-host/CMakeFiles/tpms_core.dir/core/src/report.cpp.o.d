@@ -1,7 +1,7 @@
 CMakeFiles/tpms_core.dir/core/src/report.cpp.o: \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/src/report.cpp \
+ /home/raf/Code/github/m5/cardputer-tpms/core/src/report.cpp \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/stdc-predef.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/report.h \
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/report.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cstddef \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/x86_64-unknown-linux-gnu/bits/c++config.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/x86_64-unknown-linux-gnu/bits/os_defines.h \
@@ -17,7 +17,7 @@ CMakeFiles/tpms_core.dir/core/src/report.cpp.o: \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/pstl/pstl_config.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/lib/gcc/x86_64-unknown-linux-gnu/15.2.0/include/stddef.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/version.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/state.h \
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/state.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cstdint \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/lib/gcc/x86_64-unknown-linux-gnu/15.2.0/include/stdint.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/stdint.h \
@@ -29,7 +29,7 @@ CMakeFiles/tpms_core.dir/core/src/report.cpp.o: \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/bits/stdint-intn.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/bits/stdint-uintn.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/bits/stdint-least.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/protocol.h \
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/protocol.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cstdarg \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/lib/gcc/x86_64-unknown-linux-gnu/15.2.0/include/stdarg.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cstdio \

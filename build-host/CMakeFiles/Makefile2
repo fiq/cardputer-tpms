@@ -54,10 +54,10 @@ RM = /home/raf/.nix-profile/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core
+CMAKE_SOURCE_DIR = /home/raf/Code/github/m5/cardputer-tpms
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host
+CMAKE_BINARY_DIR = /home/raf/Code/github/m5/cardputer-tpms/build-host
 
 #=============================================================================
 # Directory level rules for the build root directory
@@ -130,14 +130,14 @@ tests/host/clean: tests/host/CMakeFiles/tpms_host_tests.dir/clean
 CMakeFiles/tpms_core.dir/all:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/tpms_core.dir/build.make CMakeFiles/tpms_core.dir/depend
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/tpms_core.dir/build.make CMakeFiles/tpms_core.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=1,2,3,4,5 "Built target tpms_core"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=1,2,3,4,5 "Built target tpms_core"
 .PHONY : CMakeFiles/tpms_core.dir/all
 
 # Build rule for subdir invocation for target.
 CMakeFiles/tpms_core.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles 5
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles 5
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/tpms_core.dir/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles 0
 .PHONY : CMakeFiles/tpms_core.dir/rule
 
 # Convenience name for target.
@@ -147,7 +147,7 @@ tpms_core: CMakeFiles/tpms_core.dir/rule
 # codegen rule for target.
 CMakeFiles/tpms_core.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/tpms_core.dir/build.make CMakeFiles/tpms_core.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=1,2,3,4,5 "Finished codegen for target tpms_core"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=1,2,3,4,5 "Finished codegen for target tpms_core"
 .PHONY : CMakeFiles/tpms_core.dir/codegen
 
 # clean rule for target.
@@ -162,14 +162,14 @@ CMakeFiles/tpms_core.dir/clean:
 apps/tpms_replay/CMakeFiles/tpms_replay.dir/all: CMakeFiles/tpms_core.dir/all
 	$(MAKE) $(MAKESILENT) -f apps/tpms_replay/CMakeFiles/tpms_replay.dir/build.make apps/tpms_replay/CMakeFiles/tpms_replay.dir/depend
 	$(MAKE) $(MAKESILENT) -f apps/tpms_replay/CMakeFiles/tpms_replay.dir/build.make apps/tpms_replay/CMakeFiles/tpms_replay.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=12,13 "Built target tpms_replay"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=12,13 "Built target tpms_replay"
 .PHONY : apps/tpms_replay/CMakeFiles/tpms_replay.dir/all
 
 # Build rule for subdir invocation for target.
 apps/tpms_replay/CMakeFiles/tpms_replay.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles 7
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles 7
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 apps/tpms_replay/CMakeFiles/tpms_replay.dir/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles 0
 .PHONY : apps/tpms_replay/CMakeFiles/tpms_replay.dir/rule
 
 # Convenience name for target.
@@ -179,7 +179,7 @@ tpms_replay: apps/tpms_replay/CMakeFiles/tpms_replay.dir/rule
 # codegen rule for target.
 apps/tpms_replay/CMakeFiles/tpms_replay.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f apps/tpms_replay/CMakeFiles/tpms_replay.dir/build.make apps/tpms_replay/CMakeFiles/tpms_replay.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=12,13 "Finished codegen for target tpms_replay"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=12,13 "Finished codegen for target tpms_replay"
 .PHONY : apps/tpms_replay/CMakeFiles/tpms_replay.dir/codegen
 
 # clean rule for target.
@@ -194,14 +194,14 @@ apps/tpms_replay/CMakeFiles/tpms_replay.dir/clean:
 tests/host/CMakeFiles/tpms_host_tests.dir/all: CMakeFiles/tpms_core.dir/all
 	$(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/depend
 	$(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=6,7,8,9,10,11 "Built target tpms_host_tests"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=6,7,8,9,10,11 "Built target tpms_host_tests"
 .PHONY : tests/host/CMakeFiles/tpms_host_tests.dir/all
 
 # Build rule for subdir invocation for target.
 tests/host/CMakeFiles/tpms_host_tests.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles 11
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles 11
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/CMakeFiles/tpms_host_tests.dir/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles 0
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles 0
 .PHONY : tests/host/CMakeFiles/tpms_host_tests.dir/rule
 
 # Convenience name for target.
@@ -211,7 +211,7 @@ tpms_host_tests: tests/host/CMakeFiles/tpms_host_tests.dir/rule
 # codegen rule for target.
 tests/host/CMakeFiles/tpms_host_tests.dir/codegen:
 	$(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/codegen
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=6,7,8,9,10,11 "Finished codegen for target tpms_host_tests"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=6,7,8,9,10,11 "Finished codegen for target tpms_host_tests"
 .PHONY : tests/host/CMakeFiles/tpms_host_tests.dir/codegen
 
 # clean rule for target.

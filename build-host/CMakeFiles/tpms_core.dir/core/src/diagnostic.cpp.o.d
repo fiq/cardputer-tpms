@@ -1,7 +1,7 @@
 CMakeFiles/tpms_core.dir/core/src/diagnostic.cpp.o: \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/src/diagnostic.cpp \
+ /home/raf/Code/github/m5/cardputer-tpms/core/src/diagnostic.cpp \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/stdc-predef.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/diagnostic.h \
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/diagnostic.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cstddef \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/x86_64-unknown-linux-gnu/bits/c++config.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/x86_64-unknown-linux-gnu/bits/os_defines.h \

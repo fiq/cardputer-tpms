@@ -4,7 +4,7 @@
 # compile CXX with /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++
 CXX_DEFINES = 
 
-CXX_INCLUDES = -I/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include
+CXX_INCLUDES = -I/home/raf/Code/github/m5/cardputer-tpms/core/include
 
 CXX_FLAGS = -O3 -DNDEBUG -std=c++17 -Wall -Wextra -Werror
 

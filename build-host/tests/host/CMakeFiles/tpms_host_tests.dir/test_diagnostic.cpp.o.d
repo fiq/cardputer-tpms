@@ -1,5 +1,5 @@
 tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o: \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_diagnostic.cpp \
+ /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_diagnostic.cpp \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/stdc-predef.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cstdint \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/x86_64-unknown-linux-gnu/bits/c++config.h \
@@ -74,7 +74,7 @@ tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o: \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/uses_allocator.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/uses_allocator_args.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/tuple \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/harness.h \
+ /home/raf/Code/github/m5/cardputer-tpms/tests/host/harness.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cmath \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/math.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/bits/math-vector.h \
@@ -156,4 +156,4 @@ tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o: \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/strings.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/bits/strings_fortified.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/bits/string_fortified.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/diagnostic.h
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/diagnostic.h

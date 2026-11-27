@@ -1,4 +1,4 @@
-# Install script for directory: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host
+# Install script for directory: /home/raf/Code/github/m5/cardputer-tpms/tests/host
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -45,6 +45,6 @@ endif()
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
 if(CMAKE_INSTALL_LOCAL_ONLY)
-  file(WRITE "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host/install_local_manifest.txt"
+  file(WRITE "/home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host/install_local_manifest.txt"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")
 endif()

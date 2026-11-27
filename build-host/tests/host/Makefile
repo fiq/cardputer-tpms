@@ -57,10 +57,10 @@ RM = /home/raf/.nix-profile/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core
+CMAKE_SOURCE_DIR = /home/raf/Code/github/m5/cardputer-tpms
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host
+CMAKE_BINARY_DIR = /home/raf/Code/github/m5/cardputer-tpms/build-host
 
 #=============================================================================
 # Targets provided globally by CMake.
@@ -97,14 +97,14 @@ rebuild_cache/fast: rebuild_cache
 
 # The main all target
 all: cmake_check_build_system
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host//CMakeFiles/progress.marks
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/all
-	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles 0
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host//CMakeFiles/progress.marks
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles 0
 .PHONY : all
 
 # The main clean target
 clean:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/clean
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/clean
 .PHONY : clean
 
 # The main clean target
@@ -113,22 +113,22 @@ clean/fast: clean
 
 # Prepare targets for installation.
 preinstall: all
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/preinstall
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/preinstall
 .PHONY : preinstall
 
 # Prepare targets for installation.
 preinstall/fast:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/preinstall
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/preinstall
 .PHONY : preinstall/fast
 
 # clear depends
 depend:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 1
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 1
 .PHONY : depend
 
 # Convenience name for target.
 tests/host/CMakeFiles/tpms_host_tests.dir/rule:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/CMakeFiles/tpms_host_tests.dir/rule
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/host/CMakeFiles/tpms_host_tests.dir/rule
 .PHONY : tests/host/CMakeFiles/tpms_host_tests.dir/rule
 
 # Convenience name for target.
@@ -137,7 +137,7 @@ tpms_host_tests: tests/host/CMakeFiles/tpms_host_tests.dir/rule
 
 # fast build rule for target.
 tpms_host_tests/fast:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/build
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/build
 .PHONY : tpms_host_tests/fast
 
 main.o: main.cpp.o
@@ -145,7 +145,7 @@ main.o: main.cpp.o
 
 # target to build an object file
 main.cpp.o:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o
 .PHONY : main.cpp.o
 
 main.i: main.cpp.i
@@ -153,7 +153,7 @@ main.i: main.cpp.i
 
 # target to preprocess a source file
 main.cpp.i:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.i
 .PHONY : main.cpp.i
 
 main.s: main.cpp.s
@@ -161,7 +161,7 @@ main.s: main.cpp.s
 
 # target to generate assembly for a file
 main.cpp.s:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.s
 .PHONY : main.cpp.s
 
 test_diagnostic.o: test_diagnostic.cpp.o
@@ -169,7 +169,7 @@ test_diagnostic.o: test_diagnostic.cpp.o
 
 # target to build an object file
 test_diagnostic.cpp.o:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o
 .PHONY : test_diagnostic.cpp.o
 
 test_diagnostic.i: test_diagnostic.cpp.i
@@ -177,7 +177,7 @@ test_diagnostic.i: test_diagnostic.cpp.i
 
 # target to preprocess a source file
 test_diagnostic.cpp.i:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.i
 .PHONY : test_diagnostic.cpp.i
 
 test_diagnostic.s: test_diagnostic.cpp.s
@@ -185,7 +185,7 @@ test_diagnostic.s: test_diagnostic.cpp.s
 
 # target to generate assembly for a file
 test_diagnostic.cpp.s:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.s
 .PHONY : test_diagnostic.cpp.s
 
 test_differential.o: test_differential.cpp.o
@@ -193,7 +193,7 @@ test_differential.o: test_differential.cpp.o
 
 # target to build an object file
 test_differential.cpp.o:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o
 .PHONY : test_differential.cpp.o
 
 test_differential.i: test_differential.cpp.i
@@ -201,7 +201,7 @@ test_differential.i: test_differential.cpp.i
 
 # target to preprocess a source file
 test_differential.cpp.i:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.i
 .PHONY : test_differential.cpp.i
 
 test_differential.s: test_differential.cpp.s
@@ -209,7 +209,7 @@ test_differential.s: test_differential.cpp.s
 
 # target to generate assembly for a file
 test_differential.cpp.s:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.s
 .PHONY : test_differential.cpp.s
 
 test_protocol.o: test_protocol.cpp.o
@@ -217,7 +217,7 @@ test_protocol.o: test_protocol.cpp.o
 
 # target to build an object file
 test_protocol.cpp.o:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o
 .PHONY : test_protocol.cpp.o
 
 test_protocol.i: test_protocol.cpp.i
@@ -225,7 +225,7 @@ test_protocol.i: test_protocol.cpp.i
 
 # target to preprocess a source file
 test_protocol.cpp.i:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.i
 .PHONY : test_protocol.cpp.i
 
 test_protocol.s: test_protocol.cpp.s
@@ -233,7 +233,7 @@ test_protocol.s: test_protocol.cpp.s
 
 # target to generate assembly for a file
 test_protocol.cpp.s:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.s
 .PHONY : test_protocol.cpp.s
 
 test_state_report.o: test_state_report.cpp.o
@@ -241,7 +241,7 @@ test_state_report.o: test_state_report.cpp.o
 
 # target to build an object file
 test_state_report.cpp.o:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o
 .PHONY : test_state_report.cpp.o
 
 test_state_report.i: test_state_report.cpp.i
@@ -249,7 +249,7 @@ test_state_report.i: test_state_report.cpp.i
 
 # target to preprocess a source file
 test_state_report.cpp.i:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.i
 .PHONY : test_state_report.cpp.i
 
 test_state_report.s: test_state_report.cpp.s
@@ -257,7 +257,7 @@ test_state_report.s: test_state_report.cpp.s
 
 # target to generate assembly for a file
 test_state_report.cpp.s:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(MAKE) $(MAKESILENT) -f tests/host/CMakeFiles/tpms_host_tests.dir/build.make tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.s
 .PHONY : test_state_report.cpp.s
 
 # Help Target
@@ -296,6 +296,6 @@ help:
 # No rule that depends on this can have commands that come from listfiles
 # because they might be regenerated.
 cmake_check_build_system:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 0
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(CMAKE_COMMAND) -S$(CMAKE_SOURCE_DIR) -B$(CMAKE_BINARY_DIR) --check-build-system CMakeFiles/Makefile.cmake 0
 .PHONY : cmake_check_build_system
 

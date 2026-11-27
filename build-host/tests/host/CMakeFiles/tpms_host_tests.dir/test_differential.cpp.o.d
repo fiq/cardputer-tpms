@@ -1,5 +1,5 @@
 tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o: \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_differential.cpp \
+ /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_differential.cpp \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/stdc-predef.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cmath \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/requires_hosted.h \
@@ -185,11 +185,11 @@ tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o: \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/stl_vector.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/stl_bvector.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/vector.tcc \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/fixtures.h \
+ /home/raf/Code/github/m5/cardputer-tpms/tests/host/fixtures.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cstdint \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/lib/gcc/x86_64-unknown-linux-gnu/15.2.0/include/stdint.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/stdint.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/bits/stdint-uintn.h \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/bits/stdint-least.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/protocol.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/harness.h
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/protocol.h \
+ /home/raf/Code/github/m5/cardputer-tpms/tests/host/harness.h

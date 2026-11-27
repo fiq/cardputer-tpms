@@ -2,8 +2,8 @@ Start testing: Nov 28 02:46 NZDT
 ----------------------------------------------------------
 1/2 Testing: host_tests
 1/2 Test: host_tests
-Command: "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host/tpms_host_tests"
-Directory: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host
+Command: "/home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host/tpms_host_tests"
+Directory: /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host
 "host_tests" start time: Nov 28 02:46 NZDT
 Output:
 ----------------------------------------------------------
@@ -35,8 +35,8 @@ Test Passed.
 
 2/2 Testing: replay_demo
 2/2 Test: replay_demo
-Command: "/nix/store/bbzjxfam8vv1nyikn5dsrazsw4ya5vzx-bash-interactive-5.3p9/bin/bash" "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/run_replay_demo.sh" "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/apps/tpms_replay/tpms_replay" "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/fixtures/replay_demo.jsonl"
-Directory: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host
+Command: "/nix/store/bbzjxfam8vv1nyikn5dsrazsw4ya5vzx-bash-interactive-5.3p9/bin/bash" "/home/raf/Code/github/m5/cardputer-tpms/tests/host/run_replay_demo.sh" "/home/raf/Code/github/m5/cardputer-tpms/build-host/apps/tpms_replay/tpms_replay" "/home/raf/Code/github/m5/cardputer-tpms/tests/fixtures/replay_demo.jsonl"
+Directory: /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host
 "replay_demo" start time: Nov 28 02:46 NZDT
 Output:
 ----------------------------------------------------------

@@ -1,5 +1,5 @@
 apps/tpms_replay/CMakeFiles/tpms_replay.dir/main.cpp.o: \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/apps/tpms_replay/main.cpp \
+ /home/raf/Code/github/m5/cardputer-tpms/apps/tpms_replay/main.cpp \
  /nix/store/9bpdf8r3rlrffl5y5188xd8mb879vpb8-glibc-2.42-67-dev/include/stdc-predef.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/cstdint \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/x86_64-unknown-linux-gnu/bits/c++config.h \
@@ -159,6 +159,6 @@ apps/tpms_replay/CMakeFiles/tpms_replay.dir/main.cpp.o: \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/uses_allocator.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/bits/uses_allocator_args.h \
  /nix/store/0axpqqmj1rcanmm2i8vzpd8xxwkmq2jf-gcc-15.2.0/include/c++/15.2.0/tuple \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/protocol.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/state.h \
- /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/core/include/tpms/report.h
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/protocol.h \
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/state.h \
+ /home/raf/Code/github/m5/cardputer-tpms/core/include/tpms/report.h

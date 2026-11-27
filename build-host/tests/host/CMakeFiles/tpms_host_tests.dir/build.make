@@ -53,10 +53,10 @@ RM = /home/raf/.nix-profile/bin/cmake -E rm -f
 EQUALS = =
 
 # The top-level source directory on which CMake was run.
-CMAKE_SOURCE_DIR = /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core
+CMAKE_SOURCE_DIR = /home/raf/Code/github/m5/cardputer-tpms
 
 # The top-level build directory on which CMake was run.
-CMAKE_BINARY_DIR = /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host
+CMAKE_BINARY_DIR = /home/raf/Code/github/m5/cardputer-tpms/build-host
 
 # Include any dependencies generated for this target.
 include tests/host/CMakeFiles/tpms_host_tests.dir/depend.make
@@ -73,74 +73,74 @@ tests/host/CMakeFiles/tpms_host_tests.dir/codegen:
 .PHONY : tests/host/CMakeFiles/tpms_host_tests.dir/codegen
 
 tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/flags.make
-tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/main.cpp
+tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/tests/host/main.cpp
 tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o -MF CMakeFiles/tpms_host_tests.dir/main.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/main.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/main.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o"
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.o -MF CMakeFiles/tpms_host_tests.dir/main.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/main.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/tests/host/main.cpp
 
 tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/tpms_host_tests.dir/main.cpp.i"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/main.cpp > CMakeFiles/tpms_host_tests.dir/main.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/tests/host/main.cpp > CMakeFiles/tpms_host_tests.dir/main.cpp.i
 
 tests/host/CMakeFiles/tpms_host_tests.dir/main.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/tpms_host_tests.dir/main.cpp.s"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/main.cpp -o CMakeFiles/tpms_host_tests.dir/main.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/tests/host/main.cpp -o CMakeFiles/tpms_host_tests.dir/main.cpp.s
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/flags.make
-tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_protocol.cpp
+tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_protocol.cpp
 tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o -MF CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_protocol.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o"
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o -MF CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_protocol.cpp
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.i"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_protocol.cpp > CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_protocol.cpp > CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.i
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.s"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_protocol.cpp -o CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_protocol.cpp -o CMakeFiles/tpms_host_tests.dir/test_protocol.cpp.s
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/flags.make
-tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_state_report.cpp
+tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_state_report.cpp
 tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o -MF CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_state_report.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o"
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o -MF CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_state_report.cpp
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.i"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_state_report.cpp > CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_state_report.cpp > CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.i
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.s"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_state_report.cpp -o CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_state_report.cpp -o CMakeFiles/tpms_host_tests.dir/test_state_report.cpp.s
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/flags.make
-tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_diagnostic.cpp
+tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_diagnostic.cpp
 tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o -MF CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_diagnostic.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o"
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o -MF CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_diagnostic.cpp
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.i"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_diagnostic.cpp > CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_diagnostic.cpp > CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.i
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.s"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_diagnostic.cpp -o CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_diagnostic.cpp -o CMakeFiles/tpms_host_tests.dir/test_diagnostic.cpp.s
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/flags.make
-tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_differential.cpp
+tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o: /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_differential.cpp
 tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o: tests/host/CMakeFiles/tpms_host_tests.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o -MF CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_differential.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o"
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o -MF CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o.d -o CMakeFiles/tpms_host_tests.dir/test_differential.cpp.o -c /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_differential.cpp
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/tpms_host_tests.dir/test_differential.cpp.i"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_differential.cpp > CMakeFiles/tpms_host_tests.dir/test_differential.cpp.i
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_differential.cpp > CMakeFiles/tpms_host_tests.dir/test_differential.cpp.i
 
 tests/host/CMakeFiles/tpms_host_tests.dir/test_differential.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/tpms_host_tests.dir/test_differential.cpp.s"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/test_differential.cpp -o CMakeFiles/tpms_host_tests.dir/test_differential.cpp.s
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && /nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/raf/Code/github/m5/cardputer-tpms/tests/host/test_differential.cpp -o CMakeFiles/tpms_host_tests.dir/test_differential.cpp.s
 
 # Object files for target tpms_host_tests
 tpms_host_tests_OBJECTS = \
@@ -162,18 +162,18 @@ tests/host/tpms_host_tests: tests/host/CMakeFiles/tpms_host_tests.dir/build.make
 tests/host/tpms_host_tests: tests/host/CMakeFiles/tpms_host_tests.dir/compiler_depend.ts
 tests/host/tpms_host_tests: libtpms_core.a
 tests/host/tpms_host_tests: tests/host/CMakeFiles/tpms_host_tests.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Linking CXX executable tpms_host_tests"
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && $(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/tpms_host_tests.dir/link.txt --verbose=$(VERBOSE)
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/raf/Code/github/m5/cardputer-tpms/build-host/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Linking CXX executable tpms_host_tests"
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && $(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/tpms_host_tests.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.
 tests/host/CMakeFiles/tpms_host_tests.dir/build: tests/host/tpms_host_tests
 .PHONY : tests/host/CMakeFiles/tpms_host_tests.dir/build
 
 tests/host/CMakeFiles/tpms_host_tests.dir/clean:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host && $(CMAKE_COMMAND) -P CMakeFiles/tpms_host_tests.dir/cmake_clean.cmake
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host && $(CMAKE_COMMAND) -P CMakeFiles/tpms_host_tests.dir/cmake_clean.cmake
 .PHONY : tests/host/CMakeFiles/tpms_host_tests.dir/clean
 
 tests/host/CMakeFiles/tpms_host_tests.dir/depend:
-	cd /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host && $(CMAKE_COMMAND) -E cmake_depends "Unix Makefiles" /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host/CMakeFiles/tpms_host_tests.dir/DependInfo.cmake "--color=$(COLOR)" tpms_host_tests
+	cd /home/raf/Code/github/m5/cardputer-tpms/build-host && $(CMAKE_COMMAND) -E cmake_depends "Unix Makefiles" /home/raf/Code/github/m5/cardputer-tpms /home/raf/Code/github/m5/cardputer-tpms/tests/host /home/raf/Code/github/m5/cardputer-tpms/build-host /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host /home/raf/Code/github/m5/cardputer-tpms/build-host/tests/host/CMakeFiles/tpms_host_tests.dir/DependInfo.cmake "--color=$(COLOR)" tpms_host_tests
 .PHONY : tests/host/CMakeFiles/tpms_host_tests.dir/depend
 

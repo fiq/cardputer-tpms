@@ -20,7 +20,7 @@ def run(cmd, **kw):
 def main() -> int:
     configure = ["cmake", "-S", ".", "-B", str(BUILD), "-DCMAKE_BUILD_TYPE=Release"]
     build = ["cmake", "--build", str(BUILD), "-j"]
-    test = [str(BUILD / "tests" / "host" / "tpms_tests")]
+    test = ["ctest", "--test-dir", str(BUILD), "--output-on-failure"]
     py = [sys.executable, "tools/tests/test_capture.py"]
 
     for cmd in (configure, build):
