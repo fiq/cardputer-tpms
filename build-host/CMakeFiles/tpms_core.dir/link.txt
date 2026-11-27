@@ -1,2 +1,0 @@
-/nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/ar qc libtpms_core.a CMakeFiles/tpms_core.dir/core/src/protocol.cpp.o CMakeFiles/tpms_core.dir/core/src/state.cpp.o CMakeFiles/tpms_core.dir/core/src/report.cpp.o CMakeFiles/tpms_core.dir/core/src/diagnostic.cpp.o
-/nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/ranlib libtpms_core.a
