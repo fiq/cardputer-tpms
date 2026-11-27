@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""project lint — static analysis gate (specialised).
+
+1. compile-time warnings gate: the host build compiles with -Wall -Wextra
+   -Werror, so a clean build IS the lint pass for C++.
+2. passive-only static fitness function (no connect/client constructs).
+3. fixture labelling (nothing unlabelled is committed).
+4. whitespace/conflict-marker hygiene via git diff --check on tracked files.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path.cwd()
+BUILD = ROOT / "build-host"
+
+
+def run(cmd):
+    print(f"# {' '.join(str(c) for c in cmd)}", flush=True)
+    return subprocess.run(cmd)
+
+
+def main() -> int:
+    failed = 0
+
+    result = run(["cmake", "-S", ".", "-B", str(BUILD), "-DCMAKE_BUILD_TYPE=Release"])
+    failed += result.returncode
+    if not failed:
+        result = run(["cmake", "--build", str(BUILD), "-j"])
+        failed += result.returncode
+
+    result = run([str(ROOT / ".agentic-template" / "bin" / "check-passive-only")])
+    failed += result.returncode
+
+    result = run(["git", "diff", "--check"])
+    if result.returncode:
+        print("LINT FAILED (git diff --check)")
+    failed += result.returncode
+
+    if failed:
+        print("LINT FAILED")
+        return 1
+    print("LINT OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

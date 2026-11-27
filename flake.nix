@@ -50,17 +50,25 @@
           let
             pkgs = nixpkgs.legacyPackages.${system};
           in
-          pkgs.mkShell {
+            pkgs.mkShell {
             packages = [
               pkgs.git
               pkgs.jq
               pkgs.python3
               pkgs.ripgrep
+              # cardputer-tpms host toolchain
+              pkgs.cmake
+              pkgs.gcc
+              pkgs.bluez
+              pkgs.platformio
             ];
 
           shellHook = ''
-            echo "AI-first template shell: use .agentic-template/bin/project help"
-            echo "Optional: .agentic-template/bin/project install-hooks (non-blocking wiki-drift pre-commit)"
+            echo "cardputer-tpms dev shell"
+            echo "  host build/test: .agentic-template/bin/project test"
+            echo "  firmware (build only, downloads toolchain): TPMS_BUILD_FIRMWARE=1 .agentic-template/bin/project build"
+            echo "  passive capture: python3 tools/tpms_capture.py capture --duration 60"
+            echo "  help: .agentic-template/bin/project help"
           '';
           };
       });

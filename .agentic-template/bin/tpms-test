@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""project test — host acceptance and unit tests (specialised).
+
+Runs the C++ host suite (CMake + ctest-style test binary) and the Python
+tool tests. Deterministic: no network, no wall clock, no hardware.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path.cwd()
+BUILD = ROOT / "build-host"
+
+
+def run(cmd, **kw):
+    print(f"# {' '.join(str(c) for c in cmd)}", flush=True)
+    return subprocess.run(cmd, **kw)
+
+
+def main() -> int:
+    configure = ["cmake", "-S", ".", "-B", str(BUILD), "-DCMAKE_BUILD_TYPE=Release"]
+    build = ["cmake", "--build", str(BUILD), "-j"]
+    test = [str(BUILD / "tests" / "host" / "tpms_tests")]
+    py = [sys.executable, "tools/tests/test_capture.py"]
+
+    for cmd in (configure, build):
+        result = run(cmd)
+        if result.returncode:
+            print("TEST FAILED (build)")
+            return result.returncode
+
+    failed = 0
+    result = run(test)
+    failed += result.returncode
+    result = run(py)
+    failed += result.returncode
+    if failed:
+        print("TEST FAILED")
+        return 1
+    print("TEST OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

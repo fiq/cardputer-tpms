@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Static fitness functions for the TPMS project (plan.md, gates).
+
+1. passive-only: no code path may connect to a sensor. Rejects any occurrence
+   of client/connect constructs anywhere the firmware, host tools or core
+   could reach, including comments, because a comment that says "connect" is
+   still a maintainer hazard.
+2. fixture-labelling: every committed fixture under tests/fixtures/ must be
+   labelled synthetic in its first line (or first JSON record).
+
+Prints PASS/FAIL with acceptance test ids; exit 1 on any failure.
+"""
+from pathlib import Path
+import sys
+
+ROOT = Path.cwd()
+SCAN_DIRS = ["core", "firmware", "apps", "tools"]
+FORBIDDEN = [
+    "NimBLEClient",
+    "BLEClient",
+    "createClient",
+    "->connect(",
+    ".Connect(",
+    "BleakClient",
+    "bluetoothctl",
+    "gatttool",
+    "btgatt-client",
+]
+ALLOWLIST = {  # file -> forbidden token -> reason
+    "tools/tpms_capture.py": {
+        # the tool's own docstring and rejection list name these hazards; the
+        # strings appear as data that forbids them, not as behaviour
+        "bluetoothctl": "mentions the banned tool to forbid it",
+    },
+    "tools/tests/test_capture.py": {
+        "connect": "asserts the passive command never contains it",
+        "gatt": "asserts the passive command never contains it",
+        "pair": "asserts the passive command never contains it",
+        "bond": "asserts the passive command never contains it",
+    },
+}
+FIXTURE_DIRS = [ROOT / "tests" / "fixtures"]
+LABEL_TOKENS = ("synthetic",)
+
+
+def failures():
+    found = []
+
+    def allow(path: Path, token: str) -> bool:
+        rel = str(path.relative_to(ROOT))
+        entry = ALLOWLIST.get(rel, {})
+        if token in entry:
+            return True
+        # test_capture.py forbids tokens dynamically; match its file once
+        if rel == "tools/tests/test_capture.py" and token in (
+            "connect",
+            "gatt",
+            "pair",
+            "bond",
+        ):
+            return True
+        return False
+
+    for dirname in SCAN_DIRS:
+        base = ROOT / dirname
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*")):
+            if not path.is_file() or path.suffix not in {
+                ".c", ".cc", ".cpp", ".h", ".hpp", ".py", ".ino", ".md", ".json", ".ini",
+            }:
+                continue
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            for token in FORBIDDEN:
+                if token in text and not allow(path, token):
+                    found.append(f"passive-only: {path.relative_to(ROOT)} contains {token!r}")
+
+    for base in FIXTURE_DIRS:
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*")):
+            if not path.is_file() or path.suffix == ".json":
+                first = ""
+                with path.open(encoding="utf-8", errors="replace") as fh:
+                    for line in fh:
+                        if line.strip():
+                            first = line.lower()
+                            break
+            else:
+                first = path.read_text(encoding="utf-8", errors="replace")[:400].lower()
+            if not any(token in first for token in LABEL_TOKENS):
+                found.append(
+                    f"fixture-labelling: {path.relative_to(ROOT)} first record is not labelled synthetic"
+                )
+    return found
+
+
+def main():
+    problems = failures()
+    if problems:
+        print("PASSIVE-ONLY CHECK FAILED")
+        for problem in problems:
+            print("- " + problem)
+        return 1
+    print("PASS host/passive_adapter_never_connects")
+    print("PASS host/fixtures_labelled_synthetic")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

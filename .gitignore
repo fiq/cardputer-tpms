@@ -22,3 +22,10 @@ __pycache__/
 
 # Context router: recorded observations are environment-specific evidence
 .agents/context/observations/*.toon
+
+# cardputer-tpms build outputs and local captures
+build-host/
+firmware/.pio/
+.pio/
+captures/
+*.addrmap
