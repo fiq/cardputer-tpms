@@ -1,0 +1,11 @@
+{
+  "name": "tpms_core",
+  "version": "0.1.0",
+  "description": "Pure C++17 TPMS advertisement decode, slot state and serial reporter (frozen API, host-tested).",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "include"
+  }
+}
