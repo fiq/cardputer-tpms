@@ -1,0 +1,1 @@
+/nix/store/vdaz6sk455r8sbpi7wzaf9vlz5i9yyvx-gcc-wrapper-15.2.0/bin/g++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/tpms_replay.dir/link.d CMakeFiles/tpms_replay.dir/main.cpp.o -o tpms_replay  ../../libtpms_core.a

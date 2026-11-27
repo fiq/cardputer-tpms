@@ -1,0 +1,204 @@
+{
+ "label": "synthetic",
+ "provenance": {
+  "reference": "anufryieu/tesla-tpms-ble",
+  "commit": "dd5cd70",
+  "decoder_sha256": "48f2ab3c1d5677b0e998ff008b456183005e989b07054aeef61da38362a14c31",
+  "profile": "default (kPa absolute / Celsius native)",
+  "licence": "MIT"
+ },
+ "vectors": [
+  {
+   "label": "synthetic",
+   "payload_hex": "01fe03",
+   "note": "real-shape sleep frame (upstream capture shape)",
+   "expected": {
+    "awake": false,
+    "pressure_bar": null,
+    "temperature_c": null,
+    "battery_volts": null
+   }
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a8601480e",
+   "note": "truncated awake",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a8601480e",
+   "note": "nominal awake",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a860148ea0b",
+   "note": "nominal awake battery 3050",
+   "expected": {
+    "awake": true,
+    "pressure_bar": 2.9,
+    "temperature_c": 22.0,
+    "battery_volts": 3.05
+   }
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "010205c830ea0b",
+   "note": "high pressure",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a0a009a0b",
+   "note": "room temp low battery",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020affff3004d2",
+   "note": "max pressure implausible",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a86feea0b",
+   "note": "negative temp extreme",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a8619a00b",
+   "note": "high temp",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a861ff0a00b",
+   "note": "boundary battery low",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a861fc60b",
+   "note": "boundary battery high",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "010203e8480bb8",
+   "note": "42 psi placard-ish",
+   "expected": {
+    "awake": false,
+    "pressure_bar": null,
+    "temperature_c": null,
+    "battery_volts": null
+   }
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020fa030ea0b",
+   "note": "high kPa",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020fa030ea2b",
+   "note": "battery 11000 implausible",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "0102",
+   "note": "too short",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "010203",
+   "note": "sleep status 3 with nothing after",
+   "expected": {
+    "awake": false,
+    "pressure_bar": null,
+    "temperature_c": null,
+    "battery_volts": null
+   }
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "010203e8480ea0",
+   "note": "sleep status with residual bytes",
+   "expected": {
+    "awake": false,
+    "pressure_bar": null,
+    "temperature_c": null,
+    "battery_volts": null
+   }
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "010204e8480ea0",
+   "note": "sleep status 4 residual",
+   "expected": {
+    "awake": false,
+    "pressure_bar": null,
+    "temperature_c": null,
+    "battery_volts": null
+   }
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "010205",
+   "note": "awake status 5 truncated",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "010205e848",
+   "note": "awake truncated mid",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "ffff0a86148ea0",
+   "note": "unknown byte0/1",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a8614be0b",
+   "note": "battery 3054",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a86140a0b",
+   "note": "battery 2570",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020a8614c40b",
+   "note": "battery 3140",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020c1e3c8c0b",
+   "note": "typical loaded",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020c4864ba0b",
+   "note": "hot high pressure",
+   "expected": null
+  },
+  {
+   "label": "synthetic",
+   "payload_hex": "01020b545ce80b",
+   "note": "warm mid",
+   "expected": null
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+Start testing: Nov 28 02:46 NZDT
+----------------------------------------------------------
+1/2 Testing: host_tests
+1/2 Test: host_tests
+Command: "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host/tpms_host_tests"
+Directory: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host
+"host_tests" start time: Nov 28 02:46 NZDT
+Output:
+----------------------------------------------------------
+PASS host/protocol_extract_tesla_payload
+PASS host/protocol_reject_non_tesla_and_truncated
+PASS host/protocol_rejects_non_tpms_tesla_frame
+PASS host/decode_nominal_reference_vector
+PASS host/decode_legacy_profile_matches_published_fit
+PASS host/decode_real_sleep_frame_publishes_nothing
+PASS host/decode_sleep_with_residual_bytes_is_not_a_measurement
+PASS host/decode_rejects_short_awake_frame
+PASS host/decode_rejects_implausible_pressure
+PASS host/state_stale_after_window
+PASS host/state_sleep_only_is_missing_not_zero
+PASS host/report_fresh_line_carries_source_and_age
+PASS host/report_missing_battery_is_unavailable
+PASS host/activity_sleep_only_counters
+PASS host/activity_awake_after_gap
+PASS host/diagnostic_wheel_unit_info_round_trips_gist_schema
+PASS host/diagnostic_wheel_unit_info_rejects_truncated
+PASS host/differential_reference_vectors
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"host_tests" end time: Nov 28 02:46 NZDT
+"host_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/2 Testing: replay_demo
+2/2 Test: replay_demo
+Command: "/nix/store/bbzjxfam8vv1nyikn5dsrazsw4ya5vzx-bash-interactive-5.3p9/bin/bash" "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/host/run_replay_demo.sh" "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/apps/tpms_replay/tpms_replay" "/home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/tests/fixtures/replay_demo.jsonl"
+Directory: /home/raf/Code/github/m5/cardputer-tpms/.worktrees/w1-core/build-host/tests/host
+"replay_demo" start time: Nov 28 02:46 NZDT
+Output:
+----------------------------------------------------------
+slot=0 state=missing age=0ms pressure=unavailable temperature=unavailable battery=unavailable source=advertisement rssi=-62
+slot=0 state=missing age=0ms pressure=unavailable temperature=unavailable battery=unavailable source=advertisement rssi=-63
+slot=0 state=missing age=0ms pressure=unavailable temperature=unavailable battery=unavailable source=advertisement rssi=-61
+slot=0 state=fresh age=0ms pressure=290.0kPa temperature=22.0C battery=3.050V source=advertisement rssi=-58
+slot=0 state=fresh age=0ms pressure=290.0kPa temperature=22.0C battery=3.050V source=advertisement rssi=-57
+slot=0 state=stale age=696000ms pressure=unavailable temperature=unavailable battery=unavailable source=advertisement rssi=-70
+slot=0 state=stale age=697000ms pressure=unavailable temperature=unavailable battery=unavailable source=advertisement rssi=-69
+slot=1 state=fresh age=0ms pressure=350.0kPa temperature=50.0C battery=3.130V source=advertisement rssi=-80
+slot=1 state=fresh age=100ms pressure=unavailable temperature=unavailable battery=unavailable source=advertisement rssi=-81
+
+slot=0 activity adverts=7 sleep=5 awake=2 rejected=0 first_seen=0ms ago last_seen=0ms ago awake_window=1000ms
+slot=1 activity adverts=2 sleep=1 awake=1 rejected=0 first_seen=100ms ago last_seen=0ms ago awake_window=0ms
+PASS host/replay_demo_synthetic_capture
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"replay_demo" end time: Nov 28 02:46 NZDT
+"replay_demo" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 28 02:46 NZDT
