@@ -101,6 +101,9 @@ void compose_diag(bool session_enabled, bool keyboard_present, DrawList* out);
 // words confirm and cancel with the keys that resolve it.
 void add_pending_banner(const WheelAssignment& wheels, DrawList* out);
 
+// Staged slot-release banner (operator-controlled candidate management).
+void add_release_banner(uint8_t slot, DrawList* out);
+
 // Signal bars: four monotonic-height rects (contextual, never identity).
 void add_signal_bars(DrawList* list, int16_t x, int16_t y, int16_t rssi_dbm);
 

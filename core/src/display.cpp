@@ -148,6 +148,20 @@ void add_pending_banner(const WheelAssignment& wheels, DrawList* out) {
            kColorBannerText, banner);
 }
 
+void add_release_banner(uint8_t slot, DrawList* out) {
+  // Staged slot release (operator-controlled candidate management): same
+  // inverted banner geometry as the assignment banner.
+  const int16_t y = 115;
+  char banner[40];
+  char pseudo[8];
+  slot_pseudo(slot, pseudo, sizeof(pseudo));
+  std::snprintf(banner, sizeof(banner), "release %s? enter=conf esc=cancel",
+                pseudo);
+  add_rect(out, 0, y, kScreenWidth, 10, kColorBannerBg);
+  add_text(out, 3, static_cast<int16_t>(y + 1), kGridTitleSize,
+           kColorBannerText, banner);
+}
+
 void compose_discover(const SensorSlot* const* slots, uint8_t assigned_count,
                       uint8_t selected, uint32_t now_ms, DrawList* out) {
   out->count = 0;
@@ -222,7 +236,7 @@ void compose_discover(const SensorSlot* const* slots, uint8_t assigned_count,
              ages);
   }
 
-  add_footer(out, "up/dn=select enter=assign c=cmp");
+  add_footer(out, "up/dn=select enter=assign r=free");
 }
 
 void compose_assign(const SensorSlot* const* slots, uint8_t assigned_count,

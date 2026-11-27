@@ -261,22 +261,61 @@ TEST_CASE("host/ui_key_edges_held_key_fires_once", ui_key_edges) {
   tpms::KeyEdges edges;
   // Nothing held.
   CHECK(edges.feed(false, false, false, false, false, false, false, false,
-                   false) == UiKey::none);
+                   false, false) == UiKey::none);
   // Enter pressed and held across three polls: exactly one enter edge.
   CHECK(edges.feed(false, false, false, false, true, false, false, false,
-                   false) == UiKey::enter);
+                   false, false) == UiKey::enter);
   CHECK(edges.feed(false, false, false, false, true, false, false, false,
-                   false) == UiKey::none);
+                   false, false) == UiKey::none);
   CHECK(edges.feed(false, false, false, false, true, false, false, false,
-                   false) == UiKey::none);
+                   false, false) == UiKey::none);
   // Released, pressed again: a second event (a real second press).
   CHECK(edges.feed(false, false, false, false, false, false, false, false,
-                   false) == UiKey::none);
+                   false, false) == UiKey::none);
   CHECK(edges.feed(false, false, false, false, true, false, false, false,
-                   false) == UiKey::enter);
+                   false, false) == UiKey::enter);
   // Two keys newly pressed in one poll: exactly one event (first wins).
   CHECK(edges.feed(true, false, false, false, false, true, false, false,
-                   false) != UiKey::none);
+                   false, false) != UiKey::none);
+  return true;
+}
+
+TEST_CASE("host/ui_release_is_staged_and_confirmed", ui_release_staged) {
+  // K13 (supervisor fix): the operator can free an UNBOUND candidate slot
+  // so a late real sensor can enter; a wheel-bound slot is refused; esc
+  // cancels; enter confirms and the firmware consumes the release.
+  UiController ui;
+  // Four fresh neighbors hold all slots (W10's starvation case) — the
+  // operator selects S2 and stages its release.
+  ui.key(UiKey::down, 4);
+  ui.key(UiKey::down, 4);  // selected = S2
+  ui.key(UiKey::release_key, 4);
+  CHECK(ui.has_pending_release());
+  CHECK(ui.pending_release() == 2);
+  CHECK(ui.mode() == UiMode::discover);
+  // Esc cancels the staged release.
+  ui.key(UiKey::back, 4);
+  CHECK(!ui.has_pending_release());
+  // Stage again, confirm: the release is consumed exactly once.
+  ui.key(UiKey::release_key, 4);
+  ui.key(UiKey::enter, 4);
+  CHECK(!ui.has_pending_release());
+  CHECK(ui.consume_confirmed_release() == tpms::kNoSlot);
+  return true;
+}
+
+TEST_CASE("host/ui_release_refuses_bound_and_out_of_range", ui_release_refuses) {
+  // K14: a wheel-bound slot is never releaseable; neither is a slot that
+  // does not exist.
+  UiController ui;
+  CHECK(ui.console_stage(Wheel::front_left, 1, 4));
+  CHECK(ui.console_confirm());  // FL = S1
+  CHECK(!ui.stage_release(1, 4));   // bound: refused
+  CHECK(!ui.has_pending_release());
+  CHECK(!ui.stage_release(9, 4));   // out of range: refused
+  CHECK(!ui.stage_release(3, 2));   // beyond seen sensors: refused
+  CHECK(ui.stage_release(0, 4));     // unbound: allowed
+  CHECK(ui.pending_release() == 0);
   return true;
 }
 }  // namespace

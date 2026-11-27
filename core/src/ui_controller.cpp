@@ -34,13 +34,14 @@ uint8_t move_quadrant(uint8_t q, UiKey k) {
 }  // namespace
 
 UiKey KeyEdges::feed(bool up, bool down, bool left, bool right, bool enter,
-                     bool esc, bool u_key, bool c_key, bool x_key) {
+                     bool esc, bool u_key, bool c_key, bool x_key,
+                     bool r_key) {
   const bool now_[kKeyCount] = {up,    down,   left,  right, enter,
-                                esc,   u_key,  c_key, x_key};
+                                esc,   u_key,  c_key, x_key, r_key};
   const UiKey keys[kKeyCount] = {
       UiKey::up,      UiKey::down, UiKey::left, UiKey::right,
       UiKey::enter,   UiKey::back, UiKey::undo_key, UiKey::compare_key,
-      UiKey::diag_key};
+      UiKey::diag_key, UiKey::release_key};
   UiKey edge = UiKey::none;
   for (uint8_t i = 0; i < kKeyCount; ++i) {
     const bool rising = now_[i] && !prev_[i];
@@ -54,7 +55,8 @@ UiKey KeyEdges::feed(bool up, bool down, bool left, bool right, bool enter,
 
 UiController::UiController()
     : mode_(UiMode::discover), selected_(0), candidate_(0), wheel_cursor_(0),
-      compare_cursor_(0), wheel_slot_(kNoSlot), wheels_() {}
+      compare_cursor_(0), wheel_slot_(kNoSlot), pending_release_(kNoSlot),
+      wheels_() {}
 
 void UiController::key(UiKey k, uint8_t slot_count) {
   switch (mode_) {
@@ -88,11 +90,23 @@ void UiController::handle_discover(UiKey k, uint8_t slot_count) {
                             max_row(slot_count));
       break;
     case UiKey::enter:
+      if (pending_release_ != kNoSlot) {
+        pending_release_ = kNoSlot;  // consumed: the firmware applies it
+        break;
+      }
       if (slot_count > 0 && selected_ < slot_count) {
         mode_ = UiMode::assign;
         candidate_ = selected_;
       }
       break;  // empty discover: no-op (review finding 10)
+    case UiKey::back:
+      pending_release_ = kNoSlot;  // esc cancels a staged release
+      break;
+    case UiKey::release_key:
+      // 'r' stages releasing the SELECTED slot (operator-controlled fix
+      // for the four-fresh-neighbors case; a bound slot is refused).
+      stage_release(selected_, slot_count);
+      break;
     case UiKey::compare_key:
       mode_ = UiMode::compare;
       break;
@@ -214,6 +228,29 @@ bool UiController::console_confirm() { return wheels_.confirm(); }
 void UiController::console_cancel() { wheels_.cancel(); }
 
 bool UiController::console_undo() { return wheels_.undo(); }
+
+bool UiController::stage_release(uint8_t slot, uint8_t slot_count) {
+  // Only an existing, UNBOUND slot may be released: a wheel-bound slot is
+  // never evicted, whatever the operator's impatience.
+  if (slot >= slot_count || slot >= kWheelCount ||
+      wheels_.slot_assigned(slot)) {
+    return false;
+  }
+  pending_release_ = slot;
+  return true;
+}
+
+bool UiController::has_pending_release() const {
+  return pending_release_ != kNoSlot;
+}
+
+uint8_t UiController::pending_release() const { return pending_release_; }
+
+uint8_t UiController::consume_confirmed_release() {
+  const uint8_t slot = pending_release_;
+  pending_release_ = kNoSlot;
+  return slot;
+}
 
 void UiController::console_detail(uint8_t slot, uint8_t slot_count) {
   if (slot == kNoSlot || slot >= slot_count) {

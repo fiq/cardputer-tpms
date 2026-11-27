@@ -31,6 +31,7 @@ enum class UiKey : uint8_t {
   undo_key,    // 'u': undo the last confirmed change
   compare_key, // 'c': page to COMPARE / back to DISCOVER
   diag_key,    // 'x': page to DIAG
+  release_key, // 'r': stage releasing the selected candidate slot
 };
 
 enum class UiMode : uint8_t { discover, assign, wheel, compare, diag };
@@ -42,12 +43,12 @@ enum class UiMode : uint8_t { discover, assign, wheel, compare, diag };
 class KeyEdges {
  public:
   UiKey feed(bool up, bool down, bool left, bool right, bool enter, bool esc,
-             bool u_key, bool c_key, bool x_key);
+             bool u_key, bool c_key, bool x_key, bool r_key);
 
  private:
-  static constexpr uint8_t kKeyCount = 9;
+  static constexpr uint8_t kKeyCount = 10;
   bool prev_[kKeyCount] = {false, false, false, false, false,
-                           false, false, false, false};
+                           false, false, false, false, false};
 };
 
 class UiController {
@@ -67,6 +68,16 @@ class UiController {
   void console_cancel();
   bool console_undo();
   void console_detail(uint8_t slot, uint8_t slot_count);  // kNoSlot = compare
+
+  // Operator-controlled slot release (supervisor fix for the residual
+  // starvation case): the operator may free an UNBOUND candidate slot so
+  // a newly heard sensor can enter. Staged and confirmed like a binding;
+  // a wheel-bound slot is never releaseable. The firmware applies the
+  // confirmed release by consuming it.
+  bool stage_release(uint8_t slot, uint8_t slot_count);
+  bool has_pending_release() const;
+  uint8_t pending_release() const;          // kNoSlot when none
+  uint8_t consume_confirmed_release();      // kNoSlot when none pending
 
   UiMode mode() const;
   uint8_t selected() const;        // discover row (slot)
@@ -88,6 +99,7 @@ class UiController {
   uint8_t wheel_cursor_;   // assign wheel quadrant
   uint8_t compare_cursor_; // compare wheel quadrant
   uint8_t wheel_slot_;     // wheel view slot
+  uint8_t pending_release_;  // staged slot release; kNoSlot when none
   WheelAssignment wheels_;
 };
 
