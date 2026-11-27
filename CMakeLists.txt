@@ -17,6 +17,7 @@ add_library(tpms_core STATIC
   core/src/diag_session.cpp
   core/src/wheels.cpp
   core/src/display.cpp
+  core/src/ui_controller.cpp
 )
 target_include_directories(tpms_core PUBLIC core/include)
 

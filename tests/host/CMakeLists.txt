@@ -8,6 +8,7 @@ add_executable(tpms_host_tests
   test_diag_session.cpp
   test_wheels.cpp
   test_display.cpp
+  test_ui_controller.cpp
   test_differential.cpp
 )
 target_link_libraries(tpms_host_tests PRIVATE tpms_core)

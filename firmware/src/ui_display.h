@@ -1,30 +1,29 @@
-// Cardputer display UI — TPMS-002, compile-gated (TPMS_ENABLE_DISPLAY).
+// Cardputer display UI — TPMS-003, compile-gated (TPMS_ENABLE_DISPLAY).
 //
-// Smallest useful surface justified by evidence: the four-slot grid from
-// docs/product/ui-information-architecture.md showing, per slot, freshness,
-// battery voltage (only when a frame carried it — "unavailable" otherwise,
-// never zero) and the verified activity counters. Slots are placeholder
-// pseudonyms, not wheel positions.
+// A thin executor: the layout itself is composed by the pure core
+// (tpms/display.h) so the device renderer and the host preview render the
+// exact same draw-op list. Repaint is diff-based — only changed ops are
+// erased and redrawn — which keeps flicker low without a full-frame buffer.
 //
-// IMPLEMENTED; compile-verified only in the cardputer-ui environment;
-// PHYSICALLY UNVERIFIED (no display has shown a live frame in this project).
-// UI-gate context (ADR-002) is unchanged: no live voltage claim is made.
+// IMPLEMENTED; compile-verified only in the cardputer-ui/cardputer-diag
+// environments; PHYSICALLY UNVERIFIED (no display has shown a live frame in
+// this project). UI-gate context (ADR-002) is unchanged: no live voltage
+// claim is made.
 #pragma once
 
 #if TPMS_ENABLE_DISPLAY
 
-#include <cstdint>
-
-#include "tpms/state.h"
+#include "tpms/display.h"
 
 namespace tpms {
 
-// Initialise the display (call from setup()).
+// Initialise the display: landscape, full brightness for outdoor use
+// (call from setup()).
 void display_begin();
 
-// Render the given slots (assigned_count of them) at the given time.
-void display_render(const SensorSlot* const* slots, uint8_t assigned_count,
-                    uint32_t now_ms);
+// Paint a composed draw list with minimal flicker: unchanged ops are left
+// untouched; changed ops are erased (old and new bounds) and redrawn.
+void display_render(const DrawList& list);
 
 }  // namespace tpms
 

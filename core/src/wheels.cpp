@@ -169,4 +169,49 @@ uint8_t WheelAssignment::assigned_count() const {
   return count;
 }
 
+uint8_t quadrant_slot(uint8_t quadrant, const WheelAssignment& wheels,
+                      uint8_t slot_count) {
+  if (quadrant >= kWheelCount) {
+    return kNoSlot;
+  }
+  const uint8_t cap = slot_count < kWheelCount ? slot_count : kWheelCount;
+  const Wheel wheel_order[kWheelCount] = {
+      Wheel::front_left, Wheel::front_right, Wheel::rear_left,
+      Wheel::rear_right};
+
+  // Slots already owned by a bound wheel cannot be candidates.
+  bool bound_slot[kWheelCount] = {false, false, false, false};
+  for (uint8_t w = 0; w < kWheelCount; ++w) {
+    const uint8_t s = wheels.slot_of(static_cast<Wheel>(w + 1));
+    if (s != kNoSlot && s < cap) {
+      bound_slot[s] = true;
+    }
+  }
+
+  // Walk quadrants in order: a bound quadrant shows its own slot; an
+  // unbound quadrant takes the next slot not owned by any bound wheel.
+  // Candidate order is therefore deterministic slot order, never signal.
+  uint8_t next = 0;
+  for (uint8_t q = 0; q < kWheelCount; ++q) {
+    const uint8_t bound = wheels.slot_of(wheel_order[q]);
+    if (bound != kNoSlot && bound < cap) {
+      if (q == quadrant) {
+        return bound;
+      }
+      continue;
+    }
+    while (next < cap && bound_slot[next]) {
+      ++next;
+    }
+    if (next >= cap) {
+      return kNoSlot;
+    }
+    if (q == quadrant) {
+      return next;
+    }
+    ++next;
+  }
+  return kNoSlot;
+}
+
 }  // namespace tpms

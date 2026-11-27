@@ -5,61 +5,84 @@
 
 #include <M5GFX.h>
 
+#include <cstring>
+
 namespace tpms {
 namespace {
 
 M5GFX gDisplay;
 
-const char* freshness_word(Freshness freshness) {
-  switch (freshness) {
-    case Freshness::fresh:
-      return "FRESH";
-    case Freshness::stale:
-      return "STALE";
-    default:
-      return "MISSING";
+// Previous frame for diffing. DrawOp is a POD with no padding surprises
+// because the composer zero-initialises every op before filling it.
+DrawList gPrev;
+bool gHasPrev = false;
+
+struct Box {
+  int16_t x;
+  int16_t y;
+  int16_t w;
+  int16_t h;
+};
+
+Box box_of(const DrawOp& op) {
+  if (op.kind == DrawKind::rect) {
+    return {op.x, op.y, op.w, op.h};
   }
+  // Font metric shared with the composer: size 1 is 6x8 px per character.
+  const int16_t w =
+      static_cast<int16_t>(6 * op.text_size * std::strlen(op.text));
+  return {op.x, op.y, w, static_cast<int16_t>(8 * op.text_size)};
+}
+
+void erase(const Box& box) {
+  gDisplay.fillRect(box.x, box.y, box.w, box.h, kColorBg);
+}
+
+void apply(const DrawOp& op) {
+  if (op.kind == DrawKind::rect) {
+    gDisplay.fillRect(op.x, op.y, op.w, op.h, op.color);
+    return;
+  }
+  gDisplay.setTextColor(op.color);
+  gDisplay.setTextSize(op.text_size);
+  gDisplay.setCursor(op.x, op.y);
+  gDisplay.print(op.text);
+}
+
+bool same_op(const DrawOp& a, const DrawOp& b) {
+  return a.kind == b.kind && a.x == b.x && a.y == b.y && a.w == b.w &&
+         a.h == b.h && a.color == b.color && a.text_size == b.text_size &&
+         std::memcmp(a.text, b.text, sizeof(a.text)) == 0;
 }
 
 }  // namespace
 
-void display_begin() { gDisplay.init(); }
+void display_begin() {
+  gDisplay.init();
+  gDisplay.setRotation(1);        // 240x135 landscape
+  gDisplay.setBrightness(255);   // full backlight for outdoor legibility
+  gDisplay.fillScreen(kColorBg);
+}
 
-void display_render(const SensorSlot* const* slots, uint8_t assigned_count,
-                    uint32_t now_ms) {
-  gDisplay.setRotation(1);  // 240x135 landscape
-  gDisplay.fillRect(0, 0, gDisplay.width(), gDisplay.height(), TFT_BLACK);
-  gDisplay.setTextSize(1);
-  const uint8_t shown =
-      assigned_count > 4 ? 4 : assigned_count;
-  const int16_t cell_w = gDisplay.width() / 2;
-  const int16_t cell_h = gDisplay.height() / 2;
-  for (uint8_t i = 0; i < shown; ++i) {
-    const int16_t x = (i % 2) * cell_w + 4;
-    const int16_t y = (i / 2) * cell_h + 4;
-    const SensorSlot::Status status = slots[i]->status(now_ms);
-    gDisplay.setCursor(x, y);
-    gDisplay.printf("slot%u %s", slots[i]->slot_index(),
-                    freshness_word(status.freshness));
-    gDisplay.setCursor(x, y + 12);
-    // Voltage is the primary value: large type where it exists. The
-    // "unavailable" word stays small so it can never masquerade as a number
-    // and always fits its half-screen cell.
-    if (status.has_measurement && status.last.has_battery) {
-      gDisplay.setTextSize(2);
-      gDisplay.printf("%.3fV", static_cast<double>(status.last.battery_volts));
-      gDisplay.setTextSize(1);
-    } else {
-      gDisplay.print("battery unavailable");
+void display_render(const DrawList& list) {
+  if (!gHasPrev || gPrev.count != list.count) {
+    // Layout changed: one full repaint, then diff again.
+    gDisplay.fillScreen(kColorBg);
+    for (size_t i = 0; i < list.count; ++i) {
+      apply(list.ops[i]);
     }
-    gDisplay.setCursor(x, y + 34);
-    gDisplay.printf("%lus %lu/%lu/%lu",
-                    static_cast<unsigned long>(status.heard_age_ms / 1000),
-                    static_cast<unsigned long>(slots[i]->activity().advertisement_count),
-                    static_cast<unsigned long>(slots[i]->activity().sleep_count),
-                    static_cast<unsigned long>(slots[i]->activity().awake_count));
+  } else {
+    // Diff: erase the union of old and new bounds, then redraw.
+    for (size_t i = 0; i < list.count; ++i) {
+      if (!same_op(gPrev.ops[i], list.ops[i])) {
+        erase(box_of(gPrev.ops[i]));
+        erase(box_of(list.ops[i]));
+        apply(list.ops[i]);
+      }
+    }
   }
-  gDisplay.display();
+  std::memcpy(&gPrev, &list, sizeof(DrawList));
+  gHasPrev = true;
 }
 
 }  // namespace tpms

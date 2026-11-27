@@ -56,6 +56,15 @@ void add_text(DrawList* list, int16_t x, int16_t y, uint8_t size,
   op.text[sizeof(op.text) - 1] = '\0';
 }
 
+// 1px outline frame (four thin rects) around a cell.
+void add_frame(DrawList* list, int16_t x, int16_t y, int16_t w, int16_t h,
+               uint16_t color) {
+  add_rect(list, x, y, w, 1, color);
+  add_rect(list, x, static_cast<int16_t>(y + h - 1), w, 1, color);
+  add_rect(list, x, y, 1, h, color);
+  add_rect(list, static_cast<int16_t>(x + w - 1), y, 1, h, color);
+}
+
 const char* freshness_word(Freshness freshness) {
   switch (freshness) {
     case Freshness::fresh:
@@ -90,21 +99,20 @@ struct Cell {
   int16_t h;
 };
 
-// One grid quadrant: title, state word, primary value, secondary line, ages.
-// The wheel position is always the explicit title. An unbound quadrant adds
-// the candidate sensor pseudonym as its own word and the "unassigned sig"
-// hint line; the signal is a hint, never an identity claim.
+// One grid quadrant. The wheel position is always the explicit title.
+// Voltage is the primary value (brief); pressure and temperature are the
+// secondary line. Values come from the last measurement, not the last
+// frame, and any absent field is a word, never a zero.
 void render_cell(const SensorSlot* slot, bool bound, uint8_t slot_index,
                  Wheel wheel, uint32_t now_ms, const Cell& cell,
                  DrawList* out) {
-  const int16_t pad = 3;
+  const int16_t pad = 4;
   const int16_t tx = static_cast<int16_t>(cell.x + pad);
   const int16_t right = static_cast<int16_t>(cell.x + cell.w - pad);
 
   // Title row: the wheel position word, always explicit, always first.
-  const char* title = wheel_name(wheel);
   add_text(out, tx, static_cast<int16_t>(cell.y + 2), kGridTitleSize,
-           kColorLabel, title);
+           kColorLabel, wheel_name(wheel));
 
   if (slot == nullptr) {
     // No sensor ever seen for this quadrant.
@@ -121,7 +129,7 @@ void render_cell(const SensorSlot* slot, bool bound, uint8_t slot_index,
     char pseudo[8];
     slot_pseudo(slot_index, pseudo, sizeof(pseudo));
     const int16_t px =
-        static_cast<int16_t>(tx + 6 * kGridTitleSize * std::strlen(title) + 6);
+        static_cast<int16_t>(tx + 6 * kGridTitleSize * std::strlen(wheel_name(wheel)) + 6);
     add_text(out, px, static_cast<int16_t>(cell.y + 2), kGridTitleSize,
              kColorMuted, pseudo);
   }
@@ -136,37 +144,33 @@ void render_cell(const SensorSlot* slot, bool bound, uint8_t slot_index,
   add_text(out, static_cast<int16_t>(right - word_w),
            static_cast<int16_t>(cell.y + 2), kGridTitleSize, word_color, word);
 
-  // Primary value (pressure): large when it exists; the word unavailable
-  // stays small so it can never masquerade as a number. Values come from
-  // the last measurement, not the last frame.
-  const bool has_values = status.has_measurement;
+  // Primary value: tyre battery voltage, large when it exists; the word
+  // unavailable stays small so it can never masquerade as a number.
+  const bool measured = status.has_measurement;
   char value[36];
-  if (has_values && status.last_measurement.has_pressure) {
-    std::snprintf(value, sizeof(value), "%.2f bar",
-                  static_cast<double>(status.last_measurement.pressure_bar));
+  if (measured && status.last_measurement.has_battery) {
+    std::snprintf(value, sizeof(value), "%.2fV",
+                  static_cast<double>(status.last_measurement.battery_volts));
     add_text(out, tx, static_cast<int16_t>(cell.y + 13), kGridValueSize,
              status.freshness == Freshness::fresh ? kColorLabel : kColorStale,
              value);
   } else {
     add_text(out, tx, static_cast<int16_t>(cell.y + 13), kGridTitleSize,
-             kColorMuted, "pressure unavailable");
+             kColorMuted, "battery unavailable");
   }
 
-  // Secondary line: temperature and battery, words when absent.
+  // Secondary line: pressure and temperature, words when absent.
   char second[36];
-  if (has_values && status.last_measurement.has_temperature &&
-      status.last_measurement.has_battery) {
-    std::snprintf(second, sizeof(second), "%.1fC %.2fV",
-                  static_cast<double>(status.last_measurement.temperature_c),
-                  static_cast<double>(status.last_measurement.battery_volts));
-  } else if (has_values && status.last_measurement.has_battery) {
-    std::snprintf(second, sizeof(second), "temp unavail %.2fV",
-                  static_cast<double>(status.last_measurement.battery_volts));
-  } else if (has_values && status.last_measurement.has_temperature) {
-    std::snprintf(second, sizeof(second), "%.1fC batt unavail",
+  if (measured && status.last_measurement.has_pressure &&
+      status.last_measurement.has_temperature) {
+    std::snprintf(second, sizeof(second), "%.2fbar %.1fC",
+                  static_cast<double>(status.last_measurement.pressure_bar),
                   static_cast<double>(status.last_measurement.temperature_c));
+  } else if (measured && status.last_measurement.has_pressure) {
+    std::snprintf(second, sizeof(second), "%.2fbar temp unavail",
+                  static_cast<double>(status.last_measurement.pressure_bar));
   } else {
-    std::snprintf(second, sizeof(second), "temp+batt unavailable");
+    std::snprintf(second, sizeof(second), "pressure unavailable");
   }
   add_text(out, tx, static_cast<int16_t>(cell.y + 32), kGridTitleSize,
            kColorMuted, second);
@@ -174,11 +178,11 @@ void render_cell(const SensorSlot* slot, bool bound, uint8_t slot_index,
   // Ages: measurement age and packet age are separate labelled values.
   char meas[8];
   char pkt[8];
-  format_age(status.has_measurement ? status.measurement_age_ms : kNeverAge,
-             meas, sizeof(meas));
+  format_age(measured ? status.measurement_age_ms : kNeverAge, meas,
+             sizeof(meas));
   format_age(status.heard_age_ms, pkt, sizeof(pkt));
   char ages[36];
-  if (status.has_measurement) {
+  if (measured) {
     std::snprintf(ages, sizeof(ages), "meas %s pkt %s", meas, pkt);
   } else {
     std::snprintf(ages, sizeof(ages), "no meas pkt %s", pkt);
@@ -202,11 +206,30 @@ void render_cell(const SensorSlot* slot, bool bound, uint8_t slot_index,
   }
 }
 
+// Footer banner while a binding is staged: high contrast, worded, with the
+// controls that resolve it.
+void add_pending_banner(const WheelAssignment& wheels, DrawList* out) {
+  const int16_t footer_y = static_cast<int16_t>(kScreenHeight - 9);
+  char banner[36];
+  if (wheels.pending_is_clear()) {
+    std::snprintf(banner, sizeof(banner),
+                   "clear all? enter=confirm esc=cancel");
+  } else {
+    char pseudo[8];
+    slot_pseudo(wheels.pending_slot(), pseudo, sizeof(pseudo));
+    std::snprintf(banner, sizeof(banner), "%s=%s? enter=confirm esc=cancel",
+                  wheel_name(wheels.pending_wheel()), pseudo);
+  }
+  add_rect(out, 0, footer_y, kScreenWidth, 9, kColorBannerBg);
+  add_text(out, 3, static_cast<int16_t>(footer_y + 1), kGridTitleSize,
+           kColorBannerText, banner);
+}
+
 }  // namespace
 
 void compose_grid(const SensorSlot* const* slots, uint8_t assigned_count,
-                  const WheelAssignment& wheels, uint32_t now_ms,
-                  DrawList* out) {
+                  const WheelAssignment& wheels, uint8_t cursor_quadrant,
+                  uint32_t now_ms, DrawList* out) {
   out->count = 0;
   add_rect(out, 0, 0, kScreenWidth, kScreenHeight, kColorBg);
 
@@ -214,61 +237,87 @@ void compose_grid(const SensorSlot* const* slots, uint8_t assigned_count,
   const Wheel wheel_order[kWheelCount] = {
       Wheel::front_left, Wheel::front_right, Wheel::rear_left,
       Wheel::rear_right};
-  bool slot_used[4] = {false, false, false, false};
-  for (uint8_t w = 0; w < kWheelCount; ++w) {
-    const uint8_t bound_slot = wheels.slot_of(wheel_order[w]);
-    if (bound_slot != kNoSlot && bound_slot < assigned_count) {
-      slot_used[bound_slot] = true;
+  for (uint8_t q = 0; q < kWheelCount; ++q) {
+    const Cell cell = {static_cast<int16_t>((q % 2) * 120),
+                       static_cast<int16_t>((q / 2) * 62), 120, 62};
+    const uint8_t slot = quadrant_slot(q, wheels, assigned_count);
+    if (q == cursor_quadrant) {
+      add_frame(out, cell.x, cell.y, cell.w, cell.h, kColorLabel);
     }
-  }
-
-  uint8_t next_free = 0;  // next unbound sensor to show as a candidate
-  for (uint8_t w = 0; w < kWheelCount; ++w) {
-    const Cell cell = {static_cast<int16_t>((w % 2) * 120),
-                       static_cast<int16_t>((w / 2) * 62), 120, 62};
-    const uint8_t bound_slot = wheels.slot_of(wheel_order[w]);
-    const bool bound = bound_slot != kNoSlot && bound_slot < assigned_count;
-    if (bound) {
-      render_cell(slots[bound_slot], true, bound_slot, wheel_order[w], now_ms,
-                  cell, out);
+    if (slot == kNoSlot) {
+      render_cell(nullptr, false, kNoSlot, wheel_order[q], now_ms, cell, out);
       continue;
     }
-    // Unbound: show the next unseen sensor as a candidate, or nothing.
-    while (next_free < assigned_count && next_free < 4 && slot_used[next_free]) {
-      ++next_free;
+    const bool bound = wheels.wheel_of(slot) == wheel_order[q];
+    render_cell(slots[slot], bound, slot, wheel_order[q], now_ms, cell, out);
+  }
+
+  // Footer: staged-assignment banner (inverted, high contrast) or the
+  // wheel summary plus the always-visible controls.
+  if (wheels.has_pending()) {
+    add_pending_banner(wheels, out);
+    return;
+  }
+  const int16_t footer_y = static_cast<int16_t>(kScreenHeight - 9);
+  char footer[36];
+  std::snprintf(footer, sizeof(footer), "%u/4 a=assign enter=detail u=undo",
+                static_cast<unsigned>(wheels.assigned_count()));
+  add_text(out, 3, static_cast<int16_t>(footer_y + 1), kGridTitleSize,
+           kColorMuted, footer);
+}
+
+void compose_assign(const SensorSlot* const* slots, uint8_t assigned_count,
+                    const WheelAssignment& wheels, uint8_t quadrant,
+                    uint8_t candidate_row, uint32_t now_ms, DrawList* out) {
+  out->count = 0;
+  add_rect(out, 0, 0, kScreenWidth, kScreenHeight, kColorBg);
+
+  // Title: which wheel position is being assigned.
+  char title[36];
+  std::snprintf(title, sizeof(title), "ASSIGN %s", wheel_name(
+      quadrant < kWheelCount ? static_cast<Wheel>(quadrant + 1)
+                             : Wheel::unassigned));
+  add_text(out, 3, 2, kGridTitleSize, kColorLabel, title);
+  add_rect(out, 3, 11, static_cast<int16_t>(kScreenWidth - 6), 1, kColorMuted);
+
+  // Candidate rows: one per seen sensor, slot order (never signal order).
+  // The selected row is inverted so the choice is unmistakable.
+  for (uint8_t s = 0; s < kWheelCount; ++s) {
+    const int16_t y = static_cast<int16_t>(14 + s * 14);
+    if (s >= assigned_count) {
+      if (s == candidate_row) {
+        add_rect(out, 0, static_cast<int16_t>(y - 2), kScreenWidth, 13,
+                 kColorBannerBg);
+        add_text(out, 3, y, kGridTitleSize, kColorBannerText, "no sensor");
+      }
+      continue;
     }
-    if (next_free < assigned_count && next_free < 4) {
-      render_cell(slots[next_free], false, next_free, wheel_order[w], now_ms,
-                  cell, out);
-      slot_used[next_free] = true;
-      ++next_free;
+    const SensorSlot::Status status = slots[s]->status(now_ms);
+    const Wheel bound = wheels.wheel_of(s);
+    const int16_t rssi = status.last.frame.rssi_dbm;
+    char row[36];
+    std::snprintf(row, sizeof(row), "S%u sig=%ddBm %s", static_cast<unsigned>(s),
+                  static_cast<int>(rssi),
+                  bound == Wheel::unassigned ? "unassigned" : wheel_name(bound));
+    if (s == candidate_row) {
+      add_rect(out, 0, static_cast<int16_t>(y - 2), kScreenWidth, 13,
+               kColorBannerBg);
+      add_text(out, 3, y, kGridTitleSize, kColorBannerText, row);
     } else {
-      render_cell(nullptr, false, kNoSlot, wheel_order[w], now_ms, cell, out);
+      add_text(out, 3, y, kGridTitleSize, kColorLabel, row);
     }
   }
 
-  // Footer: pending-assignment banner (inverted, high contrast) or the
-  // bound-wheel summary.
-  const int16_t footer_y = static_cast<int16_t>(kScreenHeight - 9);
+  // Controls and the not-identity words, always visible.
+  add_text(out, 3, 74, kGridTitleSize, kColorMuted,
+           "up/down=row enter=stage esc=cancel");
+  add_text(out, 3, 84, kGridTitleSize, kColorMuted,
+           "signal is a hint, not identity");
+  add_text(out, 3, 94, kGridTitleSize, kColorMuted,
+           "two enters confirm; u=undo after");
+
   if (wheels.has_pending()) {
-    char banner[36];
-    if (wheels.pending_is_clear()) {
-      std::snprintf(banner, sizeof(banner), "clear all wheels? confirm/cancel");
-    } else {
-      char pseudo[8];
-      slot_pseudo(wheels.pending_slot(), pseudo, sizeof(pseudo));
-      std::snprintf(banner, sizeof(banner), "assign %s=%s? confirm/cancel",
-                    wheel_name(wheels.pending_wheel()), pseudo);
-    }
-    add_rect(out, 0, footer_y, kScreenWidth, 9, kColorBannerBg);
-    add_text(out, 3, static_cast<int16_t>(footer_y + 1), kGridTitleSize,
-             kColorBannerText, banner);
-  } else {
-    char footer[36];
-    std::snprintf(footer, sizeof(footer), "wheels %u/4 bound",
-                  static_cast<unsigned>(wheels.assigned_count()));
-    add_text(out, 3, static_cast<int16_t>(footer_y + 1), kGridTitleSize,
-             kColorMuted, footer);
+    add_pending_banner(wheels, out);
   }
 }
 
@@ -279,8 +328,7 @@ void compose_detail(const SensorSlot* const* slots, uint8_t assigned_count,
   add_rect(out, 0, 0, kScreenWidth, kScreenHeight, kColorBg);
   if (slot_index >= assigned_count || slot_index >= 4) {
     add_text(out, 3, 2, kGridTitleSize, kColorMuted, "no such slot");
-    add_text(out, 3, 14, kGridTitleSize, kColorMuted,
-             "console: detail <slot>");
+    add_text(out, 3, 14, kGridTitleSize, kColorMuted, "esc=back");
     return;
   }
 
@@ -305,47 +353,52 @@ void compose_detail(const SensorSlot* const* slots, uint8_t assigned_count,
   }
   add_text(out, 3, 2, kGridTitleSize, kColorLabel, title);
 
-  const char* word = bound ? freshness_word(status.freshness) : "UNASSIGNED";
-  const uint16_t word_color =
-      bound ? freshness_color(status.freshness) : kColorMuted;
+  const char* word = freshness_word(status.freshness);
+  const uint16_t word_color = freshness_color(status.freshness);
   const int16_t word_w =
       static_cast<int16_t>(6 * kGridTitleSize * std::strlen(word));
   add_text(out, static_cast<int16_t>(kScreenWidth - 3 - word_w), 2,
            kGridTitleSize, word_color, word);
   add_rect(out, 3, 11, static_cast<int16_t>(kScreenWidth - 6), 1, kColorMuted);
 
-  // Primary value: pressure, large. The word unavailable stays small.
-  // Values come from the last measurement, not the last frame.
-  if (status.has_measurement && status.last_measurement.has_pressure) {
+  // Primary value: tyre battery voltage, large (the brief's primary
+  // outcome). The word unavailable stays small.
+  if (status.has_measurement && status.last_measurement.has_battery) {
     char value[36];
-    std::snprintf(value, sizeof(value), "%.2f bar",
-                  static_cast<double>(status.last_measurement.pressure_bar));
+    std::snprintf(value, sizeof(value), "%.2fV",
+                  static_cast<double>(status.last_measurement.battery_volts));
     add_text(out, 3, 16, kDetailValueSize,
              status.freshness == Freshness::fresh ? kColorLabel : kColorStale,
              value);
   } else {
-    add_text(out, 3, 20, kGridTitleSize, kColorMuted, "pressure unavailable");
+    add_text(out, 3, 20, kGridTitleSize, kColorMuted, "battery unavailable");
   }
 
-  // Secondary: temperature and battery, words when absent.
+  // Secondary: pressure and temperature, full unavailable words (smaller
+  // size) when a field is absent — a word can never pose as a number.
   char second[36];
+  uint8_t second_size = kDetailSecondSize;
+  if (status.has_measurement && status.last_measurement.has_pressure) {
+    std::snprintf(second, sizeof(second), "%.2f bar",
+                  static_cast<double>(status.last_measurement.pressure_bar));
+  } else {
+    std::snprintf(second, sizeof(second), "pressure unavailable");
+    second_size = kGridTitleSize;
+  }
+  const int16_t second_w =
+      static_cast<int16_t>(6 * second_size * std::strlen(second));
+  add_text(out, 3, 46, second_size, kColorLabel, second);
+  char third[36];
+  uint8_t third_size = kDetailSecondSize;
   if (status.has_measurement && status.last_measurement.has_temperature) {
-    std::snprintf(second, sizeof(second), "%.1f C",
+    std::snprintf(third, sizeof(third), "%.1f C",
                   static_cast<double>(status.last_measurement.temperature_c));
   } else {
-    std::snprintf(second, sizeof(second), "temp unavailable");
+    std::snprintf(third, sizeof(third), "temp unavailable");
+    third_size = kGridTitleSize;
   }
-  add_text(out, 3, 46, kDetailSecondSize, kColorLabel, second);
-  char third[36];
-  if (status.has_measurement && status.last_measurement.has_battery) {
-    std::snprintf(third, sizeof(third), "%.2f V",
-                  static_cast<double>(status.last_measurement.battery_volts));
-  } else {
-    std::snprintf(third, sizeof(third), "batt unavailable");
-  }
-  const int16_t third_x = static_cast<int16_t>(
-      3 + 6 * kDetailSecondSize * std::strlen(second) + 12);
-  add_text(out, third_x, 46, kDetailSecondSize, kColorLabel, third);
+  const int16_t third_x = static_cast<int16_t>(3 + second_w + 12);
+  add_text(out, third_x, 46, third_size, kColorLabel, third);
 
   // Ages: measurement age and packet age as separate labelled values.
   char meas[8];
@@ -384,7 +437,9 @@ void compose_detail(const SensorSlot* const* slots, uint8_t assigned_count,
                 static_cast<unsigned long>(activity.rejected_count));
   add_text(out, 3, 110, kGridTitleSize, kColorMuted, counters2);
 
-  add_text(out, 3, 124, kGridTitleSize, kColorMuted, "console: detail off");
+  // Always-visible controls.
+  add_text(out, 3, 124, kGridTitleSize, kColorMuted,
+           "up/down=slot esc=back u=undo");
 }
 
 }  // namespace tpms

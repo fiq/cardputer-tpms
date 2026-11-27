@@ -88,4 +88,13 @@ class WheelAssignment {
 // Ordinal of a real wheel (0..kWheelCount-1); kNoSlot for unassigned.
 uint8_t wheel_index(Wheel wheel);
 
+// The sensor slot shown in grid quadrant `quadrant` (0=FL,1=FR,2=RL,3=RR):
+// its bound slot when the wheel is assigned, else the next slot not bound
+// to any wheel and not claimed by an earlier quadrant (candidate order is
+// deterministic slot order, never signal strength). kNoSlot when no sensor
+// fills the quadrant. One definition shared by the display composer and
+// the input controller so both agree on what "this quadrant" means.
+uint8_t quadrant_slot(uint8_t quadrant, const WheelAssignment& wheels,
+                     uint8_t slot_count);
+
 }  // namespace tpms
