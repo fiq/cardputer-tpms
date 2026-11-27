@@ -1,238 +1,182 @@
 session:
-  updated: 2026-11-27T20:37Z
-  status: tpms_002_core_delivered_gated_surfaces_compile_only
-  branch: task/tpms-v1
-  deadline: 2026-11-27T20:41:02Z
-  regression_reserve_from: 2026-11-27T20:36Z
+  updated: 2026-11-27T22:10Z
+  status: tpms_003_ux_delivered_host_tested_keyboard_compile_only
+  branch: task/tpms-003-ux
+  deadline: 2026-11-27T22:53:15Z
+  deadline_note: absolute upper bound, not a target
 
 goal:
   current: >-
-    TPMS-002 (owner-directed): skip MicroPython (C++/NimBLE chosen to reuse
-    the existing core); bounded manual diagnostic session delivered and
-    host-tested; gated firmware surfaces (dashboard, display, diag transport)
-    implemented fail-closed and wired; the diag RADIO step is deliberately NOT
-    implemented and the opt-in env compile was still pending at handoff
+    TPMS-003 UX (owner-directed): journey IA delivered and host-tested —
+    discover/assign/wheel/compare/diag with explicit wheel identity,
+    two-enter confirm, one-level undo, signal-as-hint-only, measurement age
+    separate from packet age, unavailable words everywhere, voltage
+    primary; Cardputer keyboard wired through the official M5Cardputer SDK
+    (TCA8418 on Adv) with edge-debounced keys — COMPILE-VERIFIED ONLY,
+    physically unverified, not ready; interactive mockup page at
+    docs/preview/index.html built from the same DrawOps
 
 spec:
-  path: specs/changes/TPMS-001-passive-telemetry
-  status: TPMS-001 delivered; TPMS-002 change artifact (proposal.md/change.toon)
-    NOT yet written (timebox) — record as immediate next action before any
-    further TPMS-002 work
+  path: specs/changes/TPMS-003-ux
+  status: change.toon + proposal.md + design.md written and validated
+    (CHANGES OK); capability manual-diagnostics-ui (registered by
+    TPMS-002); ADR-003 recorded
 
 completed:
-  - TPMS-002 core: bounded manual diagnostic session (disabled by default,
-    one outstanding request, tick()-enforced session/reply timeouts, request
-    budget cap, expiry requires operator re-enable, strictly read-only) plus
-    typed TPDataRequest encoder (field 35); 9 new host cases, all green;
-    timeout mutation proven red then green
-  - TPMS-002 firmware (additive, no rewrite): diag_transport (fail-closed;
-    NO connection attempt — recorded not-implemented seam), dashboard
-    (read-only device-local status), ui_display (four-slot grid, voltage and
-    verified counters); all compiled out of the default binary
-    (-DTPMS_ENABLE_*=0) and wired in main.cpp behind the same gates
-  - independent NeuralWatt Flex review of the full implementation state: 2
-    blockers found (cross-TU linkage of dashboard_status_json — guaranteed
-    opt-in link failure; TPMS_ENABLE_DISPLAY missing from the default-env
-    fitness guard) — both fixed and re-checked
-  - check-passive-only updated: default pio env must not enable any gate (=1
-    forbidden there); no client/connect tokens anywhere (allowlist unchanged
-    from TPMS-001); positive setActiveScan(false) check intact
-  - default build verified: project build (host + firmware cardputer env)
-    SUCCESS after changes; full gate stack green (check, lint, test,
-    passive-only)
+  - TPMS-003 core: WheelAssignment (stage/confirm/cancel/undo, evict on
+    rebind, clear-all), UiController journey state machine (K1-K12),
+    KeyEdges rising-edge debouncer (KE1: held key fires once), five-screen
+    display composer with signal bars, car glyph, state strips and
+    always-visible controls (D1-D11)
+  - core honesty fix: Status.last_measurement added — a sleep frame after
+    an awake frame no longer erases measured values (report + UI render
+    from the last measurement; found by a red test, mutation-proven)
+  - layout bounds test D11 + mutation M8 after the supervisor found the
+    clipped footer in Chromium rendering; all screens verified within
+    240x135 including worst-case long values and the staged banner
+  - mutations M1-M8 recorded in MUTATION_LOG.md (undo, two-enter, v1
+    false-association regression, state word, ages, bars monotonic,
+    footer clip)
+  - preview tool + redesigned interactive mockup page
+    (docs/preview/index.html): dark terminal aesthetic, journey playback
+    with key buttons and mapped keyboard keys, all screens from the real
+    DrawOps, dashboard mock, honest diag section; regenerated after each
+    change; supervisor asked to refresh
+  - firmware: keyboard adapter over the official M5Cardputer SDK
+    (published 1.0.x KeysState mapped from word chars + hid_keys; master
+    API difference documented), display executor on M5Cardputer.Display
+    with diff repaint, console routed through the same controller,
+    dashboard JSON with wheel/ages/rssi/pending + accessible word+colour
+    page
+  - builds: host suite green (67 cases), pio default/cardputer-ui/
+    cardputer-diag all SUCCESS (RAM 13.3%, flash 24.7% on ui);
+    lint/test/check/check-changes/check-knowledge/passive-only all green
+  - independent plan review (NeuralWatt Flex, foreground): 10 findings
+    (1 blocker: compare key conflict) — all resolved and recorded in
+    specs/changes/TPMS-003-ux/design.md section 11
+  - ADR-003 + knowledge entry; ui-information-architecture.md rewritten
+    to the journey IA; TPMS-002 change artifact backfilled (delegated to
+    a Flex subagent, validated, committed)
 
 in_progress:
-  - none; opt-in env compile verified post-fix (supervisor-directed rerun with
-    PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core,
-    PLATFORMIO_BUILD_DIR=/tmp/tpms-gatt-independent-build: cardputer-diag
-    SUCCESS 10.7s after the linkage fix; default cardputer env SUCCESS;
-    host suite green; handoff/check/passive-only green)
-
-in_progress: []
+  - none
 
 next:
-  - write the TPMS-002 change artifact (specs/changes/TPMS-002-diag-ui/
-    proposal.md + change.toon) BEFORE further implementation; the scope was
-    user-directed this session and its spec debt is recorded here
-  - implement the diagnostic RADIO step only with an owner-approved,
-    operator-selected target sensor, verified characteristic UUIDs (16-bit
-    0212/0213 are recorded upstream; full UUIDs are UNKNOWN — do not invent),
-    a bounded asynchronous connect/indicate/cleanup flow with host tests,
-    and the VCSEC framing question answered or explicitly bounded; until
-    then direct GATT diagnostics remain UNAVAILABLE by design (fail-closed)
-  - TPMS-001 physical acceptance remains owner-gated and STATIONARY ONLY
-    (parked, or a spare sensor off the wheel; the brief forbids testing
-    while driving)
-  - open a PR from task/tpms-v1 when the owner is ready (no push was made)
+  - independent implementation review of the final tree was dispatched at
+    the deadline; if findings arrive, fix and re-run the gate stack
+  - physical validation remains owner-gated and STATIONARY ONLY: keyboard
+    driver, board detection (devkitc-1 fallback), display rendering and
+    the TCA8418 reader are all unverified on hardware
+  - assignment is session-only (no persistence) — revisit with owner
+  - open a PR from task/tpms-003-ux when the owner is ready
 
 decisions:
-  - id: micropython_skipped_cpp_nimble_chosen
+  - id: journey_ia_explicit_wheel_identity
     summary: >-
-      owner decision this session: skip MicroPython; keep C++/NimBLE to reuse
-      the delivered core (fwd TUs, host-tested decode) unchanged
-  - id: diag_radio_fail_closed
+      five-screen journey (discover/assign/wheel/compare/diag); unassigned
+      wheels are empty outlines — a candidate sensor never borrows a wheel
+      position; signal is a bar + dBm + the word hint, never identity
+  - id: keyboard_first_official_sdk_unverified
     summary: >-
-      the manual diagnostic transport compiles only behind -DTPMS_ENABLE_DIAG=1
-      and performs NO connection (stub fails closed): a safe connection needs
-      an operator-selected target, verified UUIDs and bounded async connect —
-      none of which exist; nothing is invented (UUIDs, framing, semantics)
-  - id: gated_surfaces_not_working_claims
+      Cardputer keyboard via the official M5Cardputer SDK (TCA8418 reader
+      on Adv selected by board detection); edge-debounced through the
+      host-tested KeyEdges; COMPILE-VERIFIED ONLY — board detection on the
+      devkitc-1 fallback target is an open unknown; DIAG says so; not ready
+  - id: voltage_primary_word_plus_colour
     summary: >-
-      dashboard/display/diag are implemented gated seams wired in main.cpp;
-      no working diagnostics/UI/dashboard is claimed: no end-to-end user-
-      visible flow has run, and nothing is physically verified
-  - id: synthetic_labelling_for_fixtures
+      tyre battery voltage is the largest reading everywhere (brief's
+      primary outcome); every state is a word plus a colour; unavailable
+      is a word smaller than any value
+  - id: two_enter_confirm
     summary: >-
-      every committed fixture labelled synthetic, enforced by a fitness
-      function; the only real frame is the upstream sleep capture 01fe03
-  - id: gist_schema_roundtrip_is_deferred_evidence
+      assignment stages on the first enter (banner) and confirms on the
+      second; esc cancels before exiting; u undoes the last confirmed
+      change from any mode
+  - id: last_measurement_retention
     summary: >-
-      TPWheelUnitInfo decoded only from synthetic gist-schema bytes (gist has
-      no stated licence, so only field numbers are recorded); live use needs
-      approval and unknown VCSEC framing is a recorded unknown
-  - id: firmware_core_linked_via_forwarding_tus
+      Status.last_measurement added to the frozen state contract: sleep
+      frames update heard-ness but never erase measured values
+  - id: mutation_m8_bounds
     summary: >-
-      after three failed LDF attempts (headers resolved, core .cpp never
-      linked), the firmware compiles core/src in place through one-line
-      forwarding translation units; single source of truth preserved
+      every screen's every op must fit 240x135 (D11); the clipped-footer
+      regression the supervisor found in Chromium is now mutation-guarded
 
 risks:
-  - no awake real frame exists anywhere in the evidence; every awake test
-    vector is synthetic and differentially cross-checked, not measured
-  - awake advertisement may never be observed from these sensors (upstream
-    saw none in 3 hours); the advert measurement path may be undeliverable
-  - board target is a documented fallback (esp32-s3-devkitc-1); the owner's
-    exact unit revision is unconfirmed
-  - pressure/temperature encodings remain upstream-fitted hypotheses; the
-    legacy profile is kept for A/B against a gauge
+  - keyboard + display physically unverified; M5 board detection on the
+    generic devkitc-1 build target may not select the TCA8418 reader
+    (published SDK selects by board id); the serial log and DIAG screen
+    state this honestly
+  - published M5Cardputer 1.0.x KeysState differs from master (no arrow
+    booleans); the adapter maps word chars + hid_keys and documents the
+    master difference
+  - no awake real frame exists anywhere in the evidence; every preview
+    value is synthetic and labelled
+  - assignment is session-only; a reboot clears bindings
   - pre-existing advisory wiki drift in docs/wiki/method/why-this-not-a-skill.md
-    (unknown knowledge ids in a template-era diagram, present since the
-    initial commit; advisory only, out of scope this run)
+    (template-era, out of scope)
 
 files_changed:
-  - core/{include/tpms/diag_session.h,src/diag_session.cpp}, tests/host/
-    test_diag_session.cpp, CMakeLists.txt, tests/host/CMakeLists.txt,
-    firmware/src/tpms_core_diag_session.cpp (TPMS-002 core, commit d843f2a)
-  - firmware/{src/main.cpp,src/diag_transport.*,src/dashboard.*,
-    src/ui_display.*,platformio.ini}, .agentic-template/bin/check-passive-only
-    (TPMS-002 gated surfaces, this session)
-  - HANDOFF.toon
-  - (TPMS-001, below) core/{include/tpms/*.h,src/*.cpp}, core/library.json
-  - tests/{host/*,fixtures/*}, apps/tpms_replay/main.cpp, CMakeLists.txt
-  - firmware/{platformio.ini,src/main.cpp,src/tpms_core_*.cpp,.gitignore}
-  - tools/{tpms_capture.py,tests/test_capture.py}
-  - specs/{changes/TPMS-001-passive-telemetry/*,capabilities/passive-telemetry.toon}
-  - docs/{intake/*,product/ui-information-architecture.md,decisions/0002-*,wiki/product/*,wiki/method/development.md,context-store.md}
-  - .agents/knowledge/{contracts/CON-001,domains/DOM-001,decisions/ADR-002}, .agents/hooks.toon
-  - .agentic-template/bin/{project,tpms-*,check-passive-only,self-test}, .agentic-template/tests/{test_hooks,test_project_ready}.py
-  - PROJECT_PROFILE.toon, CUSTOMIZE_THIS_PROJECT.toon, README.md, AGENTS.md,
-    flake.nix, .gitignore, compose.yaml, .github/workflows/ci.yml,
-    KICKOFF.md, TPMS-BRIEF.md
+  - core/{include/tpms/wheels.h,src/wheels.cpp} — assignment model +
+    quadrant_slot
+  - core/{include/tpms/ui_controller.h,src/ui_controller.cpp} — journey
+    controller + KeyEdges
+  - core/{include/tpms/display.h,src/display.cpp} — five-screen composer
+  - core/{include/tpms/state.h,src/state.cpp,src/report.cpp} —
+    last_measurement retention
+  - tests/host/{test_wheels.cpp,test_ui_controller.cpp,test_display.cpp,
+    test_state_report.cpp,MUTATION_LOG.md,CMakeLists.txt}
+  - apps/tpms_preview/{main.cpp,CMakeLists.txt},
+    tools/render_previews.py, docs/preview/{index.html,README.md}
+  - firmware/{src/main.cpp,src/ui_display.*,src/keyboard_input.*,
+    src/dashboard.cpp,src/tpms_core_{wheels,ui_controller,display}.cpp,
+    platformio.ini}
+  - specs/changes/TPMS-003-ux/{proposal.md,change.toon,design.md}
+  - docs/decisions/0003-journey-ia-keyboard-first.md,
+    .agents/knowledge/decisions/ADR-003-journey-ia-keyboard-first.md,
+    docs/product/ui-information-architecture.md
+  - specs/changes/TPMS-002-diag-ui/change.toon (backfill)
+  - CMakeLists.txt, HANDOFF.toon
 
 tests_run:
-  - 2026-11-27 TPMS-002: host suite green including 9 new diag-session cases
-    (ctest 2/2); reply-timeout mutation proven red then restored green;
-    default firmware env build SUCCESS (host + cardputer env) after all
-    changes; project check/lint/test + check-passive-only all green
-  - 2026-11-27 TPMS-002 independent review (NeuralWatt Flex, foreground):
-    2 blockers (dashboard_status_json linkage; display gate missing from
-    default-env guard) — both fixed; reviewer noted exhausted-budget is
-    more restrictive than the re-enable hint suggests (fail-safe, kept)
-  - 2026-11-27 TPMS-002 supervisor findings fixed: dashboard never starts an
-    open AP (requires operator-provided -DTPMS_DASHBOARD_SSID AND
-    -DTPMS_DASHBOARD_PASSWORD at build time; refuses nullptr/empty, no
-    hardcoded secret); display voltage rendered at large type (size 2) with
-    "battery unavailable" kept small so it cannot masquerade as a number;
-    both pio envs + host suite re-verified green after the fixes
-  - 2026-11-27 TPMS-002 compile verification (supervisor-directed rerun):
-    cardputer-diag opt-in env SUCCESS (10.7s, cached core at
-    /tmp/opencode/pio-core, build dir /tmp/tpms-gatt-independent-build) after
-    the linkage fix; default cardputer env SUCCESS; host suite green
-  - 2026-11-27 TPMS-002 NOT verified: no end-to-end user-visible flow, nothing
-    physical; no sensor, no hardware, no flash, no live connect/scan/write in
-    this run
-  - 2026-11-27 project test: TEST OK (ctest 2/2: 18 acceptance cases + replay
-    demo; Python capture-tool tests all PASS)
-  - 2026-11-27 project lint: LINT OK (warnings-as-errors build, fitness
-    functions, git diff --check)
-  - 2026-11-27 project build: BUILD OK (host); TPMS_BUILD_FIRMWARE=1 build:
-    BUILD OK (host + firmware), RAM 9.1%, flash 15.3%
-  - 2026-11-27 project ready: READY PASS (14/14)
-  - 2026-11-27 project self-test: SELF TEST OK (fixture-driven integration
-    self-test, after making its template-state mutations specialisation-aware)
-  - 2026-11-27 project check: all validators OK (repo-contract, profile,
-    handoff, knowledge, changes, secrets, context router, passive-only)
-  - mutation evidence: tests/host/MUTATION_LOG.md (decode break, S13, S14,
-    S17 each observed failing then passing; two checker weaknesses found and
-    fixed during mutation: comment-matching positive check, export redaction
-    test dependency on pseudonymise)
-  - physical acceptance: NOT RUN and not claimable in this environment; no
-    sensor, no hardware, no flash; see next.actions
-  - supervisor_checks (2026-11-27T14:20Z): an independent supervisor run
-    confirmed project lint, project test, project run, project check,
-    project ready and TPMS_BUILD_FIRMWARE=1 project build all pass on the
-    delivered branch; a supervisor safety review then flagged that
-    HANDOFF.toon recommended passive capture "during a drive",
-    contradicting TPMS-BRIEF.md ("Do not test while driving"). Corrected in
-    HANDOFF.toon, PROJECT_PROFILE.toon (two validation paths),
-    docs/wiki/product/domain.md and docs/wiki/product/operations.md: all
-    capture guidance is now STATIONARY ONLY (parked, or a spare sensor off
-    the wheel), with the physical limitation recorded honestly (sensors may
-    measure only while wheels turn, so stationary sessions may show
-    sleep-only traffic) and no instruction anywhere to operate the tool
-    while driving; approval gates unchanged
-  - supervisor_recovery (2026-11-27T14:20Z): the w1-core worktree was removed
-    after stashing; the stash was dropped in error during cleanup. Recovered
-    via git fsck --unreachable and verified with git show: the dropped stash
-    f28c57050f34592abadd0c7867dbec065ea322bc contained exactly one change,
-    the deletion of tests/fixtures/differential_vectors.json, which is
-    already recorded on HEAD (commit "fix: test command uses ctest; drop
-    stale json fixture"); the file is absent from git ls-files. Two further
-    unreachable stash commits were inspected and confirmed already on HEAD:
-    f4211c459cefcdcc17376602520632553c4583f5 (runbook + forwarding TUs,
-    committed in the firmware merge) and
-    f7f53e09135025ee6382ec3ccc73c5c7b8498aff (ADR-002/plan gate-rule edits,
-    present on HEAD). No unique work was lost. All five unreachable commits
-    (with their index counterparts) are pinned under
-    refs/supervisor-recovery/* for owner inspection and were NOT dropped
-    again. Lesson applied: never drop a stash without fsck evidence that its
-    content is represented elsewhere.
-  - build outputs: build-host/ was accidentally committed by the w1-core
-    merge (its branch predated the .gitignore); untracked in commit
-    "chore: untrack host build outputs committed by the w1-core merge",
-    directory removed, git ls-files confirms zero tracked build files and a
-    clean status; build-host/ and firmware/.pio/ remain gitignored and local
+  - 2026-11-27 TPMS-003: host suite 67 cases green (18 original + 9
+    diag-session + 10 wheels + 14 display incl. bounds D11 + 13
+    controller incl. KE1 + state retention + differential)
+  - mutations M1-M8 each observed red then restored green
+    (MUTATION_LOG.md); D11 added after the supervisor's Chromium render
+    found the clipped footer (y=128 -> fixed to y=126)
+  - builds: pio cardputer (default, passive-only) SUCCESS; cardputer-ui
+    SUCCESS with M5Cardputer SDK linked (RAM 13.2%, flash 24.7%);
+    cardputer-diag SUCCESS; host build green
+  - gates: lint OK, test OK, check all validators OK, check-changes OK,
+    check-knowledge OK, passive-only PASS (default env gates off; no
+    connect tokens; setActiveScan(false) positive check intact)
+  - NOT verified: no hardware, no keyboard input, no display output, no
+    live sensor, no flash, no live GATT in this run
 
 knowledge:
   consulted:
-    - CON-001-tesla-tpms-protocol-evidence.md
-    - DOM-001-tpms-monitoring.md
-    - ADR-002-serial-first-passive-slice.md
-    - specs/changes/TPMS-001-passive-telemetry/{plan.md,change.toon,proposal.md}
-    - docs/intake/* (Synacktiv slide 14, gist excerpt, board revision)
+    - ADR-002, CON-001, DOM-001, TPMS-BRIEF.md
+    - specs/changes/TPMS-001-passive-telemetry/change.toon
+    - sibling micropy app read-only (keyboard TCA8418 facts, arrow-key
+      mapping, Recorder/diff-paint idea)
+    - upstream M5Cardputer/M5Unified master sources (Keyboard_Class,
+      TCA8418 reader selection, KeysState) via raw.githubusercontent
   proposals: []
   no_record: >-
-    the durable learning of this delivery (LDF never links an unreferenced
-    library's sources; positive fitness checks must match call form not
-    comment text; TOON parser rejects folded scalars) is recorded in
-    MUTATION_LOG.md, the runbook and this file's decisions; a formal
-    .agents/knowledge/learnings entry is deferred for owner review rather
-    than promoted unreviewed at the deadline
+    the durable learnings (TOON parser rejects folded scalars — hit again
+    and fixed; git checkout for mutation reverts also reverts uncommitted
+    fixes — reapply from context; published SDK APIs differ from master)
+    are recorded in MUTATION_LOG.md, this file and the design doc; a
+    formal learnings entry is deferred for owner review at the deadline
 
 team_fallback:
-  current: single accountable lead, sequential execution (no workers survived
-    the session restarts)
-  reason: >-
-    two rounds of bounded subagents (W1 core, W2 firmware x2, W3 docs x2)
-    were dispatched; W1's partial work and W2's committed work were
-    recovered from worktrees, but the sessions terminated the workers twice,
-    so the lead completed the remaining work sequentially in the foreground
-    per the user's instruction
+  current: single accountable lead; one foreground NeuralWatt Flex
+    subagent for the TPMS-002 artifact backfill (validated, committed) and
+    one for the independent plan review (10 findings, all resolved)
+  reason: supervisor direction: cheap foreground delegation for bounded
+    mechanical work, independent review preserved, one lead
   lost_challenge: >-
-    no independent implementer for the docs slice (W3 never completed a run;
-    the lead wrote the profile, README, UI spec and wiki) and no independent
-    reviewer of the final integrated tree; mitigated by the two independent
-    Opus plan reviews before implementation, the differential cross-check
-    against a pinned independent implementation, mutation evidence, and the
-    deterministic gate stack (check/lint/test/build/ready/self-test) all
-    green on the delivered branch
+    the final implementation review could not complete before the
+    deadline; mitigated by the independent plan review, mutation evidence,
+    the deterministic gate stack (all green) and the supervisor's own
+    Chromium render check that caught the footer clip
