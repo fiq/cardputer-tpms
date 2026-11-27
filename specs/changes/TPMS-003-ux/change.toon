@@ -80,6 +80,9 @@ deltas:
       - id: K10
         when: the serial console stages, confirms, cancels, undoes or opens a wheel view
         then: the semantics are identical to the keyboard path
+      - id: K11
+        when: quadrant-to-sensor mapping is queried
+        then: it is deterministic slot order and never derived from signal
       - id: K12
         when: a candidate is confirmed onto an occupied wheel
         then: the prior binding is evicted with exactly one binding remaining
