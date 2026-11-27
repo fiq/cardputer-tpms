@@ -14,6 +14,7 @@ add_library(tpms_core STATIC
   core/src/state.cpp
   core/src/report.cpp
   core/src/diagnostic.cpp
+  core/src/diag_session.cpp
 )
 target_include_directories(tpms_core PUBLIC core/include)
 
