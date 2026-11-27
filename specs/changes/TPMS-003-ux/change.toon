@@ -2,16 +2,7 @@ change:
   id: TPMS-003
   title: UX journey — explicit wheel identity, keyboard-first controls
   status: delivered
-  intent: >-
-    Implement a coherent, honest UX on top of the delivered passive
-    scanner: a five-screen journey IA (DISCOVER candidates with signal as
-    a hint only, ASSIGN with a car glyph and two-enter staging, WHEEL
-    focused voltage view, COMPARE where unassigned wheels are empty
-    outlines never candidate sensors, DIAG honest status), driven by one
-    host-tested controller behind both the Cardputer keyboard (official
-    M5Cardputer SDK, compile-verified only) and the serial console, with
-    measurement age separate from packet age, the word unavailable for any
-    absent field, and no fabricated values anywhere.
+  intent: Implement a coherent, honest UX on the delivered passive scanner with a five-screen journey IA (DISCOVER candidates with signal as a hint only, ASSIGN with a car glyph and two-enter staging, WHEEL focused voltage view, COMPARE where unassigned wheels are empty outlines never candidate sensors, DIAG honest status), driven by one host-tested controller behind both the Cardputer keyboard (official M5Cardputer SDK, compile-verified only) and the serial console, with measurement age separate from packet age, the word unavailable for any absent field, and no fabricated values anywhere.
   audience_level: developer
   relates_to:
     - ADR-002
