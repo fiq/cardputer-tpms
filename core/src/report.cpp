@@ -66,21 +66,23 @@ size_t format_slot_line(const SensorSlot& slot, uint32_t now_ms, char* buf,
          freshness_name(status.freshness),
          static_cast<unsigned>(status.measurement_age_ms));
 
-  if (status.has_measurement && status.last.has_pressure) {
+  // Values come from the last AWAKE reading: a sleep frame after a
+  // measurement must not erase the values the operator already earned.
+  if (status.has_measurement && status.last_measurement.has_pressure) {
     append(buf, cap, &offset, " pressure=%.1fkPa",
-           static_cast<double>(status.last.pressure_bar) * 100.0);
+           static_cast<double>(status.last_measurement.pressure_bar) * 100.0);
   } else {
     append(buf, cap, &offset, " pressure=unavailable");
   }
-  if (status.has_measurement && status.last.has_temperature) {
+  if (status.has_measurement && status.last_measurement.has_temperature) {
     append(buf, cap, &offset, " temperature=%.1fC",
-           static_cast<double>(status.last.temperature_c));
+           static_cast<double>(status.last_measurement.temperature_c));
   } else {
     append(buf, cap, &offset, " temperature=unavailable");
   }
-  if (status.has_measurement && status.last.has_battery) {
+  if (status.has_measurement && status.last_measurement.has_battery) {
     append(buf, cap, &offset, " battery=%.3fV",
-           static_cast<double>(status.last.battery_volts));
+           static_cast<double>(status.last_measurement.battery_volts));
   } else {
     append(buf, cap, &offset, " battery=unavailable");
   }

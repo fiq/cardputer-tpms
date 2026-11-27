@@ -6,6 +6,8 @@ add_executable(tpms_host_tests
   test_state_report.cpp
   test_diagnostic.cpp
   test_diag_session.cpp
+  test_wheels.cpp
+  test_display.cpp
   test_differential.cpp
 )
 target_link_libraries(tpms_host_tests PRIVATE tpms_core)

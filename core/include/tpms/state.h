@@ -50,6 +50,10 @@ class SensorSlot {
     uint32_t heard_age_ms;          // age of the last frame of any kind
     bool ever_heard;
     Reading last;                   // last retained reading (may be asleep)
+    Reading last_measurement;       // last AWAKE reading; valid iff
+                                    // has_measurement (frozen T1 addition,
+                                    // TPMS-003: a sleep frame after a
+                                    // measurement must not erase the values)
   };
 
   Status status(uint32_t now_ms) const;
@@ -61,6 +65,7 @@ class SensorSlot {
   SlotConfig config_;
   ActivityCounters counters_{};
   Reading last_{};
+  Reading last_awake_{};  // last measurement (Outcome::ok) frame
   bool ever_heard_;
 };
 

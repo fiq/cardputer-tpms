@@ -61,3 +61,22 @@ comment. Proof by mutation, both directions:
 A repo-wide sweep for voltage overclaims found none: every "verified
 voltage" match is a gate definition, a requirement, or the owner's own
 brief/kickoff text. No document claims a sensor voltage was measured.
+
+## TPMS-003 UX core (wheels, display composer, measurement retention)
+
+New surfaces were written test-first: 19 new host cases (10 wheels, 8
+display, 1 state retention) were observed red where possible and then
+proven to fail under mutation after implementation:
+
+| Mutation | Result |
+|---|---|
+| `WheelAssignment::undo()` reports failure without restoring the mapping | FAIL `host/wheels_undo_restores_previous_mapping`, `host/wheels_displaced_wheel_freed_on_confirm`, `host/wheels_clear_all_is_staged_and_undoable`; restored → PASS |
+| `last_awake_ = reading;` removed from `SensorSlot::observe` (a sleep frame after a measurement erases the measured values) | FAIL `host/report_sleep_after_measurement_keeps_values`, `host/report_fresh_line_carries_source_and_age`, `host/display_detail_shows_large_reading_and_all_fields`; restored → PASS |
+| grid state word suppressed (`word = ""`, colour without a word) | FAIL `host/display_grid_bound_wheel_shows_state_word_and_colour`; restored → PASS |
+
+The second mutation found a real product gap, not just test weakness: the
+frozen `Status.last` is the last retained frame (which may be sleep), so
+measured values disappeared from the reporter and any future UI once a
+sleep frame followed an awake frame. `Status.last_measurement` was added
+additively (state.h) and the reporter now renders values from it; the new
+state test pins the behaviour at the core boundary.

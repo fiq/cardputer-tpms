@@ -116,6 +116,36 @@ TEST_CASE("host/report_missing_battery_is_unavailable",
   return true;
 }
 
+TEST_CASE("host/report_sleep_after_measurement_keeps_values",
+          report_sleep_after_measurement_keeps_values) {
+  // TPMS-003 (D-core): a sleep frame after an awake frame updates
+  // heard-ness but must not erase the measured values, and the two ages
+  // stay separate (measurement age vs packet age).
+  tpms::SensorSlot slot(0, tpms::SlotConfig{});
+  slot.observe(awake_at(1000));   // measurement
+  slot.observe(sleep_at(5000));   // later sleep frame: still heard
+
+  const tpms::SensorSlot::Status status = slot.status(9000);
+  CHECK(status.freshness == tpms::Freshness::fresh);
+  CHECK(status.has_measurement);
+  CHECK(status.measurement_age_ms == 8000);  // 9000 - 1000
+  CHECK(status.heard_age_ms == 4000);        // 9000 - 5000
+  CHECK(status.last_measurement.has_pressure);
+  CHECK(status.last_measurement.has_battery);
+  CHECK(status.last_measurement.battery_volts > 3.0F);
+  CHECK(!status.last.has_pressure);  // last retained frame is the sleep one
+
+  char line[256];
+  tpms::format_slot_line(slot, 9000, line, sizeof(line));
+  CHECK_CONTAINS(line, "state=fresh");
+  CHECK_CONTAINS(line, "age=8000ms");
+  CHECK_CONTAINS(line, "pressure=290.0kPa");
+  CHECK_CONTAINS(line, "temperature=22.0C");
+  CHECK_CONTAINS(line, "battery=3.050V");
+  CHECK_NOT_CONTAINS(line, "unavailable");
+  return true;
+}
+
 TEST_CASE("host/activity_sleep_only_counters", activity_sleep_only_counters) {
   // S18: repeated three-byte sleep frames: sleep adverts only, no measurement.
   tpms::SensorSlot slot(0, tpms::SlotConfig{});

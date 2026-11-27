@@ -12,7 +12,7 @@ uint32_t age_of(uint32_t now_ms, uint32_t then_ms) {
 
 SensorSlot::SensorSlot(uint8_t slot_index, const SlotConfig& config)
     : slot_(slot_index), config_(config), counters_{}, last_{},
-      ever_heard_(false) {}
+      last_awake_{}, ever_heard_(false) {}
 
 void SensorSlot::observe(const Reading& reading) {
   ++counters_.advertisement_count;
@@ -31,6 +31,7 @@ void SensorSlot::observe(const Reading& reading) {
     }
     ++counters_.awake_count;
     counters_.last_measurement_ms = received_ms;
+    last_awake_ = reading;  // keep the measured values across later sleep
   } else if (reading.outcome == Outcome::asleep) {
     ++counters_.sleep_count;
   } else {
@@ -55,6 +56,7 @@ SensorSlot::Status SensorSlot::status(uint32_t now_ms) const {
     status.freshness = Freshness::fresh;
   }
   status.last = last_;
+  status.last_measurement = last_awake_;
   return status;
 }
 
