@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cardputer-tpms — TPMS-003 UX mockups (simulated)</title>
+<style>
+:root{color-scheme:dark;--ink:#e8eef2;--muted:#9fb0bd;--line:#3a4653;
+--bg:#0b0d10;--panel:#11151a;--accent:#3ce68b;--amber:#ffc75a;--cyan:#55dded}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;
+background:var(--bg);color:var(--ink);line-height:1.5}
+header.hero{padding:2rem 1rem 1rem;max-width:62rem;margin:0 auto}
+h1{font-size:1.8rem;margin:0 0 .25rem}
+.badge{display:inline-block;background:var(--amber);color:#111;font-weight:700;
+font-size:.8rem;padding:.15rem .6rem;border-radius:1rem;vertical-align:middle}
+.sub{color:var(--muted);margin:.2rem 0 1rem}
+.provenance{background:var(--panel);border:1px solid var(--line);
+border-radius:.6rem;padding:.75rem 1rem;font-size:.9rem}
+.provenance code{color:var(--cyan)}
+nav{position:sticky;top:0;background:#0b0d10ee;backdrop-filter:blur(6px);
+border-bottom:1px solid var(--line);padding:.5rem 1rem;z-index:9}
+nav .in{max-width:62rem;margin:0 auto;display:flex;flex-wrap:wrap;gap:.75rem}
+nav a{color:var(--cyan);text-decoration:none;font-size:.9rem}
+nav a:hover{text-decoration:underline}
+main{max-width:62rem;margin:0 auto;padding:0 1rem 3rem}
+h2{border-bottom:1px solid var(--line);padding-bottom:.3rem;margin-top:2.5rem}
+.scene{margin-top:1.5rem}
+.device{margin:0}
+.bezel{display:inline-block;background:#1c2127;border:1px solid #45505c;
+border-radius:.6rem;padding:.9rem;box-shadow:0 8px 30px #0009}
+.bezel svg{display:block;border-radius:3px;background:#000}
+figcaption{color:var(--muted);font-size:.85rem;margin-top:.4rem}
+.note{color:var(--ink);max-width:48rem}
+.keys{color:var(--muted);font-size:.9rem}
+kbd{background:#222a31;border:1px solid #45505c;border-bottom-width:2px;
+border-radius:.3rem;padding:0 .35rem;font-family:ui-monospace,monospace;
+font-size:.85em}
+.legend{display:flex;flex-wrap:wrap;gap:1rem;margin-top:.75rem}
+.legend span{font-weight:700}
+.fresh{color:var(--accent)}.stale{color:var(--amber)}
+.missing{color:var(--muted)}
+.concept{border:2px dashed var(--amber);border-radius:.6rem;padding:1rem;
+background:#1a1608}
+.concept h3{margin-top:0}
+.concept .tag{background:var(--amber);color:#111;font-weight:700;
+font-size:.75rem;padding:.1rem .5rem;border-radius:1rem;margin-left:.5rem;
+vertical-align:middle}
+.browser{border:1px solid var(--line);border-radius:.7rem;overflow:hidden;
+box-shadow:0 10px 34px #000a;margin:1rem 0}
+.browser .bar{background:#1c2127;padding:.4rem .6rem;display:flex;gap:.4rem;
+align-items:center}
+.browser .bar .dot{width:.7rem;height:.7rem;border-radius:50%;background:#45505c}
+.browser .bar .url{flex:1;background:#0b0d10;border-radius:.4rem;color:var(--muted);
+font-size:.75rem;padding:.15rem .5rem;font-family:ui-monospace,monospace}
+.phone{max-width:24rem;border:1px solid var(--line);border-radius:1.4rem;
+padding:.6rem;box-shadow:0 10px 34px #000a;margin:1rem 0}
+.phone .notch{width:35%;height:1rem;background:#1c2127;border-radius:1rem;
+margin:0 auto .4rem}
+.webbody{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;
+padding:.75rem}
+.webbody h1{font-size:1.15rem;margin:0 0 .15rem}
+.webnote{color:var(--muted);font-size:.8rem;margin:.1rem 0 .6rem}
+.wgrid{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,
+minmax(14rem,1fr))}
+.wslot{border:1px solid var(--line);border-radius:.5rem;padding:.6rem}
+.wslot h2{font-size:.95rem;margin:0 0 .3rem;border:0;display:flex;
+gap:.5rem;justify-content:space-between;align-items:baseline}
+.wstate{font-size:.7rem;font-weight:700;letter-spacing:.05em}
+.wslot dl{margin:0;display:grid;grid-template-columns:auto 1fr;
+gap:.05rem .6rem;font-size:.78rem}
+.wslot dt{color:var(--muted)}.wslot dd{margin:0}
+.wunavail{color:var(--amber);font-weight:600}
+.wcounters{color:var(--muted);font-size:.72rem;margin:.35rem 0 0}
+pre.log{background:#000;border:1px solid var(--line);border-radius:.5rem;
+padding:.75rem;overflow:auto;font-size:.8rem;color:#bfe9cf}
+footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);
+padding-top:1rem;max-width:62rem;margin:0 auto 2rem}
+footer code{color:var(--cyan)}
+a.top{color:var(--cyan);font-size:.85rem;float:right;text-decoration:none}
+</style></head><body>
+<header class="hero">
+<h1>cardputer-tpms &mdash; UX mockups <span class="badge">SIMULATED DATA</span></h1>
+<p class="sub">Cardputer screens, web dashboard and the full stationary user
+journey for review. Nothing on this page was measured: every value comes from
+labelled synthetic fixtures. Nothing has been validated on hardware.</p>
+<div class="provenance">
+<strong>Provenance:</strong> the Cardputer screens below are the real
+draw-op lists produced by the repository's own layout composer
+(<code>core/src/display.cpp</code>, the same code the device executes),
+rendered here by <code>apps/tpms_preview</code> at 3&times; scale.
+Regenerate with
+<code>build-host/apps/tpms_preview/tpms_preview &gt; scenes.json &amp;&amp;
+python3 tools/render_previews.py scenes.json docs/preview/index.html</code>.
+The web dashboard panels are static mockups of
+<code>firmware/src/dashboard.cpp</code> with simulated data.
+Diagnostic screens are explicitly-marked concepts: no radio diagnostic step
+exists in this codebase (fail-closed by design).
+</div>
+<div class="legend">
+<span class="fresh">FRESH green</span>
+<span class="stale">STALE amber</span>
+<span class="missing">MISSING grey</span>
+<span>every state is a word + a colour, never colour alone</span>
+</div>
+</header>
+<nav><div class="in"><a href="#journey">Journey</a><a href="#scene-boot">1</a><a href="#scene-discovery">2</a><a href="#scene-signal-ambiguity">3</a><a href="#scene-candidate-selection">4</a><a href="#scene-assignment-staged">5</a><a href="#scene-all-assigned">6</a><a href="#scene-detail-voltage">7</a><a href="#scene-stale-unavailable">8</a>
+<a href="#dashboard">Web dashboard</a><a href="#diag">Diagnostics</a>
+<a href="#results">Results</a></div></nav>
+<main>
+<h2 id="journey">The stationary workflow, end to end</h2>
+<p class="note">The workflow is designed for standing beside a parked car
+(or a spare sensor off the wheel): discover passively, accept that signal
+strength is ambiguous, pick candidates by hand, confirm each wheel binding
+explicitly, and undo mistakes. Diagnostics remain gated behind an approval
+step that is deliberately not implemented. <strong>No step ever transmits to
+a sensor:</strong> the scan is passive-only and the diagnostic radio step
+fails closed.</p>
+
+<section id="scene-boot" class="scene">
+  <h3>1. Boot — no sensors yet</h3>
+  <p class="note">All four quadrants are titled by wheel position and say unassigned; no sensor has been seen.</p>
+  <p class="keys">boot &rarr; grid view, cursor on FL</p>
+  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="1. Boot — no sensors yet (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><rect x="0" y="0" width="360" height="3" fill="#ffffff"/><rect x="0" y="183" width="360" height="3" fill="#ffffff"/><rect x="0" y="0" width="3" height="186" fill="#ffffff"/><rect x="357" y="0" width="3" height="186" fill="#ffffff"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="12" y="96" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="126" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="372" y="96" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="126" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="12" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">0/4 a=assign enter=detail u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
+</section>
+<section id="scene-discovery" class="scene">
+  <h3>2. Discovery — two sensors heard</h3>
+  <p class="note">Sleep-only sensors appear as candidates (S0, S1) in slot order with a signal hint; MISSING means no measurement ever, never zero.</p>
+  <p class="keys">passive scan only &middot; no keys pressed</p>
+  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="2. Discovery — two sensors heard (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="66" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S0</text><text x="222" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="12" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -58dBm</text><rect x="360" y="0" width="360" height="3" fill="#ffffff"/><rect x="360" y="183" width="360" height="3" fill="#ffffff"/><rect x="360" y="0" width="3" height="186" fill="#ffffff"/><rect x="717" y="0" width="3" height="186" fill="#ffffff"/><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="426" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S1</text><text x="582" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="372" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -63dBm</text><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="12" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">0/4 a=assign enter=detail u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
+</section>
+<section id="scene-signal-ambiguity" class="scene">
+  <h3>3. Signal is ambiguous — detail view</h3>
+  <p class="note">The detail view names the pseudonym, says unassigned, and shows the signal hint with the words not identity.</p>
+  <p class="keys">keys: <kbd>enter</kbd> (open detail of S0)</p>
+  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="3. Signal is ambiguous — detail view (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0 unassigned</text><text x="585" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="9" y="84" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="9" y="162" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">pressure unavailable</text><text x="405" y="162" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">temp unavailable</text><text x="9" y="228" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">measured never ago</text><text x="9" y="258" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">packet 1s ago</text><text x="9" y="288" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">signal -58dBm hint not identity</text><text x="9" y="324" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">adverts 1 sleep 1</text><text x="9" y="354" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">awake 0 rejected 0</text><text x="9" y="396" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/down=slot esc=back u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
+</section>
+<section id="scene-candidate-selection" class="scene">
+  <h3>4. Candidate selection — assign mode</h3>
+  <p class="note">Rows are slot order (never signal-sorted); the selected row is inverted. Signal is printed as a hint only.</p>
+  <p class="keys">keys: <kbd>a</kbd> <kbd>&darr;</kbd> (assign mode, row S1)</p>
+  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="4. Candidate selection — assign mode (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">ASSIGN FL</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="9" y="66" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0 sig=-58dBm unassigned</text><rect x="0" y="78" width="720" height="39" fill="#00ffff"/><text x="9" y="108" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#000000" xml:space="preserve">S1 sig=-63dBm unassigned</text><text x="9" y="246" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/down=row enter=stage esc=cancel</text><text x="9" y="276" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">signal is a hint, not identity</text><text x="9" y="306" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">two enters confirm; u=undo after</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
+</section>
+<section id="scene-assignment-staged" class="scene">
+  <h3>5. Assignment staged — nothing changed yet</h3>
+  <p class="note">The banner names the staged binding and the keys that resolve it. Nothing is committed until enter.</p>
+  <p class="keys">keys: <kbd>enter</kbd> (stage FL=S1)</p>
+  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="5. Assignment staged — nothing changed yet (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><rect x="0" y="0" width="360" height="3" fill="#ffffff"/><rect x="0" y="183" width="360" height="3" fill="#ffffff"/><rect x="0" y="0" width="3" height="186" fill="#ffffff"/><rect x="357" y="0" width="3" height="186" fill="#ffffff"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="66" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S0</text><text x="222" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="12" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -58dBm</text><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="426" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S1</text><text x="582" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="372" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -63dBm</text><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="12" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><rect x="0" y="378" width="720" height="27" fill="#00ffff"/><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#000000" xml:space="preserve">FL=S1? enter=confirm esc=cancel</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
+</section>
+<section id="scene-all-assigned" class="scene">
+  <h3>6. All wheels assigned — mixed honesty</h3>
+  <p class="note">Voltage is primary. FL fresh, FR stale (amber), RL missing (sleep-only, battery unavailable), RR fresh.</p>
+  <p class="keys">keys: <kbd>enter</kbd> <kbd>enter</kbd> then repeat for FR, RL, RR</p>
+  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="6. All wheels assigned — mixed honesty (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><rect x="0" y="0" width="360" height="3" fill="#ffffff"/><rect x="0" y="183" width="360" height="3" fill="#ffffff"/><rect x="0" y="0" width="3" height="186" fill="#ffffff"/><rect x="357" y="0" width="3" height="186" fill="#ffffff"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="222" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 1s</text><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="582" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 11m</text><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="222" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="249" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="306" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="336" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 0s</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="582" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="249" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="306" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="336" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 0s</text><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">4/4 a=assign enter=detail u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
+</section>
+<section id="scene-detail-voltage" class="scene">
+  <h3>7. Single-wheel detail — voltage primary</h3>
+  <p class="note">Tyre battery voltage is the large reading (the brief's primary outcome) with pressure and temperature secondary; measurement age and packet age are separate labelled values.</p>
+  <p class="keys">keys: <kbd>&darr;</kbd> <kbd>enter</kbd> (detail of FL)</p>
+  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="7. Single-wheel detail — voltage primary (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="9" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">S0 unassigned</text><text x="585" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><rect x="9" y="33" width="702" height="3" fill="#9c9e9c"/><text x="9" y="84" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="9" y="162" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">pressure unavailable</text><text x="405" y="162" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">temp unavailable</text><text x="9" y="228" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">measured never ago</text><text x="9" y="258" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">packet 0s ago</text><text x="9" y="288" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">signal -57dBm hint not identity</text><text x="9" y="324" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">adverts 2 sleep 2</text><text x="9" y="354" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">awake 0 rejected 0</text><text x="9" y="396" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">up/down=slot esc=back u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
+</section>
+<section id="scene-stale-unavailable" class="scene">
+  <h3>8. Stale and unavailable, said in words</h3>
+  <p class="note">FL is stale (measured 14m ago, amber); the other quadrants are unassigned with a candidate sensor and its signal hint. No number is invented for any missing field.</p>
+  <p class="keys">14 minutes pass with no awake frame (no keys)</p>
+  <figure class="device"><div class="bezel"><svg viewBox="0 0 720 405" width="720" height="405" role="img" aria-label="8. Stale and unavailable, said in words (simulated screen)"><rect width="100%" height="100%" fill="#000"/><rect x="0" y="0" width="720" height="405" fill="#000000"/><text x="12" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FL</text><text x="222" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="12" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="12" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="12" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 14m</text><text x="372" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">FR</text><text x="426" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">S1</text><text x="582" y="30" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">MISSING</text><text x="372" y="63" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">battery unavailable</text><text x="372" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">pressure unavailable</text><text x="372" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no meas pkt 14m</text><text x="372" y="180" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned sig -68dBm</text><rect x="0" y="186" width="360" height="3" fill="#ffffff"/><rect x="0" y="369" width="360" height="3" fill="#ffffff"/><rect x="0" y="186" width="3" height="186" fill="#ffffff"/><rect x="357" y="186" width="3" height="186" fill="#ffffff"/><text x="12" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RL</text><text x="12" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="12" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="372" y="216" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#ffffff" xml:space="preserve">RR</text><text x="372" y="282" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">no sensor</text><text x="372" y="312" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">unassigned</text><text x="9" y="405" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="30" fill="#9c9e9c" xml:space="preserve">1/4 a=assign enter=detail u=undo</text></svg></div><figcaption>Cardputer screen &middot; 240&times;135 at 3&times; &middot; <strong>simulated data</strong></figcaption></figure>
+</section>
+
+<h2 id="dashboard">Web dashboard (opt-in, read-only)</h2>
+<p class="note">The dashboard compiles only in the opt-in build with
+operator-provided credentials (it refuses an open AP). It is read-only:
+wheel assignment and diagnostics happen at the device. This mock uses
+simulated data to show the desktop and phone layouts.</p>
+<div class="browser"><div class="bar"><span class="dot"></span>
+<span class="dot"></span><span class="dot"></span>
+<span class="url">http://192.168.4.1/</span></div>
+<div class="webbody"><h1>TPMS passive monitor</h1>
+<p class="webnote">read-only status &middot; wheel assignment happens at the
+device console &middot; signal is a hint, not identity</p>
+<p class="webnote" style="border:1px solid var(--accent);border-radius:.4rem;
+padding:.3rem .5rem;display:inline-block">pending at device: RR=S3
+(confirm or cancel at the console)</p>
+<div class="wgrid"><section class="wslot"><h2>FL <span class="wstate fresh">FRESH</span></h2>
+<dl><dt>pressure</dt><dd>2.85 bar</dd><dt>temperature</dt><dd>18.0 °C</dd>
+<dt>tyre battery</dt><dd>3.12 V</dd><dt>measured</dt><dd>4s ago</dd>
+<dt>last packet</dt><dd>1s ago</dd>
+<dt>signal</dt><dd>-57 dBm (hint, not identity)</dd></dl>
+<p class="wcounters">210 adverts · 205 sleep · 5 awake · 0 rejected</p></section>
+<section class="wslot"><h2>FR <span class="wstate stale">STALE</span></h2>
+<dl><dt>pressure</dt><dd>2.90 bar</dd><dt>temperature</dt><dd>22.0 °C</dd>
+<dt>tyre battery</dt><dd>3.054 V</dd><dt>measured</dt><dd>12m ago</dd>
+<dt>last packet</dt><dd>2s ago</dd>
+<dt>signal</dt><dd>-61 dBm (hint, not identity)</dd></dl>
+<p class="wcounters">198 adverts · 193 sleep · 5 awake · 0 rejected</p></section>
+<section class="wslot"><h2>RL <span class="wstate missing">MISSING</span></h2>
+<dl><dt>pressure</dt><dd><span class="wunavail">unavailable</span></dd>
+<dt>temperature</dt><dd><span class="wunavail">unavailable</span></dd>
+<dt>tyre battery</dt><dd><span class="wunavail">unavailable</span></dd>
+<dt>measured</dt><dd>never</dd><dt>last packet</dt><dd>3s ago</dd>
+<dt>signal</dt><dd>-66 dBm (hint, not identity)</dd></dl>
+<p class="wcounters">175 adverts · 175 sleep · 0 awake · 0 rejected</p></section>
+<section class="wslot"><h2>S3 unassigned
+<span class="wstate missing">MISSING</span></h2>
+<dl><dt>pressure</dt><dd><span class="wunavail">unavailable</span></dd>
+<dt>temperature</dt><dd><span class="wunavail">unavailable</span></dd>
+<dt>tyre battery</dt><dd><span class="wunavail">unavailable</span></dd>
+<dt>measured</dt><dd>never</dd><dt>last packet</dt><dd>5s ago</dd>
+<dt>signal</dt><dd>-59 dBm (hint, not identity)</dd></dl>
+<p class="wcounters">160 adverts · 160 sleep · 0 awake · 0 rejected</p></section>
+</div></div></div>
+<div class="phone"><div class="notch"></div>
+<div class="webbody"><h1>TPMS passive monitor</h1>
+<p class="webnote">read-only &middot; simulated</p>
+<div class="wgrid"><section class="wslot"><h2>FL <span class="wstate fresh">FRESH</span></h2>
+<dl><dt>pressure</dt><dd>2.85 bar</dd><dt>temperature</dt><dd>18.0 °C</dd>
+<dt>tyre battery</dt><dd>3.12 V</dd><dt>measured</dt><dd>4s ago</dd>
+<dt>last packet</dt><dd>1s ago</dd>
+<dt>signal</dt><dd>-57 dBm (hint, not identity)</dd></dl>
+<p class="wcounters">210 adverts · 205 sleep · 5 awake · 0 rejected</p></section>
+<section class="wslot"><h2>FR <span class="wstate stale">STALE</span></h2>
+<dl><dt>pressure</dt><dd>2.90 bar</dd><dt>temperature</dt><dd>22.0 °C</dd>
+<dt>tyre battery</dt><dd>3.054 V</dd><dt>measured</dt><dd>12m ago</dd>
+<dt>last packet</dt><dd>2s ago</dd>
+<dt>signal</dt><dd>-61 dBm (hint, not identity)</dd></dl>
+<p class="wcounters">198 adverts · 193 sleep · 5 awake · 0 rejected</p></section>
+</div></div></div>
+
+<h2 id="diag">Diagnostics &mdash; approval concept <span
+class="badge">NOT IMPLEMENTED</span></h2>
+<div class="concept">
+<h3>What exists today <span class="tag">real, fail-closed</span></h3>
+<p class="note">A bounded manual diagnostic session exists in code and is
+host-tested: disabled by default, one outstanding request, tick()-enforced
+timeouts, a request budget, read-only. The radio step does not exist and
+fails closed &mdash; no connection is ever attempted. Enabling a session is
+a physical operator action at the serial console:</p>
+<pre class="log">tpms-passive: scanning (passive mode; no scan requests transmitted)
+console: type help for wheel assignment (stage, confirm, undo)
+slot=0 state=fresh age=4000ms pressure=290.0kPa temperature=22.0C battery=3.054V source=advertisement rssi=-61
+diag on
+diag=enabled (bounded session; radio step not implemented)
+diag status
+diag state=1 requests=0 replies=0 armed_not_transmitted=0
+  ^ the honest state today: no request is ever transmitted (fail-closed)</pre>
+<h3>Approval concept <span class="tag">CONCEPT ONLY</span></h3>
+<p class="note">Before any radio diagnostic could exist, the owner would
+have to approve an operator-selected target sensor, verified characteristic
+UUIDs and a bounded asynchronous connect/indicate/cleanup flow with host
+tests. Until then the UI keeps saying the honest thing: unavailable by
+design. No such screen is implemented and none is claimed.</p>
+</div>
+
+<h2 id="results">Results, honestly</h2>
+<p class="note">"Results" in this project means: a verified per-wheel
+reading with its age, source and availability &mdash; or an explicit
+unavailable. The detail screens above (scenes 3, 7, 8) are the result
+surface: voltage primary, pressure and temperature secondary, measurement
+age separate from packet age, counters for judging whether the passive path
+delivers awake frames at all. Every number on this page is simulated; no
+sensor has been read in this project.</p>
+</main>
+<footer>Generated from real DrawOps by <code>tools/render_previews.py</code>
+&middot; all data simulated &middot; no hardware validation claimed &middot;
+see <code>specs/changes/TPMS-003-ux/</code> and <code>docs/preview/README.md</code>
+</footer>
+</body></html>

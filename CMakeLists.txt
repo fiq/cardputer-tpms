@@ -24,4 +24,5 @@ target_include_directories(tpms_core PUBLIC core/include)
 enable_testing()
 
 add_subdirectory(apps/tpms_replay)
+add_subdirectory(apps/tpms_preview)
 add_subdirectory(tests/host)
