@@ -1,0 +1,225 @@
+change:
+  id: TPMS-001
+  title: Passive TPMS telemetry vertical slice (serial-first)
+  status: proposed
+  intent: Implement and host-verify a passive advertisement decode for Tesla-protocol TPMS frames following the upstream-documented layout (not vendor specification), plus a schema round-trip of the gist TPWheelUnitInfo definition as deferred evidence; emit attributable serial output. No voltage path is claimed as verified until a real capture exists.
+  audience_level: developer
+  relates_to:
+    - CON-001
+    - DOM-001
+    - ADR-002
+
+deltas:
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: The system extracts the Tesla (company id 0x022B) manufacturer-specific payload from a raw BLE advertisement and preserves it verbatim.
+    scenarios:
+      - id: S1
+        when: a raw advertisement contains a manufacturer-specific element with company id 0x022B
+        then: the manufacturer payload is retained byte-for-byte with receipt time and source
+      - id: S2
+        when: an advertisement has no 0x022B manufacturer element or is truncated mid-element
+        then: nothing is decoded and the frame is counted as not-Tesla, not guessed at
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: A frame that matches the Tesla company id but is not TPMS-shaped is rejected as not-a-sensor; company id alone is never identity.
+    scenarios:
+      - id: S20
+        when: an advertisement carries company id 0x022B with a non-TPMS shape such as a long vehicle or key advertisement, or an awake frame whose battery field is not a plausible cell voltage
+        then: the frame is rejected as not-a-sensor with a reason, and nothing is decoded
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: An awake Tesla TPMS frame decodes to gauge pressure in kPa, temperature in degrees Celsius and battery voltage in millivolts, using the documented field layout and rounding.
+    scenarios:
+      - id: S3
+        when: an awake frame carries raw pressure 390, raw temperature 72 and battery 3050 mV in a synthetic vector built from the upstream-documented layout
+        then: the reading is 290 kPa gauge, 22.0 C and 3.050 V, with source and age, and the fixture is labelled synthetic
+      - id: S4
+        when: the legacy ESP32 fit is selected explicitly
+        then: the same frame decodes to the published (raw-100)/7 psi and (raw-1) degF equivalents
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: A sleep frame (status below 0x05) yields no pressure and no temperature, even when stale measurement bytes are present after the status byte.
+    scenarios:
+      - id: S5
+        when: the frame is the real captured sleep frame 01 fe 03
+        then: the result is asleep with no pressure, no temperature and no battery claim
+      - id: S6
+        when: a sleep frame carries leftover pressure and temperature bytes
+        then: those bytes are preserved as raw diagnostics but are not published as a measurement
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: Malformed, truncated or physically implausible frames produce no numeric reading, and every rejection names its reason.
+    scenarios:
+      - id: S7
+        when: an awake frame is shorter than the eight measurement bytes
+        then: the result is rejected as too short with the reason preserved
+      - id: S8
+        when: an awake frame decodes to a pressure outside any tyre's plausible range
+        then: the whole reading is rejected rather than publishing one plausible field
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: Sensor state distinguishes heard from measured, so a repeating sleep frame and a silent sensor can never present as a fresh measurement.
+    scenarios:
+      - id: S9
+        when: the last measurement is older than the freshness window
+        then: the slot reports stale and includes the measurement age
+      - id: S10
+        when: a slot has only ever produced sleep frames
+        then: the slot reports missing with no measurement, and never a zero reading
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: The serial reporter emits one self-describing line per slot containing value, unit, source, age and freshness, and the word unavailable for any field the frame did not carry.
+    scenarios:
+      - id: S11
+        when: a slot has a fresh measurement with all three fields
+        then: the line carries pressure, temperature and battery with units, source and age
+      - id: S12
+        when: a frame carries no battery field
+        then: the line contains battery=unavailable and no fabricated voltage
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: A passive host capture tool records raw frames locally without connecting to any sensor and without transmitting scan requests, and exports them with identifiers replaced by sequential pseudonyms; only labelled synthetic fixtures are ever committed.
+    scenarios:
+      - id: S13
+        when: the capture tool records advertisements
+        then: each record holds raw bytes, receipt time and source, the adapter is configured for passive scanning, and no connection or scan request is initiated
+      - id: S14
+        when: a capture is exported
+        then: addresses and names are replaced by sequential pseudonyms, no unsalted device identifier remains, any committed fixture is labelled synthetic, and real captures stay uncommitted
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: The diagnostic GATT reply TPWheelUnitInfo is decoded through a schema round-trip against the pinned gist definition, as deferred evidence only; no connection is made, the bytes are synthetic, and framing and encryption of the real reply are unknown.
+    scenarios:
+      - id: S15
+        when: a synthetic TPWheelUnitInfo reply is encoded from the pinned gist schema with batteryVoltage_mV 3011 and two CRC fields
+        then: the decoder round-trips the gist schema and reports 3011 mV (3.011 V) with both CRCs preserved, source labelled diagnostic-synthetic
+      - id: S16
+        when: a TPWheelUnitInfo reply is truncated or carries no battery field
+        then: the decoder returns unavailable with a reason and no voltage value
+      - id: S17
+        when: the passive adapter is running with the default configuration
+        then: no GATT connection, request or write is attempted, scanning runs in passive mode (no scan request transmitted), and diagnostic decoding is only reachable from replayed synthetic bytes
+  - op: ADDED
+    capability: passive-telemetry
+    requirement: Per-unit activity accounting records advertisement volume, sleep and awake counts and the observed awake window, so the advert path can be judged on evidence rather than presence of a single frame.
+    scenarios:
+      - id: S18
+        when: a unit sends only the three-byte sleep frame repeatedly
+        then: the counters show sleep advertisements with no awake count and no measurement
+      - id: S19
+        when: an awake frame arrives after a long gap
+        then: the unit reports the gap duration, the awake count and the total advertisement count
+
+acceptance:
+  - scenario: S1
+    test_id: host/protocol_extract_tesla_payload
+    layer: unit
+  - scenario: S2
+    test_id: host/protocol_reject_non_tesla_and_truncated
+    layer: unit
+  - scenario: S20
+    test_id: host/protocol_rejects_non_tpms_tesla_frame
+    layer: unit
+  - scenario: S3
+    test_id: host/decode_nominal_reference_vector
+    layer: unit
+  - scenario: S4
+    test_id: host/decode_legacy_profile_matches_published_fit
+    layer: unit
+  - scenario: S5
+    test_id: host/decode_real_sleep_frame_publishes_nothing
+    layer: unit
+  - scenario: S6
+    test_id: host/decode_sleep_with_residual_bytes_is_not_a_measurement
+    layer: unit
+  - scenario: S7
+    test_id: host/decode_rejects_short_awake_frame
+    layer: unit
+  - scenario: S8
+    test_id: host/decode_rejects_implausible_pressure
+    layer: unit
+  - scenario: S9
+    test_id: host/state_stale_after_window
+    layer: unit
+  - scenario: S10
+    test_id: host/state_sleep_only_is_missing_not_zero
+    layer: unit
+  - scenario: S11
+    test_id: host/report_fresh_line_carries_source_and_age
+    layer: unit
+  - scenario: S12
+    test_id: host/report_missing_battery_is_unavailable
+    layer: unit
+  - scenario: S13
+    test_id: tools/capture_records_without_connecting
+    layer: unit
+  - scenario: S14
+    test_id: tools/capture_export_redacts_identifiers
+    layer: unit
+  - scenario: S15
+    test_id: host/diagnostic_wheel_unit_info_round_trips_gist_schema
+    layer: unit
+  - scenario: S16
+    test_id: host/diagnostic_wheel_unit_info_rejects_truncated
+    layer: unit
+  - scenario: S17
+    test_id: host/passive_adapter_never_connects
+    layer: component-integration
+  - scenario: S18
+    test_id: host/activity_sleep_only_counters
+    layer: unit
+  - scenario: S19
+    test_id: host/activity_awake_after_gap
+    layer: unit
+
+tasks:
+  - id: T1
+    slice: frozen core API headers (protocol, state, report) so transports and tests share one contract
+    status: done
+  - id: T2
+    slice: pure C++ decoder with strict validation, default and legacy profiles
+    status: pending
+  - id: T3
+    slice: sensor slot state model separating heard from measured
+    status: pending
+  - id: T4
+    slice: serial reporter with source, age, freshness and unavailable
+    status: pending
+  - id: T5
+    slice: host acceptance tests for S1-S12 including differential check against the pinned reference decoder
+    status: pending
+  - id: T6
+    slice: replay CLI that turns a capture file into the serial line format (host demonstration)
+    status: pending
+  - id: T7
+    slice: Cardputer firmware adapter (NimBLE passive scan) and cross-compiled size report
+    status: pending
+  - id: T8
+    slice: passive BlueZ capture tool with pseudonymising export (S13, S14)
+    status: pending
+  - id: T9
+    slice: gist-schema TPWheelUnitInfo round-trip decoder with synthetic 3011 mV fixture, never auto-connected, framing recorded as unknown
+    status: pending
+  - id: T10
+    slice: per-unit activity accounting (advertisement, sleep, awake counts, awake window)
+    status: pending
+  - id: T11
+    slice: Cardputer UI information architecture and layout specification only (implementation gated on verified live voltage)
+    status: pending
+  - id: T12
+    slice: template specialisation, commands, CI, documentation and handoff
+    status: pending
+
+non_goals:
+  - display UI implementation, wheel assignment and glyph rendering until a live voltage is verified
+  - SD/CSV history, trends, min/max/median, battery percentage or remaining life
+  - GATT connection, TPData request, bonding or any write
+  - flashing, active sensor connection, global Nix configuration change, push
+
+risks:
+  - no awake real-world capture exists in this environment; awake vectors are synthetic and derived from upstream-documented rules, cross-checked against the reference implementation, not from a sensor on a wheel
+  - pressure and temperature encodings are upstream-fitted hypotheses, not vendor specification; the legacy profile is kept so both can be compared against a gauge
+  - the VCSEC framing, signing and session state around the diagnostic reply are unknown
+  - Cardputer ADV vs Stamp-S3A revision must still be confirmed against official M5Stack documentation before flashing
+  - ESP32-S3 cross-compile may need a toolchain download this environment cannot complete

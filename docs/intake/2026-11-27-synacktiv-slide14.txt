@@ -1,0 +1,33 @@
+Synacktiv — Hexacon 2024, "0-click RCE on Tesla Model 3 through TPMS sensors"
+slide deck (light version), page 14, extracted 2026-11-27.
+
+URL: https://www.synacktiv.com/sites/default/files/2024-10/hexacon_0_click_rce_on_tesla_model_3_through_tpms_sensors_light.pdf
+
+Extracted text of page 14 (layout approximate; the slide is titled
+"TPMS Sensor / Example of standard messages"):
+
+    ■ Received from TPMS
+
+    // Received:
+    TPData {
+        pressure: 101
+        temperature: 22
+    }
+
+    // Received:
+    TPWheelUnitInfo {
+        TIAppCRC: "[..]"
+        MLXAppCRC: "[..]"
+        batteryVoltage_mV: 3011
+    }
+
+Notes on what this is and is not:
+
+- It is a pretty-printed protobuf structure displayed on a slide. It is NOT a
+  byte capture: no field tags, lengths or envelope are shown.
+- `TPData.pressure: 101` corresponds to one atmosphere in whole kPa, consistent
+  with a bench sensor at rest (absolute pressure, gauge = raw − 1 atm).
+- `batteryVoltage_mV: 3011` is displayed as a typed field of TPWheelUnitInfo.
+  The value is a slide rendering, not a wire fixture for this repository.
+- The surrounding deck describes an active GATT interaction with the sensor;
+  that interaction requires approval in this project and is not performed.
