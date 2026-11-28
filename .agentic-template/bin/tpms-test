@@ -21,7 +21,10 @@ def main() -> int:
     configure = ["cmake", "-S", ".", "-B", str(BUILD), "-DCMAKE_BUILD_TYPE=Release"]
     build = ["cmake", "--build", str(BUILD), "-j"]
     test = ["ctest", "--test-dir", str(BUILD), "--output-on-failure"]
-    py = [sys.executable, "tools/tests/test_capture.py"]
+    py = [
+        [sys.executable, "tools/tests/test_capture.py"],
+        [sys.executable, "tools/tests/test_flash_gate.py"],
+    ]
 
     for cmd in (configure, build):
         result = run(cmd)
@@ -32,8 +35,9 @@ def main() -> int:
     failed = 0
     result = run(test)
     failed += result.returncode
-    result = run(py)
-    failed += result.returncode
+    for cmd in py:
+        result = run(cmd)
+        failed += result.returncode
     if failed:
         print("TEST FAILED")
         return 1

@@ -52,6 +52,7 @@ COMMANDS = {
     "lint": [[str(BIN / "tpms-lint")]],
     "build": [[str(BIN / "tpms-build")]],
     "run": [[str(BIN / "tpms-run")]],
+    "deploy": [[str(BIN / "tpms-deploy")]],
 }
 
 # Commands explicitly marked not applicable for this project (specialised

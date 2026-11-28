@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""project deploy — flash the firmware to the Cardputer (owner-gated).
+
+Deploy target = the device flash (PROJECT_PROFILE infrastructure:
+deployment_target device_flash_gated_on_owner_approval). Flashing is a
+physical, owner-owned action, so this command REFUSES to run unless
+TPMS_ALLOW_FLASH=1 is set explicitly. The owner runs it themselves in the
+nix dev shell (or via `nix run .#deploy`); agent sessions must not set the
+approval variable.
+
+Environments (firmware/platformio.ini):
+  cardputer        passive-only default build
+  cardputer-ui     + display, keyboard, dashboard
+  cardputer-diag   + diagnostic allowlist surface (live use still gated)
+
+First flash is STATIONARY ONLY (see HANDOFF.toon risks): parked, sensors
+off the wheel, never while driving. The owner's exact board revision is
+unverified (unknowns.cardputer_unit_revision).
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path.cwd()
+FIRMWARE = ROOT / "firmware"
+ENVIRONMENTS = ("cardputer", "cardputer-ui", "cardputer-diag")
+
+
+def resolve_pio() -> str:
+    # PATH-only on purpose: the dev shell and the flake app both provide pio.
+    # A hardcoded nix store path would break on any other machine or pin and,
+    # worse, let the toolchain check shadow the approval gate.
+    found = shutil.which("pio")
+    if found:
+        return found
+    print("DEPLOY FAILED (pio not found; enter the dev shell: nix develop)")
+    sys.exit(2)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(add_help=True)
+    parser.add_argument("environment", nargs="?", default="cardputer",
+                        choices=ENVIRONMENTS, help="PlatformIO environment (default: cardputer)")
+    parser.add_argument("--port", default=None,
+                        help="serial port, e.g. /dev/ttyACM0 (default: PlatformIO auto-detect)")
+    parser.add_argument("--monitor", action="store_true",
+                        help="open the 115200 serial monitor after upload")
+    args = parser.parse_args()
+
+    # The approval gate comes FIRST: the refusal must work on any machine,
+    # with or without the PlatformIO toolchain installed.
+    if os.environ.get("TPMS_ALLOW_FLASH") != "1":
+        print("DEPLOY REFUSED — flashing is owner-gated")
+        print()
+        print("This deploy target requires the owner's approval:")
+        print("set the environment variable TPMS_ALLOW_FLASH=1 and rerun.")
+        print()
+        print("  TPMS_ALLOW_FLASH=1 nix run .#deploy -- cardputer --port /dev/ttyACM0")
+        print()
+        print("Nothing here flashes without explicit owner approval; agent")
+        print("sessions must not set the variable.")
+        print("First flash: STATIONARY ONLY (parked / spare sensor off the wheel).")
+        return 2
+
+    pio = resolve_pio()
+
+    if not FIRMWARE.exists():
+        print("DEPLOY FAILED (missing firmware/)")
+        return 1
+
+    env = dict(os.environ)
+    env.setdefault("PLATFORMIO_CORE_DIR", "/tmp/opencode/pio-core")
+
+    print("tpms-deploy: STATIONARY ONLY — never while driving")
+    print(f"tpms-deploy: environment={args.environment}")
+
+    def run(cmd):
+        print(f"# {' '.join(str(c) for c in cmd)}", flush=True)
+        return subprocess.run(cmd, cwd=str(FIRMWARE), env=env)
+
+    build = run([pio, "run", "-e", args.environment])
+    if build.returncode:
+        print("DEPLOY FAILED (build)")
+        return build.returncode
+
+    upload = [pio, "run", "-e", args.environment, "-t", "upload"]
+    if args.port:
+        upload += ["--upload-port", args.port]
+    result = run(upload)
+    if result.returncode:
+        print("DEPLOY FAILED (upload; check the port and that the device is connected)")
+        return result.returncode
+    print("DEPLOY OK (uploaded; nothing was verified on hardware — read the serial line)")
+
+    if args.monitor:
+        monitor = [pio, "device", "monitor", "-b", "115200"]
+        if args.port:
+            monitor += ["--port", args.port]
+        return run(monitor).returncode
+
+    print("next: rerun with --monitor to watch the 115200 serial line (same gate applies)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
