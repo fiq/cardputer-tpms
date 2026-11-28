@@ -1,6 +1,6 @@
 session:
   updated: 2026-11-28T05:15Z
-  status: tpms_004_registry_persistence_sightings_delivered_host_tested_firmware_compiled
+  status: tpms_004_implemented_host_tested_firmware_compiled_pending_supervisor_verification
   branch: task/tpms-004-registry-persistence
   deadline: 2026-11-28T05:23:56Z
   deadline_note: absolute upper bound; final ten minutes reserved for regression and handoff
@@ -76,6 +76,17 @@ completed:
     dedicated unknown-version-with-valid-CRC regression now kills it); default, cardputer-ui and cardputer-diag
     PlatformIO environments all SUCCESS with PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core;
     passive-only static check PASS; lint OK.
+  - FINAL INDEPENDENT IMPLEMENTATION REVIEW (NeuralWatt Flex, read-only):
+    FIX-THEN-SHIP; the BLOCKER (persist_decode ~145 KB stack frame ->
+    per-device decode), the HIGH (8 KiB firmware stack buffers -> static),
+    the MEDIUM (spurious save on partial boot -> wheel-keyed comparison)
+    and the LOWs (rollover-safe registry times, size-bound constant, dead
+    variable, documented persist quantisation) are all fixed; the remaining
+    .bss measurement (145.5 KB gSightings) is recorded in design.md for the
+    owner gate, with a deterministic -Wframe-larger-than core guard added.
+    Supervisor finding fixed too: M16 is NOT equivalent — a dedicated
+    unknown-version-with-recomputed-CRC regression now kills it, and the
+    mutation record was corrected.
   - T9: TPMS-003 delivered tests reconciled — W10-W13 displacement tests
     retired (RC3, registry eviction tests replace them), D1 narrowed to
     UI3/RC1, K2 narrowed to UI4/UI5, and new tests for enter-on-bound BIG,
@@ -83,8 +94,7 @@ completed:
     strongest marker, 5-row window/N MORE/scroll/bounds.
 
 in_progress:
-  - final independent implementation review dispatched (NeuralWatt Flex,
-    read-only); findings to be fixed before handoff closes
+  - none (all review findings fixed and re-verified)
 
 next:
   - supervisor verification; change status proposed -> delivered only then
