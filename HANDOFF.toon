@@ -1,9 +1,15 @@
 session:
-  updated: 2026-11-28T05:15Z
-  status: tpms_004_implemented_host_tested_firmware_compiled_pending_supervisor_verification
+  updated: 2026-11-28T06:20Z
+  status: integration_ready_software_only_physical_acceptance_pending
   branch: task/tpms-004-registry-persistence
-  deadline: 2026-11-28T05:23:56Z
-  deadline_note: absolute upper bound; final ten minutes reserved for regression and handoff
+  deadline: 2026-11-28T06:30:00Z
+  deadline_note: >-
+    original run deadline passed; this is the integration session's upper
+    bound — all verification below was completed before it
+  working_tree: >-
+    clean after this handoff: the owner-requested deployment additions
+    (flash target, flake app, opencode.jsonc, docs) are committed on this
+    branch in small commits; nothing dirty remains.
 
 goal:
   current: >-
@@ -29,6 +35,13 @@ spec:
     recorded (docs + knowledge)
 
 completed:
+  - DEPLOY TARGETS (owner request, this session): `project deploy` added
+    (`.agentic-template/bin/tpms-deploy`, registered in the dispatcher) and
+    `nix run .#deploy` flake app; owner-gated (refuses without
+    TPMS_ALLOW_FLASH=1, exit 2); envs cardputer / cardputer-ui /
+    cardputer-diag, optional --port and --monitor; runbook section 8
+    rewritten, README updated, decision device_deploy_targets_owner_gated
+    recorded in PROJECT_PROFILE.toon
   - INDEPENDENT PLAN REVIEW (NeuralWatt Flex, foreground, glm-5.3-flash):
     FIX-THEN-SHIP with 3 HIGH + 7 MEDIUM + 3 LOW findings. All fixed in the
     spec BEFORE implementation: explicit TPMS-003 reconciliation deltas
@@ -87,6 +100,40 @@ completed:
     Supervisor finding fixed too: M16 is NOT equivalent — a dedicated
     unknown-version-with-recomputed-CRC regression now kills it, and the
     mutation record was corrected.
+  - SUPERVISOR FINAL VERIFICATION PASSED independently on the current tree
+    (project lint/test/check/ready, tools/mutate.py 16/16 killed, all three
+    PlatformIO envs SUCCESS; evidence logs in /tmp/tpms-004-independent).
+    TPMS-004 change status is now delivered SOFTWARE ONLY; nothing was
+    flashed and physical validation stays pending and owner-gated. Evidence
+    recorded in docs/validation/2026-11-28-tpms-004-independent.md.
+  - INTEGRATION SESSION (this session): repaired the deployment additions
+    before commit —
+    (1) REAL DEFECT: the toolchain check ran BEFORE the approval gate, so on
+    a machine without pio the refusal message was wrong ("pio not found");
+    gate now runs first. Also removed a hash-pinned /nix/store pio fallback
+    (broke on any other machine and masked the ordering); pio resolves from
+    PATH only (dev shell and flake app both provide it).
+    (2) REAL DEFECT: opencode.json used an undocumented "//" top-level key
+    and overclaimed ("agent cannot self-approve"). Replaced by
+    opencode.jsonc with JSONC comments matching documented V2 permission
+    behaviour: best-effort command-text matching, ask waits for a human,
+    non-interactive sessions reject, NOT a security boundary — the script
+    gate stays primary. Added *esptool* rule for `python -m esptool`.
+    (3) flake wrapper now fails closed when run from a different git repo.
+    (4) NEW HOST TESTS tools/tests/test_flash_gate.py (12 checks, wired into
+    project test): gate refusal without the owner variable (exit 2, names
+    the variable, STATIONARY rule), gate fires with NO toolchain on PATH,
+    gate precedes any execution, build-then-upload command construction,
+    --upload-port passthrough, optional monitor construction and ordering,
+    build failure stops before upload, upload failure reported and skips
+    monitor, unknown environment refused. All through a FAKE pio executor
+    that logs argv; TPMS_ALLOW_FLASH never set for any real subprocess, no
+    hardware, no serial port, no flashing.
+    (5) RED PROOF: mutation driver /tmp/gate-mutations.py — M-G1
+    (gate moved after toolchain resolve) and M-G2 (gate deleted) both KILLED
+    (tests red, original restored byte-identical). The unittest epilogue
+    bug found by the first red run (always-green when only checks fail) was
+    fixed so the harness cannot silently pass.
   - T9: TPMS-003 delivered tests reconciled — W10-W13 displacement tests
     retired (RC3, registry eviction tests replace them), D1 narrowed to
     UI3/RC1, K2 narrowed to UI4/UI5, and new tests for enter-on-bound BIG,
@@ -97,9 +144,11 @@ in_progress:
   - none (all review findings fixed and re-verified)
 
 next:
-  - supervisor verification; change status proposed -> delivered only then
-  - first hardware session (owner-gated, STATIONARY ONLY): manual checklist
-    in design.md section 7 — bindings survive reboot, corrupt blob boots
+  - root integration ONLY: PR/merge to main after CI green (explicitly
+    user-authorised); this worker does not merge. No new work, no tag.
+  - owner flash via the new flash target (STATIONARY ONLY, first flash):
+    TPMS_ALLOW_FLASH=1 nix run .#deploy -- cardputer; manual checklist in
+    design.md section 7 — bindings survive reboot, corrupt blob boots
     clean, sightings export/rebased ages, NVS write cadence, keyboard and
     display (all physically unverified)
   - open a PR from task/tpms-004-registry-persistence when the owner is ready
@@ -170,7 +219,13 @@ files_changed:
   - tests/host/{test_registry.cpp,test_assignment_store.cpp,
     test_sightings.cpp,test_diag_session.cpp,test_ui_controller.cpp,
     test_display.cpp,test_wheels.cpp,CMakeLists.txt,MUTATION_LOG.md}
-  - tools/mutate.py
+  - tools/mutate.py, tools/tests/test_flash_gate.py, .agentic-template/bin/
+    tpms-test (flash-gate tool tests wired in)
+  - docs/validation/2026-11-28-tpms-004-independent.md
+  - .agentic-template/bin/tpms-deploy (gate ordering fix, PATH-only pio),
+    .agentic-template/bin/project (flash-target registration), flake.nix
+    (flash app + repo guard + shellHook), opencode.jsonc (replaces
+    opencode.json), docs/runbooks/firmware-build.md, README.md
   - firmware/src/main.cpp, firmware/src/tpms_core_{registry,assignment_store,
     sightings}.cpp
   - apps/tpms_preview/main.cpp, CMakeLists.txt
@@ -190,6 +245,32 @@ tests_run:
   - gates: lint OK, passive-only PASS (no connect tokens;
     setActiveScan(false) positive check), check/check-changes/check-knowledge
     green
+  - 2026-11-28 integration regression (this session, canonical commands):
+    lint OK; project test OK (host suite 106 + capture tool tests + NEW
+    flash-gate tool tests 12 checks); project check OK; project ready PASS;
+    project self-test OK
+  - flake app validated structurally AND by execution (refusal only):
+    `nix eval .#apps.x86_64-linux.deploy.program` builds and points at the
+    wrapper; wrapper routes through `project deploy`; `nix run .#deploy --
+    cardputer` WITHOUT the owner variable exits 2, names TPMS_ALLOW_FLASH,
+    says STATIONARY and how to rerun; wrapper fails closed from an
+    unrelated git repo. Nothing flashed, no gate variable ever set.
+  - nix flake check FAILS on context-router-tests (errors=25) — PRE-EXISTING
+    at HEAD (reproduced in a clean detached worktree of d80b4ca), unrelated
+    to the deployment additions (template check vs current nixpkgs
+    python3.14); flake app itself evals and runs. Left for root follow-up;
+    recorded here so the failure is not attributed to this change set.
+  - deploy gate verified (final form: hard gate + harness ask): script
+    refuses without TPMS_ALLOW_FLASH=1 (exit 2, message names the variable);
+    opencode.jsonc adds ask rules for *deploy* / *upload* / pio / esptool
+    shell commands so agent runs need a human approval prompt (best-effort
+    matching, non-interactive sessions reject — documented honestly, not a
+    security boundary); nix wrapper routes through `project deploy "$@"`
+    (one contract); the ask layer was live-verified this session when an
+    agent shell command containing the target path was correctly blocked
+    pending a human decision
+  - 2026-11-28 post-deploy-target regression: lint OK, host suite +
+    tool tests OK (project test), project ready PASS
   - NOT verified: no hardware, no flashing, no live scan, no GATT, no
     keyboard/display output, no real sensor frame
 
@@ -208,10 +289,14 @@ knowledge:
 team_fallback:
   current: one accountable lead; four cheap foreground/read-only NeuralWatt
     Flex subagent passes (plan review, code inspection, test-fix attempt,
-    final review) plus one supervisor-driven source-retention fix
+    final review) plus one supervisor-driven source-retention fix; this
+    integration session added one bounded foreground reviewer over the
+    flash-gate surface only (verdict SHIP; all four quality findings applied
+    or corrected — its suggested "DEPLOY REFUSED" assertion for argparse
+    exit 2 was wrong and replaced with an "invalid choice" assertion)
   reason: supervisor direction; cheap valid Flex models, independent
     review preserved, one lead
   lost_challenge: >-
     the aborted test-worker pass was completed by the lead directly; the
-    final review is the remaining independent challenge (fixes land before
-    handoff closes)
+    bounded flash-gate review is the remaining independent challenge and
+    it completed with fixes applied
