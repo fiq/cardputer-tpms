@@ -14,6 +14,18 @@ using tpms::UiKey;
 using tpms::UiMode;
 using tpms::Wheel;
 
+// Identity row map: list position p -> registry index p, matching the
+// pre-TPMS-004 listing semantics these journeys were written against.
+// The firmware refreshes the map every loop; host tests stage it
+// explicitly after constructing a controller used with rows > 0.
+void map_rows(tpms::UiController& ui, uint8_t n) {
+  uint8_t idx[tpms::kRegistryMax];
+  for (uint8_t i = 0; i < n; ++i) {
+    idx[i] = i;
+  }
+  ui.set_row_map(idx, n);
+}
+
 bool single_binding_invariant(const UiController& ui) {
   bool seen[4] = {false, false, false, false};
   const Wheel order[tpms::kWheelCount] = {
@@ -49,6 +61,7 @@ TEST_CASE("host/ui_discover_select_and_enter_opens_assign", ui_discover) {
   // K2: up/down clamp to seen sensors; enter opens ASSIGN with the
   // selected candidate; enter with no sensors is a no-op.
   UiController ui;
+  map_rows(ui, 3);
   ui.key(UiKey::down, 3);
   ui.key(UiKey::down, 3);
   ui.key(UiKey::down, 3);
@@ -68,6 +81,7 @@ TEST_CASE("host/ui_discover_select_and_enter_opens_assign", ui_discover) {
 TEST_CASE("host/ui_assign_arrows_move_wheel_cursor", ui_assign_cursor) {
   // K3: arrows move the wheel cursor in car order, no wrap.
   UiController ui;
+  map_rows(ui, 2);
   ui.key(UiKey::enter, 2);  // -> assign
   CHECK(ui.wheel_cursor() == 0);
   ui.key(UiKey::right, 2);
@@ -90,6 +104,7 @@ TEST_CASE("host/ui_two_enters_stage_then_confirm", ui_two_enters) {
   // K4: enter stages (banner visible, nothing committed); the second
   // enter confirms and navigates to COMPARE with that wheel selected.
   UiController ui;
+  map_rows(ui, 2);
   ui.key(UiKey::enter, 2);   // discover -> assign
   ui.key(UiKey::enter, 2);   // stage FL = S0
   CHECK(ui.wheels().has_pending());
@@ -108,6 +123,7 @@ TEST_CASE("host/ui_esc_cancels_staged_or_returns", ui_esc_cancels) {
   // K5: esc with a staged change cancels it and stays; esc without a
   // staged change returns to DISCOVER.
   UiController ui;
+  map_rows(ui, 2);
   ui.key(UiKey::enter, 2);  // assign
   ui.key(UiKey::enter, 2);  // staged
   ui.key(UiKey::back, 2);
@@ -122,6 +138,7 @@ TEST_CASE("host/ui_esc_cancels_staged_or_returns", ui_esc_cancels) {
 TEST_CASE("host/ui_undo_reverts_from_any_mode", ui_undo_reverts) {
   // K6: 'u' undoes the last confirmed change from any mode.
   UiController ui;
+  map_rows(ui, 2);
   ui.key(UiKey::enter, 2);
   ui.key(UiKey::enter, 2);
   ui.key(UiKey::enter, 2);  // confirmed, now in compare
@@ -138,6 +155,7 @@ TEST_CASE("host/ui_compare_enter_and_wheel_view", ui_compare_detail) {
   // cycle; esc returns to COMPARE; enter on an UNASSIGNED wheel is a
   // no-op (stays in compare, changes nothing).
   UiController ui;
+  map_rows(ui, 2);
   ui.key(UiKey::enter, 2);
   ui.key(UiKey::enter, 2);
   ui.key(UiKey::enter, 2);  // FL=S0 confirmed, in compare on FL
@@ -159,6 +177,7 @@ TEST_CASE("host/ui_compare_enter_and_wheel_view", ui_compare_detail) {
 TEST_CASE("host/ui_paging_with_c_and_x", ui_paging) {
   // K8: dedicated page keys; arrows never page (review finding 1).
   UiController ui;
+  map_rows(ui, 2);
   ui.key(UiKey::compare_key, 2);
   CHECK(ui.mode() == UiMode::compare);
   ui.key(UiKey::right, 2);  // cursor motion only, never paging
@@ -177,6 +196,7 @@ TEST_CASE("host/ui_accidental_keys_change_nothing", ui_accidental) {
   // K9: unknown keys map to none and leave state untouched; a chaotic
   // sequence keeps the single-binding invariant.
   UiController ui;
+  map_rows(ui, 2);
   const UiKey chaos[] = {
       UiKey::none, UiKey::left, UiKey::up, UiKey::none, UiKey::enter,
       UiKey::none, UiKey::back, UiKey::right, UiKey::down, UiKey::back,
@@ -191,6 +211,7 @@ TEST_CASE("host/ui_accidental_keys_change_nothing", ui_accidental) {
 
   // A staged change survives random keys: only enter or esc resolve it.
   UiController ui2;
+  map_rows(ui2, 2);
   CHECK(ui2.console_stage(Wheel::front_left, 0, 2));
   ui2.key(UiKey::none, 2);
   ui2.key(UiKey::down, 2);
@@ -203,6 +224,7 @@ TEST_CASE("host/ui_accidental_keys_change_nothing", ui_accidental) {
 TEST_CASE("host/ui_console_and_keyboard_share_semantics", ui_console_parity) {
   // K10: the console entry points drive the same state machine.
   UiController ui;
+  map_rows(ui, 2);
   CHECK(ui.console_stage(Wheel::rear_right, 1, 2));
   CHECK(ui.wheels().has_pending());
   CHECK(!ui.console_stage(Wheel::rear_right, 5, 2));  // out of range
@@ -225,6 +247,7 @@ TEST_CASE("host/ui_rebinding_evicts_prior_binding", ui_evict) {
   // K12: confirming a candidate onto a wheel that already carries a
   // sensor evicts the prior binding (one wheel per slot).
   UiController ui;
+  map_rows(ui, 2);
   CHECK(ui.console_stage(Wheel::front_left, 0, 2));
   CHECK(ui.console_confirm());  // FL = S0
   CHECK(ui.console_stage(Wheel::front_left, 1, 2));
@@ -239,19 +262,20 @@ TEST_CASE("host/ui_rebinding_evicts_prior_binding", ui_evict) {
 }
 
 TEST_CASE("host/ui_quadrant_slot_order", ui_quadrant_slot) {
+  static const uint8_t idx3[3] = {0, 1, 2};
   // K11: quadrant-to-sensor mapping stays deterministic slot order.
   tpms::WheelAssignment wheels;
-  CHECK(tpms::quadrant_slot(0, wheels, 3) == 0);
-  CHECK(tpms::quadrant_slot(1, wheels, 3) == 1);
-  CHECK(tpms::quadrant_slot(2, wheels, 3) == 2);
-  CHECK(tpms::quadrant_slot(3, wheels, 3) == tpms::kNoSlot);
+  CHECK(tpms::quadrant_slot(0, wheels, idx3, 3) == 0);
+  CHECK(tpms::quadrant_slot(1, wheels, idx3, 3) == 1);
+  CHECK(tpms::quadrant_slot(2, wheels, idx3, 3) == 2);
+  CHECK(tpms::quadrant_slot(3, wheels, idx3, 3) == tpms::kNoRegistryIndex);
 
   CHECK(wheels.stage(Wheel::rear_left, 1));
   CHECK(wheels.confirm());
-  CHECK(tpms::quadrant_slot(0, wheels, 3) == 0);
-  CHECK(tpms::quadrant_slot(1, wheels, 3) == 2);
-  CHECK(tpms::quadrant_slot(2, wheels, 3) == 1);
-  CHECK(tpms::quadrant_slot(3, wheels, 3) == tpms::kNoSlot);
+  CHECK(tpms::quadrant_slot(0, wheels, idx3, 3) == 0);
+  CHECK(tpms::quadrant_slot(1, wheels, idx3, 3) == 2);
+  CHECK(tpms::quadrant_slot(2, wheels, idx3, 3) == 1);
+  CHECK(tpms::quadrant_slot(3, wheels, idx3, 3) == tpms::kNoRegistryIndex);
   return true;
 }
 
@@ -285,6 +309,7 @@ TEST_CASE("host/ui_release_is_staged_and_confirmed", ui_release_staged) {
   // so a late real sensor can enter; a wheel-bound slot is refused; esc
   // cancels; enter confirms and the firmware consumes the release.
   UiController ui;
+  map_rows(ui, 4);
   // Four fresh neighbors hold all slots (W10's starvation case) — the
   // operator selects S2 and stages its release.
   ui.key(UiKey::down, 4);
@@ -311,6 +336,7 @@ TEST_CASE("host/ui_release_refuses_bound_and_out_of_range", ui_release_refuses) 
   // K14: a wheel-bound slot is never releaseable; neither is a slot that
   // does not exist.
   UiController ui;
+  map_rows(ui, 4);
   CHECK(ui.console_stage(Wheel::front_left, 1, 4));
   CHECK(ui.console_confirm());  // FL = S1
   CHECK(!ui.stage_release(1, 4));   // bound: refused

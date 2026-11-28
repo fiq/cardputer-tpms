@@ -37,6 +37,11 @@ struct ActivityCounters {
 // now_ms is injected by the caller: no wall clock lives in core.
 class SensorSlot {
  public:
+  // Default slot: index 0xFF, empty counters; exists so bounded arrays
+  // of slots can be members and be re-assigned wholesale (registry rows
+  // are re-created by assignment, never left half-initialised).
+  SensorSlot() : slot_(0xFF), config_{}, counters_{}, last_{}, last_awake_{},
+                 ever_heard_(false) {}
   SensorSlot(uint8_t slot_index, const SlotConfig& config);
 
   // Fold one decode result into the slot. Sleep frames update heard-ness and

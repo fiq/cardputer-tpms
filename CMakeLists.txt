@@ -16,6 +16,9 @@ add_library(tpms_core STATIC
   core/src/diagnostic.cpp
   core/src/diag_session.cpp
   core/src/wheels.cpp
+  core/src/registry.cpp
+  core/src/assignment_store.cpp
+  core/src/sightings.cpp
   core/src/display.cpp
   core/src/ui_controller.cpp
 )

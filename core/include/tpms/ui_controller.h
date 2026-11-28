@@ -13,6 +13,7 @@
 
 #include <cstdint>
 
+#include "tpms/registry.h"
 #include "tpms/wheels.h"
 
 namespace tpms {
@@ -55,29 +56,44 @@ class UiController {
  public:
   UiController();
 
-  // One key event. `slot_count` is the number of sensor slots that exist
+  // Row map: the controller navigates LIST POSITIONS (occupied registry
+  // rows in index order) while bindings address REGISTRY INDICES. The
+  // firmware refreshes the map every loop so the two surfaces stay in
+  // one space. count clamps to kRegistryMax.
+  void set_row_map(const uint8_t* indices, uint8_t count);
+  uint8_t row_count() const;
+  uint8_t index_at(uint8_t position) const;             // kNoRegistryIndex when invalid
+  uint8_t position_of_index(uint8_t registry_index) const;  // kNoRegistryIndex when absent
+  bool row_is_bound(uint8_t position) const;            // wheels_ + row map
+
+  // One key event. `row_count` is the number of occupied registry rows
   // right now; navigation clamps to it so a row can never point at a
-  // sensor that was never seen.
-  void key(UiKey k, uint8_t slot_count);
+  // sensor that was never seen. Enter on an unbound row opens ASSIGN;
+  // enter on a wheel-bound row opens the BIG focused view (RC2).
+  void key(UiKey k, uint8_t row_count);
 
   // Serial-console entry points with semantics identical to the keys, so
-  // the secondary surface cannot drift from the primary one.
-  bool console_stage(Wheel wheel, uint8_t slot, uint8_t slot_count);
+  // the secondary surface cannot drift from the primary one. Positions
+  // are list positions (see set_row_map).
+  bool console_stage(Wheel wheel, uint8_t position, uint8_t row_count);
   bool console_stage_clear();
   bool console_confirm();
   void console_cancel();
   bool console_undo();
-  void console_detail(uint8_t slot, uint8_t slot_count);  // kNoSlot = compare
+  void console_detail(uint8_t position, uint8_t row_count);  // kNoRegistryIndex = compare
 
-  // Operator-controlled slot release (supervisor fix for the residual
-  // starvation case): the operator may free an UNBOUND candidate slot so
-  // a newly heard sensor can enter. Staged and confirmed like a binding;
-  // a wheel-bound slot is never releaseable. The firmware applies the
-  // confirmed release by consuming it.
-  bool stage_release(uint8_t slot, uint8_t slot_count);
+  // Operator-controlled release: the operator may free an UNBOUND
+  // registry row. Staged and confirmed like a binding; a wheel-bound
+  // row is refused at stage time. The firmware applies the confirmed
+  // release by consuming the LIST POSITION and resolving it.
+  bool stage_release(uint8_t position, uint8_t row_count);
   bool has_pending_release() const;
-  uint8_t pending_release() const;          // kNoSlot when none
-  uint8_t consume_confirmed_release();      // kNoSlot when none pending
+  uint8_t pending_release() const;          // staged position (banner); kNoRegistryIndex when none
+  uint8_t pending_release_index() const;    // staged REGISTRY INDEX, resolved at stage time
+  // Returns the staged REGISTRY INDEX (resolved at stage time, so a row
+  // shift between stage and confirm can never retarget another row);
+  // kNoRegistryIndex when none pending.
+  uint8_t consume_confirmed_release();
 
   UiMode mode() const;
   uint8_t selected() const;        // discover row (slot)
@@ -94,13 +110,16 @@ class UiController {
   void handle_compare(UiKey k, uint8_t slot_count);
 
   UiMode mode_;
-  uint8_t selected_;       // discover row
-  uint8_t candidate_;     // assign candidate slot
+  uint8_t selected_;       // discover row (list position)
+  uint8_t candidate_;      // assign candidate (list position)
   uint8_t wheel_cursor_;   // assign wheel quadrant
   uint8_t compare_cursor_; // compare wheel quadrant
-  uint8_t wheel_slot_;     // wheel view slot
-  uint8_t pending_release_;  // staged slot release; kNoSlot when none
-  bool release_confirmed_;   // set by enter/confirm; consumed by firmware
+  uint8_t wheel_slot_;     // BIG/wheel view row (list position)
+  uint8_t pending_release_;     // staged row release (list position, banner)
+  uint8_t pending_release_index_;  // the registry index at stage time
+  bool release_confirmed_;      // set by enter/confirm; consumed by firmware
+  uint8_t row_indices_[kRegistryMax];  // position -> registry index
+  uint8_t row_count_;
   WheelAssignment wheels_;
 };
 

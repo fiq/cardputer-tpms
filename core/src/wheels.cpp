@@ -51,8 +51,8 @@ WheelAssignment::WheelAssignment()
 
 bool WheelAssignment::stage(Wheel wheel, uint8_t slot_index) {
   const uint8_t wi = wheel_index(wheel);
-  if (wi == kNoSlot || slot_index >= kWheelCount) {
-    return false;
+  if (wi == kNoSlot || slot_index >= kRegistryMax) {
+    return false;  // a binding may address any registry row, 0..31
   }
   has_pending_ = true;
   pending_is_clear_ = false;
@@ -172,71 +172,57 @@ uint8_t WheelAssignment::assigned_count() const {
 }
 
 uint8_t quadrant_slot(uint8_t quadrant, const WheelAssignment& wheels,
-                      uint8_t slot_count) {
+                      const uint8_t* row_indices, uint8_t row_count) {
   if (quadrant >= kWheelCount) {
-    return kNoSlot;
+    return kNoRegistryIndex;
   }
-  const uint8_t cap = slot_count < kWheelCount ? slot_count : kWheelCount;
+  const uint8_t cap = row_count;
   const Wheel wheel_order[kWheelCount] = {
       Wheel::front_left, Wheel::front_right, Wheel::rear_left,
       Wheel::rear_right};
 
-  // Slots already owned by a bound wheel cannot be candidates.
-  bool bound_slot[kWheelCount] = {false, false, false, false};
+  // Registry rows already owned by a bound wheel cannot be candidates.
+  bool bound_row[kRegistryMax] = {};
   for (uint8_t w = 0; w < kWheelCount; ++w) {
-    const uint8_t s = wheels.slot_of(static_cast<Wheel>(w + 1));
-    if (s != kNoSlot && s < cap) {
-      bound_slot[s] = true;
+    const uint8_t idx = wheels.slot_of(static_cast<Wheel>(w + 1));
+    if (idx != kNoSlot) {
+      for (uint8_t r = 0; r < cap; ++r) {
+        if (row_indices[r] == idx) {
+          bound_row[r] = true;
+        }
+      }
     }
   }
 
-  // Walk quadrants in order: a bound quadrant shows its own slot; an
-  // unbound quadrant takes the next slot not owned by any bound wheel.
-  // Candidate order is therefore deterministic slot order, never signal.
+  // Walk quadrants in order: a bound quadrant shows its own row; an
+  // unbound quadrant takes the next row not owned by any bound wheel.
+  // Candidate order is therefore deterministic index order, never signal.
   uint8_t next = 0;
   for (uint8_t q = 0; q < kWheelCount; ++q) {
     const uint8_t bound = wheels.slot_of(wheel_order[q]);
-    if (bound != kNoSlot && bound < cap) {
-      if (q == quadrant) {
-        return bound;
+    if (bound != kNoSlot) {
+      for (uint8_t r = 0; r < cap; ++r) {
+        if (row_indices[r] == bound) {
+          if (q == quadrant) {
+            return bound;
+          }
+          break;
+        }
       }
       continue;
     }
-    while (next < cap && bound_slot[next]) {
+    while (next < cap && bound_row[next]) {
       ++next;
     }
     if (next >= cap) {
-      return kNoSlot;
+      return kNoRegistryIndex;
     }
     if (q == quadrant) {
-      return next;
+      return row_indices[next];
     }
     ++next;
   }
-  return kNoSlot;
-}
-
-uint8_t choose_displacement_slot(const SensorSlot* const* slots,
-                                 uint8_t slot_count,
-                                 const WheelAssignment& wheels,
-                                 uint32_t now_ms, uint32_t quiet_ms) {
-  uint8_t best = kNoSlot;
-  uint32_t best_age = 0;
-  for (uint8_t i = 0; i < slot_count && i < kWheelCount; ++i) {
-    if (wheels.slot_assigned(i)) {
-      continue;  // wheel-bound: never evicted, whatever its age
-    }
-    const uint32_t last = slots[i]->activity().last_seen_ms;
-    const uint32_t age = now_ms >= last ? now_ms - last : 0;
-    if (age < quiet_ms) {
-      continue;  // still live: a neighbor cannot evict it
-    }
-    if (best == kNoSlot || age > best_age) {
-      best = i;
-      best_age = age;
-    }
-  }
-  return best;
+  return kNoRegistryIndex;
 }
 
 }  // namespace tpms

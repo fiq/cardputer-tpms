@@ -17,6 +17,19 @@ using tpms_fixture::real_sleep_payload;
 
 namespace {
 
+// Identity row map (position p -> registry index p), matching the
+// pre-registry listing semantics these tests were written against.
+const uint8_t* row_idx(uint8_t n) {
+  static uint8_t table[33];
+  for (uint8_t i = 0; i < 33; ++i) {
+    table[i] = i;
+  }
+  (void)n;
+  return table;
+}
+
+tpms::WheelAssignment no_bindings;
+
 tpms::SensorSlot measured_slot(uint8_t index, uint32_t measured_ms) {
   tpms::SensorSlot slot(index, tpms::SlotConfig{});
   slot.observe(decode_payload(nominal_awake_payload(), tpms::kDefaultProfile,
@@ -74,12 +87,15 @@ TEST_CASE("host/display_discover_lists_candidates_without_wheel_words",
   const tpms::SensorSlot* slots[2] = {&s0, &s1};
 
   tpms::DrawList list;
-  tpms::compose_discover(slots, 2, 1, 2400, &list);
+  tpms::compose_discover(slots, row_idx(2), 2, no_bindings, 1, tpms::kNoCursor, 2400, &list);
   CHECK(find_text(list, "DISCOVER") != nullptr);
   CHECK(find_text(list, "S0") != nullptr);
   CHECK(find_text(list, "S1") != nullptr);
   CHECK(find_text(list, "MISSING") != nullptr);
-  CHECK(find_text(list, "hint") != nullptr);
+  // DISCOVER rows show signal as bars + a dBm number (a hint by contract);
+  // the explicit "not identity" words live on the ASSIGN and WHEEL
+  // screens and are asserted in D5 and D8.
+  CHECK(find_text(list, "dBm") != nullptr);
   CHECK(!contains_wheel_word(list));
   // Rows in slot order: S0's op appears before S1's.
   size_t i0 = 0;
@@ -95,7 +111,7 @@ TEST_CASE("host/display_discover_lists_candidates_without_wheel_words",
 TEST_CASE("host/display_discover_empty_state_words", display_discover_empty) {
   // D1b: the empty state says so in words; enter is documented as a no-op.
   tpms::DrawList list;
-  tpms::compose_discover(nullptr, 0, tpms::kNoCursor, 1000, &list);
+  tpms::compose_discover(nullptr, nullptr, 0, no_bindings, tpms::kNoCursor, tpms::kNoCursor, 1000, &list);
   CHECK(find_text(list, "no sensors yet") != nullptr);
   CHECK(find_text(list, "no-op") != nullptr);
   return true;
@@ -113,7 +129,7 @@ TEST_CASE("host/display_compare_titles_and_never_shows_candidates",
   CHECK(wheels.confirm());
 
   tpms::DrawList list;
-  tpms::compose_compare(slots, 1, wheels, 0, 2400, &list);
+  tpms::compose_compare(slots, row_idx(1), 1, wheels, 0, 2400, &list);
   CHECK(find_text(list, "COMPARE") != nullptr);
   CHECK(find_text(list, "FRONT") != nullptr);
   CHECK(find_text(list, "FL") != nullptr);
@@ -138,7 +154,7 @@ TEST_CASE("host/display_state_words_have_distinct_colours",
   // No row selected: selection inverts the row, which would hide the words'
   // own colours from this assertion.
   tpms::DrawList list;
-  tpms::compose_discover(slots, 3, tpms::kNoCursor, 601000, &list);
+  tpms::compose_discover(slots, row_idx(3), 3, no_bindings, tpms::kNoCursor, tpms::kNoCursor, 601000, &list);
   const tpms::DrawOp* word_fresh = find_text(list, "FRESH");
   const tpms::DrawOp* word_stale = find_text(list, "STALE");
   const tpms::DrawOp* word_missing = find_text(list, "MISSING");
@@ -164,7 +180,7 @@ TEST_CASE("host/display_unavailable_is_a_word", display_unavailable_word) {
   CHECK(wheels.confirm());
 
   tpms::DrawList wheel;
-  tpms::compose_wheel(slots, 1, wheels, 0, 2000, &wheel);
+  tpms::compose_wheel(slots, row_idx(1), 1, wheels, 0, 2000, &wheel);
   const tpms::DrawOp* battery = find_text(wheel, "battery");
   CHECK(battery != nullptr);
   CHECK(std::strstr(battery->text, "unavailable") != nullptr);
@@ -173,7 +189,7 @@ TEST_CASE("host/display_unavailable_is_a_word", display_unavailable_word) {
   CHECK(std::strstr(pressure->text, "unavailable") != nullptr);
 
   tpms::DrawList compare;
-  tpms::compose_compare(slots, 1, wheels, 0, 2000, &compare);
+  tpms::compose_compare(slots, row_idx(1), 1, wheels, 0, 2000, &compare);
   const tpms::DrawOp* cell_battery = find_text(compare, "battery");
   CHECK(cell_battery != nullptr);
   CHECK(std::strstr(cell_battery->text, "unavailable") != nullptr);
@@ -193,7 +209,7 @@ TEST_CASE("host/display_wheel_voltage_primary_and_large", display_wheel) {
   CHECK(wheels.confirm());
 
   tpms::DrawList list;
-  tpms::compose_wheel(slots, 1, wheels, 0, 3000, &list);
+  tpms::compose_wheel(slots, row_idx(1), 1, wheels, 0, 3000, &list);
   const tpms::DrawOp* voltage = find_text(list, "3.05V");
   CHECK(voltage != nullptr);
   CHECK(voltage->text_size >= tpms::kDetailValueSize);
@@ -213,7 +229,7 @@ TEST_CASE("host/display_pending_banner_words", display_pending_banner) {
   tpms::WheelAssignment wheels;
   CHECK(wheels.stage(tpms::Wheel::rear_right, 1));
   tpms::DrawList list;
-  tpms::compose_discover(nullptr, 0, tpms::kNoCursor, 1000, &list);
+  tpms::compose_discover(nullptr, nullptr, 0, no_bindings, tpms::kNoCursor, tpms::kNoCursor, 1000, &list);
   tpms::add_pending_banner(wheels, &list);
   const tpms::DrawOp* banner = find_text(list, "enter=confirm");
   CHECK(banner != nullptr);
@@ -255,24 +271,25 @@ TEST_CASE("host/display_every_screen_shows_controls", display_controls) {
   CHECK(wheels.confirm());
 
   tpms::DrawList discover;
-  tpms::compose_discover(slots, 1, 0, 2000, &discover);
-  CHECK(find_text(discover, "up/dn=select") != nullptr);
-  CHECK(find_text(discover, "enter=assign") != nullptr);
+  tpms::compose_discover(slots, row_idx(1), 1, no_bindings, 0, tpms::kNoCursor, 2000, &discover);
+  CHECK(find_text(discover, "up/dn=browse") != nullptr);
+  CHECK(find_text(discover, "enter=sel") != nullptr);
+  CHECK(find_text(discover, "r=free") != nullptr);
 
   tpms::DrawList assign;
-  tpms::compose_assign(slots, 1, 0, 0, 2000, &assign);
+  tpms::compose_assign(slots, row_idx(1), 1, 0, 0, 2000, &assign);
   CHECK(find_text(assign, "arrows=wheel") != nullptr);
   CHECK(find_text(assign, "enter=stage") != nullptr);
   CHECK(find_text(assign, "esc=cancel") != nullptr);
   CHECK(find_text(assign, "not identity") != nullptr);
 
   tpms::DrawList compare;
-  tpms::compose_compare(slots, 1, wheels, 0, 2000, &compare);
+  tpms::compose_compare(slots, row_idx(1), 1, wheels, 0, 2000, &compare);
   CHECK(find_text(compare, "arrows=wheel") != nullptr);
   CHECK(find_text(compare, "enter=view") != nullptr);
 
   tpms::DrawList wheel;
-  tpms::compose_wheel(slots, 1, wheels, 0, 2000, &wheel);
+  tpms::compose_wheel(slots, row_idx(1), 1, wheels, 0, 2000, &wheel);
   CHECK(find_text(wheel, "esc=back") != nullptr);
 
   tpms::DrawList diag;
@@ -291,14 +308,14 @@ TEST_CASE("host/display_ages_separate_labels", display_two_ages) {
   const tpms::SensorSlot* slots[1] = {&slot};
 
   tpms::DrawList discover;
-  tpms::compose_discover(slots, 1, 0, 9000, &discover);
+  tpms::compose_discover(slots, row_idx(1), 1, no_bindings, 0, tpms::kNoCursor, 9000, &discover);
   const tpms::DrawOp* ages = find_text(discover, "meas");
   CHECK(ages != nullptr);
   CHECK(std::strstr(ages->text, "meas 8s") != nullptr);
   CHECK(std::strstr(ages->text, "pkt 4s") != nullptr);
 
   tpms::DrawList wheel;
-  tpms::compose_wheel(slots, 1, tpms::WheelAssignment{}, 0, 9000, &wheel);
+  tpms::compose_wheel(slots, row_idx(1), 1, tpms::WheelAssignment{}, 0, 9000, &wheel);
   const tpms::DrawOp* measured = find_text(wheel, "measured 8s ago");
   const tpms::DrawOp* packet = find_text(wheel, "packet 4s ago");
   CHECK(measured != nullptr);
@@ -321,6 +338,95 @@ TEST_CASE("host/display_diag_is_honest", display_diag) {
   tpms::compose_diag(true, false, &on);
   CHECK(find_text(on, "enabled (bounded)") != nullptr);
   CHECK(find_text(on, "absent (driver unverified)") != nullptr);
+  return true;
+}
+
+TEST_CASE("host/display_discover_window_shows_more_count", display_more_count) {
+  // UI1: with more rows than fit, DISCOVER draws exactly the five
+  // visible rows plus an N MORE count for the rest — never a clipped
+  // sixth row.
+  tpms::SensorSlot s[7] = {sleep_only_slot(0, 1000), sleep_only_slot(1, 1100),
+                           sleep_only_slot(2, 1200), sleep_only_slot(3, 1300),
+                           sleep_only_slot(4, 1400), sleep_only_slot(5, 1500),
+                           sleep_only_slot(6, 1600)};
+  const tpms::SensorSlot* rows[7] = {&s[0], &s[1], &s[2], &s[3], &s[4],
+                                     &s[5], &s[6]};
+
+  tpms::DrawList list;
+  tpms::compose_discover(rows, row_idx(7), 7, no_bindings, 0, tpms::kNoCursor,
+                         2000, &list);
+  for (uint8_t i = 0; i < 5; ++i) {
+    char pseudo[8];
+    std::snprintf(pseudo, sizeof(pseudo), "S%u", static_cast<unsigned>(i));
+    CHECK(find_text(list, pseudo) != nullptr);
+  }
+  CHECK(find_text(list, "S5") == nullptr);  // below the fold: not drawn
+  CHECK(find_text(list, "S6") == nullptr);
+  const tpms::DrawOp* more = find_text(list, " MORE");
+  CHECK(more != nullptr);
+  CHECK(std::strcmp(more->text, "2 MORE") == 0);  // 7 rows - 5 visible
+  return true;
+}
+
+TEST_CASE("host/display_discover_cursor_scrolls_window", display_scroll_window) {
+  // UI2: the cursor scrolls the window: selecting the last row slides
+  // the listing so the selected sensor is visible and the earliest rows
+  // leave it.
+  tpms::SensorSlot s[7] = {sleep_only_slot(0, 1000), sleep_only_slot(1, 1100),
+                           sleep_only_slot(2, 1200), sleep_only_slot(3, 1300),
+                           sleep_only_slot(4, 1400), sleep_only_slot(5, 1500),
+                           sleep_only_slot(6, 1600)};
+  const tpms::SensorSlot* rows[7] = {&s[0], &s[1], &s[2], &s[3], &s[4],
+                                     &s[5], &s[6]};
+
+  tpms::DrawList list;
+  tpms::compose_discover(rows, row_idx(7), 7, no_bindings, 6, tpms::kNoCursor,
+                         2000, &list);
+  CHECK(find_text(list, "S6") != nullptr);  // selected row scrolled into view
+  CHECK(find_text(list, "S0") == nullptr);  // scrolled off the top
+  return true;
+}
+
+TEST_CASE("host/display_discover_wheel_word_only_when_bound",
+          discover_wheel_word) {
+  // UI3/RC1: a wheel word appears ONLY on rows the operator explicitly
+  // bound (an operator-made fact, never an inference); with no bindings
+  // DISCOVER shows no wheel word at all.
+  tpms::SensorSlot s0 = sleep_only_slot(0, 1000);
+  tpms::SensorSlot s1 = sleep_only_slot(1, 1400);
+  const tpms::SensorSlot* slots[2] = {&s0, &s1};
+
+  tpms::DrawList list;
+  tpms::compose_discover(slots, row_idx(2), 2, no_bindings, 0,
+                         tpms::kNoCursor, 2400, &list);
+  CHECK(!contains_wheel_word(list));
+
+  tpms::WheelAssignment wheels;
+  CHECK(wheels.stage(tpms::Wheel::front_left, 1));  // registry index 1
+  CHECK(wheels.confirm());
+  tpms::compose_discover(slots, row_idx(2), 2, wheels, 0, tpms::kNoCursor,
+                         2400, &list);
+  CHECK(find_text(list, "FL") != nullptr);
+  return true;
+}
+
+TEST_CASE("host/display_discover_strongest_marker", discover_strongest) {
+  // UI6: the strongest nearby row carries a presentation-only "*"
+  // marker on its own line; with no strongest row the marker is absent.
+  // The list order never changes: this is a hint, not a sort.
+  tpms::SensorSlot s0 = sleep_only_slot(0, 1000);
+  tpms::SensorSlot s1 = sleep_only_slot(1, 1400);
+  const tpms::SensorSlot* slots[2] = {&s0, &s1};
+
+  tpms::DrawList list;
+  tpms::compose_discover(slots, row_idx(2), 2, no_bindings, 0, 1, 2400, &list);
+  const tpms::DrawOp* marker = find_text(list, "*");
+  CHECK(marker != nullptr);
+  CHECK(marker->y == 16 + 19);  // row 1's line: strongest, not selected
+
+  tpms::compose_discover(slots, row_idx(2), 2, no_bindings, 0,
+                         tpms::kNoCursor, 2400, &list);
+  CHECK(find_text(list, "*") == nullptr);
   return true;
 }
 
@@ -385,22 +491,22 @@ TEST_CASE("host/display_all_screens_within_bounds", display_bounds) {
   size_t bad = 0;
   tpms::DrawList list;
   for (uint8_t selected = 0; selected < 4; ++selected) {
-    tpms::compose_discover(slots, 4, selected, 601000, &list);
+    tpms::compose_discover(slots, row_idx(4), 4, no_bindings, selected, tpms::kNoCursor, 601000, &list);
     CHECK(ops_in_bounds(list, &bad));
   }
   for (uint8_t q = 0; q < 4; ++q) {
-    tpms::compose_compare(slots, 4, wheels, q, 601000, &list);
+    tpms::compose_compare(slots, row_idx(4), 4, wheels, q, 601000, &list);
     CHECK(ops_in_bounds(list, &bad));
   }
   for (uint8_t s = 0; s < 4; ++s) {
-    tpms::compose_wheel(slots, 4, wheels, s, 601000, &list);
+    tpms::compose_wheel(slots, row_idx(4), 4, wheels, s, 601000, &list);
     CHECK(ops_in_bounds(list, &bad));
   }
   for (uint8_t q = 0; q < 4; ++q) {
-    tpms::compose_assign(slots, 4, 3, q, 601000, &list);
+    tpms::compose_assign(slots, row_idx(4), 4, 3, q, 601000, &list);
     CHECK(ops_in_bounds(list, &bad));
   }
-  tpms::compose_assign(slots, 4, 3, 2, 601000, &list);
+  tpms::compose_assign(slots, row_idx(4), 4, 3, 2, 601000, &list);
   tpms::WheelAssignment staged;
   CHECK(staged.stage(tpms::Wheel::front_left, 0));
   tpms::add_pending_banner(staged, &list);
@@ -410,5 +516,49 @@ TEST_CASE("host/display_all_screens_within_bounds", display_bounds) {
   CHECK(ops_in_bounds(list, &bad));
   tpms::compose_diag(false, false, &list);
   CHECK(ops_in_bounds(list, &bad));
+  return true;
+}
+
+TEST_CASE("host/display_discover_bounds_scrolled_bound_long_values",
+          discover_bounds_scroll) {
+  // UI8: a full listing — a scrolled window over 7 rows, a wheel-bound
+  // row and worst-case long values — stays inside 240x135.
+  tpms::SensorSlot s[7] = {tpms::SensorSlot(0, tpms::SlotConfig{}),
+                           tpms::SensorSlot(1, tpms::SlotConfig{}),
+                           tpms::SensorSlot(2, tpms::SlotConfig{}),
+                           tpms::SensorSlot(3, tpms::SlotConfig{}),
+                           tpms::SensorSlot(4, tpms::SlotConfig{}),
+                           tpms::SensorSlot(5, tpms::SlotConfig{}),
+                           tpms::SensorSlot(6, tpms::SlotConfig{})};
+  // Worst case: large measurement ages, sleep-only rows ("no meas ..."),
+  // weak and unknown-feeling dBm values, all heard long ago.
+  s[0].observe(decode_payload(nominal_awake_payload(), tpms::kDefaultProfile,
+                              tpms::Source::advertisement, -50, 599000));
+  s[1].observe(decode_payload(real_sleep_payload(), tpms::kDefaultProfile,
+                              tpms::Source::advertisement, -90, 600000));
+  s[2].observe(decode_payload(nominal_awake_payload(), tpms::kDefaultProfile,
+                              tpms::Source::advertisement, -72, 500));
+  s[3].observe(decode_payload(real_sleep_payload(), tpms::kDefaultProfile,
+                              tpms::Source::advertisement, -61, 1000));
+  s[4].observe(decode_payload(nominal_awake_payload(), tpms::kDefaultProfile,
+                              tpms::Source::advertisement, -85, 598000));
+  s[5].observe(decode_payload(real_sleep_payload(), tpms::kDefaultProfile,
+                              tpms::Source::advertisement, -75, 599500));
+  s[6].observe(decode_payload(nominal_awake_payload(), tpms::kDefaultProfile,
+                              tpms::Source::advertisement, -66, 597000));
+  const tpms::SensorSlot* rows[7] = {&s[0], &s[1], &s[2], &s[3], &s[4],
+                                     &s[5], &s[6]};
+
+  tpms::WheelAssignment wheels;
+  CHECK(wheels.stage(tpms::Wheel::front_left, 6));  // registry index 6
+  CHECK(wheels.confirm());
+
+  size_t bad = 0;
+  tpms::DrawList list;
+  tpms::compose_discover(rows, row_idx(7), 7, wheels, 6, 0, 601000, &list);
+  CHECK(ops_in_bounds(list, &bad));
+  // The scrolled window really shows the bound, selected row.
+  CHECK(find_text(list, "S6") != nullptr);
+  CHECK(find_text(list, "FL") != nullptr);
   return true;
 }

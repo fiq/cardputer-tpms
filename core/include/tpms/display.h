@@ -67,30 +67,45 @@ struct DrawList {
   size_t count;
 };
 
-// DISCOVER: candidate sensors only, in stable slot order (never
-// signal-sorted). No wheel word appears on this screen. `selected` is the
-// candidate row (slot index; kNoCursor for none, serial-only use).
-void compose_discover(const SensorSlot* const* slots, uint8_t assigned_count,
-                      uint8_t selected, uint32_t now_ms, DrawList* out);
+// Rows shared by every composer: `rows` are the occupied registry rows
+// in index order (the listing), `row_indices[p]` the registry index of
+// row p (bindings address indices), `row_count` their number.
+//
+// DISCOVER: the stable candidate list — five visible rows in first-
+// sighting index order (NEVER signal-sorted), an N MORE count when more
+// rows exist, cursor scrolling across the whole list, a strongest marker
+// on the strongest nearby row (smoothed RSSI, display only), and the
+// wheel word ONLY on rows the operator explicitly bound (RC1; narrows
+// TPMS-003 D1 because the registry now lists bound rows too — an
+// operator-made fact, never an inference). `selected` is a list
+// position; `strongest` a list position or kNoCursor.
+constexpr uint8_t kDiscoverVisibleRows = 5;
+void compose_discover(const SensorSlot* const* rows,
+                      const uint8_t* row_indices, uint8_t row_count,
+                      const WheelAssignment& wheels, uint8_t selected,
+                      uint8_t strongest, uint32_t now_ms, DrawList* out);
 
-// ASSIGN: "which wheel is S<candidate_slot>?" — car glyph with four wheel
-// boxes (front at top), `wheel_cursor` highlighted, the candidate's signal
-// as a bar + hint, and the two-enter staging banner.
-void compose_assign(const SensorSlot* const* slots, uint8_t assigned_count,
-                    uint8_t candidate_slot, uint8_t wheel_cursor,
+// ASSIGN: "which wheel is S<index>?" — car glyph with four wheel boxes
+// (front at top), `wheel_cursor` highlighted, the candidate's signal as
+// a bar + hint, and the two-enter staging banner. `candidate` is a list
+// position.
+void compose_assign(const SensorSlot* const* rows, const uint8_t* row_indices,
+                    uint8_t row_count, uint8_t candidate, uint8_t wheel_cursor,
                     uint32_t now_ms, DrawList* out);
 
-// WHEEL: focused single wheel — voltage primary (size 3), pressure and
-// temperature size 2, both ages, signal hint, counters.
-void compose_wheel(const SensorSlot* const* slots, uint8_t assigned_count,
-                   const WheelAssignment& wheels, uint8_t slot_index,
-                   uint32_t now_ms, DrawList* out);
+// BIG (the focused sensor view, WHEEL screen): one sensor — voltage
+// primary (size 3), pressure and temperature size 2, both ages, signal
+// hint, counters. Reached from DISCOVER (bound row), COMPARE (bound
+// wheel) or the console. `position` is a list position.
+void compose_wheel(const SensorSlot* const* rows, const uint8_t* row_indices,
+                   uint8_t row_count, const WheelAssignment& wheels,
+                   uint8_t position, uint32_t now_ms, DrawList* out);
 
 // COMPARE: car-oriented four-wheel grid. Unassigned wheels are empty
 // outlines with the word unassigned and NEVER a sensor pseudonym.
-void compose_compare(const SensorSlot* const* slots, uint8_t assigned_count,
-                     const WheelAssignment& wheels, uint8_t cursor_quadrant,
-                     uint32_t now_ms, DrawList* out);
+void compose_compare(const SensorSlot* const* rows, const uint8_t* row_indices,
+                     uint8_t row_count, const WheelAssignment& wheels,
+                     uint8_t cursor_quadrant, uint32_t now_ms, DrawList* out);
 
 // DIAG: honest advanced-diagnostics status. `session_enabled` is the
 // bounded session state; `keyboard_present` shows the unverified-driver
@@ -102,7 +117,7 @@ void compose_diag(bool session_enabled, bool keyboard_present, DrawList* out);
 void add_pending_banner(const WheelAssignment& wheels, DrawList* out);
 
 // Staged slot-release banner (operator-controlled candidate management).
-void add_release_banner(uint8_t slot, DrawList* out);
+void add_release_banner(uint8_t registry_index, DrawList* out);
 
 // Signal bars: four monotonic-height rects (contextual, never identity).
 void add_signal_bars(DrawList* list, int16_t x, int16_t y, int16_t rssi_dbm);

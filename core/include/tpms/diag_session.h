@@ -28,12 +28,31 @@
 namespace tpms {
 
 // TPDataRequest_E from the pinned gist excerpt (protocol-defined).
+// ALLOWLIST (TPMS-004): exactly pressure_temperature (35=1) may be
+// encoded, staged or sent. new_sensor_info (35=2) is FORBIDDEN — its
+// reply is the sensor public key used for ENROLMENT and it carries no
+// battery value (sibling ADR-0002/0004; the values remain documented
+// here as protocol facts, and every code path refuses them).
 enum class DiagRequest : uint8_t {
   none = 0,
-  pressure_temperature = 1,
-  new_sensor_info = 2,
-  wheel_rotation_direction = 3,
+  pressure_temperature = 1,        // 35=1: the one allowlisted read
+  new_sensor_info = 2,             // 35=2: FORBIDDEN (enrolment key)
+  wheel_rotation_direction = 3,    // 35=3: FORBIDDEN (not shown non-mutating)
 };
+
+// Single allowlist predicate: true only for pressure_temperature.
+bool diag_request_allowed(DiagRequest request);
+
+// Reference PT framing guidance (encode-only; sibling ADR-0004, from
+// anufryieu/tesla-tpms-ble, MIT). The VCSEC request framing is NOT
+// public; a real read would try these eight published framings of the
+// one allowlisted request and stop at the first decodable reply. They
+// are recorded here as DOCUMENTATION ONLY — nothing in this firmware
+// ever transmits any request, and no code path concatenates or sends
+// these bytes:
+//   0801 | 0a020801 | 12020801 | 1a020801
+//   00020801 | 00040a020801 | 000412020801 | 00041a020801
+// (inner 08 01 = TPDataRequest PRESSURE_TEMPERATURE).
 
 struct DiagSessionConfig {
   uint32_t session_timeout_ms = 30000;  // whole session, from enable()

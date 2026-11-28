@@ -144,9 +144,15 @@ TEST_CASE("host/wheels_clear_all_is_staged_and_undoable", wheels_clear_all) {
 
 TEST_CASE("host/wheels_rejects_invalid_input", wheels_invalid_input) {
   // W9: invalid wheel or slot values are refused without state change.
+  // TPMS-004: bindings address REGISTRY INDICES 0..kRegistryMax-1, so the
+  // highest registry index (31) is valid and only >= kRegistryMax (32)
+  // is refused.
   tpms::WheelAssignment wheels;
   CHECK(!wheels.stage(tpms::Wheel::unassigned, 0));
-  CHECK(!wheels.stage(tpms::Wheel::front_left, 4));
+  CHECK(wheels.stage(tpms::Wheel::front_left, 31));  // last valid index
+  CHECK(wheels.has_pending());
+  wheels.cancel();  // drop it: the refusals below need clean state
+  CHECK(!wheels.stage(tpms::Wheel::front_left, 32));  // == kRegistryMax
   CHECK(!wheels.stage(tpms::Wheel::front_left, 255));
   CHECK(!wheels.stage_clear());  // nothing bound: nothing to clear
   CHECK(!wheels.has_pending());
@@ -173,89 +179,7 @@ TEST_CASE("host/wheels_names_round_trip", wheels_names) {
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// Candidate displacement policy (supervisor blocker fix): neighbors cannot
-// starve out the real tyres, wheel-bound slots are never evicted, and
-// signal strength is not an input.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-tpms::SensorSlot heard_slot(uint8_t index, uint32_t last_seen_ms) {
-  tpms::SensorSlot slot(index, tpms::SlotConfig{});
-  slot.observe(decode_payload(real_sleep_payload(), tpms::kDefaultProfile,
-                              tpms::Source::replay, -70, last_seen_ms));
-  return slot;
-}
-
-}  // namespace
-
-TEST_CASE("host/wheels_displacement_refuses_fresh_neighbors",
-          wheels_displacement_neighbors) {
-  // W10: all four slots held by fresh unbound neighbors (heard 1s ago,
-  // quiet threshold 2 min): no displacement — the new sensor is counted
-  // as extra instead.
-  tpms::SensorSlot s0 = heard_slot(0, 99000);
-  tpms::SensorSlot s1 = heard_slot(1, 99000);
-  tpms::SensorSlot s2 = heard_slot(2, 99000);
-  tpms::SensorSlot s3 = heard_slot(3, 99000);
-  const tpms::SensorSlot* slots[4] = {&s0, &s1, &s2, &s3};
-  tpms::WheelAssignment wheels;
-  CHECK(tpms::choose_displacement_slot(slots, 4, wheels, 100000, 120000) ==
-        tpms::kNoSlot);
-  return true;
-}
-
-TEST_CASE("host/wheels_displacement_takes_quietest_unbound",
-          wheels_displacement_late_sensor) {
-  // W11: slot 2 has been quiet for 10 minutes, the others are fresh —
-  // the late real sensor takes slot 2.
-  tpms::SensorSlot s0 = heard_slot(0, 99000);
-  tpms::SensorSlot s1 = heard_slot(1, 99000);
-  tpms::SensorSlot s2 = heard_slot(2, 40000);  // quiet 60s ago
-  tpms::SensorSlot s3 = heard_slot(3, 99000);
-  const tpms::SensorSlot* slots[4] = {&s0, &s1, &s2, &s3};
-  tpms::WheelAssignment wheels;
-  CHECK(tpms::choose_displacement_slot(slots, 4, wheels, 100000, 50000) == 2);
-  return true;
-}
-
-TEST_CASE("host/wheels_displacement_never_evicts_bound",
-          wheels_displacement_bound_preserved) {
-  // W12: even a long-quiet WHEEL-BOUND slot is never evicted; only the
-  // quiet unbound slot may go. A fully bound table refuses outright.
-  tpms::SensorSlot s0 = heard_slot(0, 1000);   // bound, quiet 99s
-  tpms::SensorSlot s1 = heard_slot(1, 99000);  // fresh neighbor
-  tpms::SensorSlot s2 = heard_slot(2, 30000);  // unbound, quiet 70s
-  const tpms::SensorSlot* slots[3] = {&s0, &s1, &s2};
-  tpms::WheelAssignment wheels;
-  CHECK(wheels.stage(tpms::Wheel::front_left, 0));
-  CHECK(wheels.confirm());
-  CHECK(tpms::choose_displacement_slot(slots, 3, wheels, 100000, 50000) == 2);
-
-  tpms::WheelAssignment all_bound;
-  CHECK(all_bound.stage(tpms::Wheel::front_left, 0));
-  CHECK(all_bound.confirm());
-  CHECK(all_bound.stage(tpms::Wheel::front_right, 1));
-  CHECK(all_bound.confirm());
-  CHECK(all_bound.stage(tpms::Wheel::rear_left, 2));
-  CHECK(all_bound.confirm());
-  CHECK(tpms::choose_displacement_slot(slots, 3, all_bound, 100000, 0) ==
-        tpms::kNoSlot);  // nothing unbound, even with quiet_ms 0
-  return true;
-}
-
-TEST_CASE("host/wheels_displacement_prefers_longest_quiet",
-          wheels_displacement_staleness_order) {
-  // W13: two quiet unbound candidates — the one quiet for 12 minutes is
-  // chosen over the one quiet for 5 minutes.
-  tpms::SensorSlot s0 = heard_slot(0, 700000);  // quiet 5m
-  tpms::SensorSlot s1 = heard_slot(1, 280000);  // quiet 12m
-  tpms::SensorSlot s2 = heard_slot(2, 999000);  // fresh neighbor
-  tpms::SensorSlot s3 = heard_slot(3, 999000);  // fresh neighbor
-  const tpms::SensorSlot* slots[4] = {&s0, &s1, &s2, &s3};
-  tpms::WheelAssignment wheels;
-  CHECK(tpms::choose_displacement_slot(slots, 4, wheels, 1000000, 240000) ==
-        1);
-  return true;
-}
+// TPMS-003 W10-W13 (four-slot displacement) RETIRED by TPMS-004 RC3:
+// the bounded 32-row registry with protected bindings replaces the
+// displacement policy; its behavior is proven by test_registry.cpp
+// (RG2/RG3/RG4/RG7) and the eviction contract has no four-slot form.

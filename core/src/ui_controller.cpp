@@ -55,8 +55,67 @@ UiKey KeyEdges::feed(bool up, bool down, bool left, bool right, bool enter,
 
 UiController::UiController()
     : mode_(UiMode::discover), selected_(0), candidate_(0), wheel_cursor_(0),
-      compare_cursor_(0), wheel_slot_(kNoSlot), pending_release_(kNoSlot),
-      release_confirmed_(false), wheels_() {}
+      compare_cursor_(0), wheel_slot_(kNoSlot), pending_release_(kNoRegistryIndex),
+      release_confirmed_(false), row_count_(0), wheels_() {
+  for (uint8_t i = 0; i < kRegistryMax; ++i) {
+    row_indices_[i] = kNoRegistryIndex;
+  }
+}
+
+void UiController::set_row_map(const uint8_t* indices, uint8_t count) {
+  if (count > kRegistryMax) {
+    count = kRegistryMax;
+  }
+  for (uint8_t i = 0; i < count; ++i) {
+    row_indices_[i] = indices != nullptr ? indices[i] : kNoRegistryIndex;
+  }
+  row_count_ = count;
+  // Clamp any cursor pointing past the (possibly shrunken) list.
+  if (row_count_ == 0) {
+    selected_ = 0;
+    candidate_ = 0;
+    wheel_slot_ = kNoRegistryIndex;
+  } else {
+    selected_ = selected_ >= row_count_ ? static_cast<uint8_t>(row_count_ - 1) : selected_;
+    candidate_ = candidate_ >= row_count_ ? static_cast<uint8_t>(row_count_ - 1) : candidate_;
+    if (wheel_slot_ != kNoRegistryIndex && wheel_slot_ >= row_count_) {
+      wheel_slot_ = kNoRegistryIndex;
+    }
+  }
+  // A staged release must survive row shifts honestly: if its registry
+  // index left the list or the row became wheel-bound, drop the staging
+  // instead of letting a confirm free the wrong row.
+  if (pending_release_ != kNoRegistryIndex) {
+    const uint8_t pos = position_of_index(pending_release_index_);
+    if (pos == kNoRegistryIndex || row_is_bound(pos)) {
+      pending_release_ = kNoRegistryIndex;
+      pending_release_index_ = kNoRegistryIndex;
+      release_confirmed_ = false;
+    } else {
+      pending_release_ = pos;
+    }
+  }
+}
+
+uint8_t UiController::row_count() const { return row_count_; }
+
+uint8_t UiController::index_at(uint8_t position) const {
+  return position < row_count_ ? row_indices_[position] : kNoRegistryIndex;
+}
+
+uint8_t UiController::position_of_index(uint8_t registry_index) const {
+  for (uint8_t p = 0; p < row_count_; ++p) {
+    if (row_indices_[p] == registry_index) {
+      return p;
+    }
+  }
+  return kNoRegistryIndex;
+}
+
+bool UiController::row_is_bound(uint8_t position) const {
+  const uint8_t index = index_at(position);
+  return index != kNoRegistryIndex && wheels_.slot_assigned(index);
+}
 
 void UiController::key(UiKey k, uint8_t slot_count) {
   switch (mode_) {
@@ -80,33 +139,40 @@ void UiController::key(UiKey k, uint8_t slot_count) {
   }
 }
 
-void UiController::handle_discover(UiKey k, uint8_t slot_count) {
+void UiController::handle_discover(UiKey k, uint8_t row_count) {
   switch (k) {
     case UiKey::up:
       selected_ = static_cast<uint8_t>(selected_ > 0 ? selected_ - 1 : 0);
       break;
     case UiKey::down:
       selected_ = clamp_max(static_cast<uint8_t>(selected_ + 1),
-                            max_row(slot_count));
+                            max_row(row_count));
       break;
     case UiKey::enter:
-      if (pending_release_ != kNoSlot) {
+      if (pending_release_ != kNoRegistryIndex) {
         release_confirmed_ = true;  // the firmware consumes the release
         break;
       }
-      if (slot_count > 0 && selected_ < slot_count) {
-        mode_ = UiMode::assign;
-        candidate_ = selected_;
+      if (row_count > 0 && selected_ < row_count) {
+        if (row_is_bound(selected_)) {
+          // A bound row opens the BIG focused view; no binding changes.
+          mode_ = UiMode::wheel;
+          wheel_slot_ = selected_;
+        } else {
+          mode_ = UiMode::assign;
+          candidate_ = selected_;
+        }
       }
-      break;  // empty discover: no-op (review finding 10)
+      break;  // empty discover: no-op
     case UiKey::back:
-      pending_release_ = kNoSlot;  // esc cancels a staged release
+      pending_release_ = kNoRegistryIndex;  // esc cancels a staged release
+      pending_release_index_ = kNoRegistryIndex;
       release_confirmed_ = false;
       break;
     case UiKey::release_key:
-      // 'r' stages releasing the SELECTED slot (operator-controlled fix
-      // for the four-fresh-neighbors case; a bound slot is refused).
-      stage_release(selected_, slot_count);
+      // 'r' stages releasing the SELECTED registry row; a bound row is
+      // refused (RC4).
+      stage_release(selected_, row_count);
       break;
     case UiKey::compare_key:
       mode_ = UiMode::compare;
@@ -122,7 +188,7 @@ void UiController::handle_discover(UiKey k, uint8_t slot_count) {
   }
 }
 
-void UiController::handle_assign(UiKey k, uint8_t slot_count) {
+void UiController::handle_assign(UiKey k, uint8_t row_count) {
   switch (k) {
     case UiKey::up:
     case UiKey::down:
@@ -135,10 +201,11 @@ void UiController::handle_assign(UiKey k, uint8_t slot_count) {
         wheels_.confirm();  // second enter confirms
         compare_cursor_ = wheel_cursor_;
         mode_ = UiMode::compare;
-      } else if (candidate_ < slot_count) {
+      } else if (candidate_ < row_count) {
         // Staging onto an occupied wheel evicts the prior binding (one
-        // wheel per slot; review finding 2).
-        wheels_.stage(static_cast<Wheel>(wheel_cursor_ + 1), candidate_);
+        // wheel per slot). Bindings address the REGISTRY INDEX.
+        wheels_.stage(static_cast<Wheel>(wheel_cursor_ + 1),
+                      index_at(candidate_));
       }
       break;
     case UiKey::back:
@@ -162,14 +229,14 @@ void UiController::handle_assign(UiKey k, uint8_t slot_count) {
   }
 }
 
-void UiController::handle_wheel(UiKey k, uint8_t slot_count) {
+void UiController::handle_wheel(UiKey k, uint8_t row_count) {
   switch (k) {
     case UiKey::up:
       wheel_slot_ = static_cast<uint8_t>(wheel_slot_ > 0 ? wheel_slot_ - 1 : 0);
       break;
     case UiKey::down:
       wheel_slot_ = clamp_max(static_cast<uint8_t>(wheel_slot_ + 1),
-                              max_row(slot_count));
+                              max_row(row_count));
       break;
     case UiKey::back:
     case UiKey::compare_key:
@@ -183,7 +250,8 @@ void UiController::handle_wheel(UiKey k, uint8_t slot_count) {
   }
 }
 
-void UiController::handle_compare(UiKey k, uint8_t slot_count) {
+void UiController::handle_compare(UiKey k, uint8_t row_count) {
+  (void)row_count;  // compare navigates quadrants; bounds come from the row map
   switch (k) {
     case UiKey::up:
     case UiKey::down:
@@ -192,13 +260,14 @@ void UiController::handle_compare(UiKey k, uint8_t slot_count) {
       compare_cursor_ = move_quadrant(compare_cursor_, k);
       break;
     case UiKey::enter: {
-      const uint8_t slot = wheels_.slot_of(
+      const uint8_t index = wheels_.slot_of(
           static_cast<Wheel>(compare_cursor_ + 1));
-      if (slot != kNoSlot && slot < slot_count) {
+      const uint8_t position = position_of_index(index);
+      if (index != kNoSlot && position != kNoRegistryIndex) {
         mode_ = UiMode::wheel;
-        wheel_slot_ = slot;
+        wheel_slot_ = position;
       }
-      break;  // unassigned wheel: no-op (review finding 3)
+      break;  // unassigned wheel: no-op
     }
     case UiKey::back:
     case UiKey::compare_key:
@@ -215,17 +284,27 @@ void UiController::handle_compare(UiKey k, uint8_t slot_count) {
   }
 }
 
-bool UiController::console_stage(Wheel wheel, uint8_t slot, uint8_t slot_count) {
-  if (slot >= slot_count) {
+bool UiController::console_stage(Wheel wheel, uint8_t position,
+                                 uint8_t row_count) {
+  if (position >= row_count || position >= row_count_) {
     return false;
   }
-  return wheels_.stage(wheel, slot);
+  const uint8_t index = index_at(position);
+  if (index == kNoRegistryIndex) {
+    return false;
+  }
+  return wheels_.stage(wheel, index);  // bindings address registry rows
 }
 
 bool UiController::console_stage_clear() { return wheels_.stage_clear(); }
 
 bool UiController::console_confirm() {
-  if (pending_release_ != kNoSlot) {
+  if (pending_release_ != kNoRegistryIndex) {
+    if (wheels_.has_pending()) {
+      // A staged binding waits: resolving a release now would silently
+      // leave the binding staged. The operator resolves one at a time.
+      return false;
+    }
     release_confirmed_ = true;  // the firmware consumes the release
     return true;
   }
@@ -234,51 +313,62 @@ bool UiController::console_confirm() {
 
 void UiController::console_cancel() {
   wheels_.cancel();
-  pending_release_ = kNoSlot;
+  pending_release_ = kNoRegistryIndex;
+  pending_release_index_ = kNoRegistryIndex;
   release_confirmed_ = false;
 }
 
 bool UiController::console_undo() { return wheels_.undo(); }
 
-bool UiController::stage_release(uint8_t slot, uint8_t slot_count) {
-  // Only an existing, UNBOUND slot may be released: a wheel-bound slot is
+bool UiController::stage_release(uint8_t position, uint8_t row_count) {
+  // Only an existing, UNBOUND row may be released: a wheel-bound row is
   // never evicted, whatever the operator's impatience.
-  if (slot >= slot_count || slot >= kWheelCount ||
-      wheels_.slot_assigned(slot)) {
+  if (position >= row_count || position >= row_count_ ||
+      row_is_bound(position)) {
     return false;
   }
-  pending_release_ = slot;
+  const uint8_t index = index_at(position);
+  if (index == kNoRegistryIndex) {
+    return false;
+  }
+  pending_release_ = position;
+  pending_release_index_ = index;  // resolved NOW: shifts cannot retarget
   release_confirmed_ = false;
   return true;
 }
 
+uint8_t UiController::pending_release_index() const {
+  return pending_release_index_;
+}
+
 bool UiController::has_pending_release() const {
-  return pending_release_ != kNoSlot;
+  return pending_release_ != kNoRegistryIndex;
 }
 
 uint8_t UiController::pending_release() const { return pending_release_; }
 
 uint8_t UiController::consume_confirmed_release() {
-  // The SINGLE consumer: enter/confirm only set the flag, so the slot
-  // number survives until the firmware applies the release (reviewer
-  // finding: clearing it earlier made the release a silent no-op).
-  if (pending_release_ == kNoSlot || !release_confirmed_) {
-    return kNoSlot;
+  // The SINGLE consumer: enter/confirm only set the flag, so the row
+  // position survives until the firmware applies the release.
+  if (pending_release_ == kNoRegistryIndex || !release_confirmed_) {
+    return kNoRegistryIndex;
   }
-  const uint8_t slot = pending_release_;
-  pending_release_ = kNoSlot;
+  const uint8_t index = pending_release_index_;
+  pending_release_ = kNoRegistryIndex;
+  pending_release_index_ = kNoRegistryIndex;
   release_confirmed_ = false;
-  return slot;
+  return index;
 }
 
-void UiController::console_detail(uint8_t slot, uint8_t slot_count) {
-  if (slot == kNoSlot || slot >= slot_count) {
+void UiController::console_detail(uint8_t position, uint8_t row_count) {
+  if (position == kNoRegistryIndex || position >= row_count ||
+      position >= row_count_) {
     mode_ = UiMode::compare;
-    wheel_slot_ = kNoSlot;
+    wheel_slot_ = kNoRegistryIndex;
     return;
   }
   mode_ = UiMode::wheel;
-  wheel_slot_ = slot;
+  wheel_slot_ = position;
 }
 
 UiMode UiController::mode() const { return mode_; }

@@ -7,6 +7,9 @@ add_executable(tpms_host_tests
   test_diagnostic.cpp
   test_diag_session.cpp
   test_wheels.cpp
+  test_registry.cpp
+  test_assignment_store.cpp
+  test_sightings.cpp
   test_display.cpp
   test_ui_controller.cpp
   test_differential.cpp

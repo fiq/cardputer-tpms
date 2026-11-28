@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "tpms/protocol.h"
+#include "tpms/registry.h"
 
 namespace tpms {
 
@@ -36,7 +37,9 @@ const char* wheel_name(Wheel wheel);
 // match (including nullptr).
 Wheel wheel_from_name(const char* name);
 
-// Manual wheel-to-slot assignment with stage/confirm/cancel/undo semantics.
+// Manual wheel-to-REGISTRY-INDEX assignment with stage/confirm/cancel/
+// undo semantics. Indices range over the bounded registry (0..31), so a
+// binding is not limited to the first four rows.
 // Every committed change snapshots the previous mapping for exactly one
 // undo; a second undo without a newer commit returns false.
 class WheelAssignment {
@@ -99,19 +102,6 @@ uint8_t wheel_index(Wheel wheel);
 // fills the quadrant. One definition shared by the display composer and
 // the input controller so both agree on what "this quadrant" means.
 uint8_t quadrant_slot(uint8_t quadrant, const WheelAssignment& wheels,
-                     uint8_t slot_count);
-
-// Candidate-slot displacement policy (supervisor blocker fix): which slot
-// should make room for a newly heard sensor when all four are taken.
-// NEVER evicts a wheel-bound slot. Among unbound slots, chooses the one
-// not heard for the longest, and only when it has been quiet for at least
-// `quiet_ms` — a nearby chatterbox cannot evict a live candidate. Returns
-// kNoSlot when nothing may be displaced (the caller counts the sensor as
-// extra rather than tracking it). Signal strength is deliberately not an
-// input: a displacement is never an identity claim.
-uint8_t choose_displacement_slot(const SensorSlot* const* slots,
-                                 uint8_t slot_count,
-                                 const WheelAssignment& wheels,
-                                 uint32_t now_ms, uint32_t quiet_ms);
+                      const uint8_t* row_indices, uint8_t row_count);
 
 }  // namespace tpms

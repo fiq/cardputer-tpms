@@ -10,8 +10,15 @@ constexpr uint8_t kTagTpDataRequest[2] = {0x98, 0x02};
 
 }  // namespace
 
+bool diag_request_allowed(DiagRequest request) {
+  return request == DiagRequest::pressure_temperature;
+}
+
 size_t encode_tpdata_request(DiagRequest request, uint8_t* out, size_t cap) {
-  if (out == nullptr || request == DiagRequest::none || cap < 3) {
+  // FAIL CLOSED: only the allowlisted read produces bytes. A forbidden
+  // request yields no bytes at all — there is no path that stages or
+  // transmits NEW_SENSOR_INFO or WHEEL_ROTATION_DIRECTION.
+  if (out == nullptr || !diag_request_allowed(request) || cap < 3) {
     return 0;
   }
   out[0] = kTagTpDataRequest[0];
@@ -57,8 +64,8 @@ void DiagSession::cleanup_outstanding() {
 }
 
 bool DiagSession::begin_request(DiagRequest request, uint32_t now_ms) {
-  if (!enabled_ || request == DiagRequest::none) {
-    return false;
+  if (!enabled_ || !diag_request_allowed(request)) {
+    return false;  // forbidden requests never stage, even when enabled
   }
   if (state_ != DiagState::idle && state_ != DiagState::done) {
     return false;  // disabled, awaiting, expired or exhausted

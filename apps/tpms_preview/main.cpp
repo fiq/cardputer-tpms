@@ -90,6 +90,9 @@ void emit_scene(const Scene& scene) {
   std::printf("]}\n");
 }
 
+tpms::WheelAssignment kEmptyWheelsInstance;
+const tpms::WheelAssignment& kEmptyWheels = kEmptyWheelsInstance;
+
 }  // namespace
 
 int main() {
@@ -98,7 +101,8 @@ int main() {
   // 1. DISCOVER, empty.
   {
     tpms::DrawList list;
-    tpms::compose_discover(nullptr, 0, tpms::kNoCursor, 5000, &list);
+    tpms::compose_discover(nullptr, nullptr, 0, kEmptyWheels,
+                           tpms::kNoCursor, tpms::kNoCursor, 5000, &list);
     emit_scene({"discover-empty", "1. Discover — nothing yet",
                  "No sensors have been seen. The screen says so in words; "
                  "enter is a documented no-op. No wheel positions appear.",
@@ -112,8 +116,10 @@ int main() {
     s0.observe(decode_replay(kSleepPayload, -58, 1000));
     s1.observe(decode_replay(kSleepPayload, -63, 1400));
     const tpms::SensorSlot* slots[2] = {&s0, &s1};
+    const uint8_t idx2[2] = {0, 1};
     tpms::DrawList list;
-    tpms::compose_discover(slots, 2, 1, 2400, &list);
+    tpms::compose_discover(slots, idx2, 2, kEmptyWheels, 1,
+                           tpms::kNoCursor, 2400, &list);
     emit_scene({"discover", "2. Discover — candidates, signal as a hint",
                  "Rows are stable slot order, never signal-sorted. Signal "
                  "is a bar + dBm + the word hint; MISSING means no "
@@ -129,8 +135,10 @@ int main() {
     s1.observe(decode_replay(awake_payload(385, 68, 3120), -52, 2000));
     s2.observe(decode_replay(kSleepPayload, -77, 2200));
     const tpms::SensorSlot* slots[3] = {&s0, &s1, &s2};
+    const uint8_t idx3[3] = {0, 1, 2};
     tpms::DrawList list;
-    tpms::compose_discover(slots, 3, 1, 3000, &list);
+    tpms::compose_discover(slots, idx3, 3, kEmptyWheels, 1, 1, 3000,
+                           &list);
     emit_scene({"discover-awake", "3. Discover — one candidate measured",
                  "S1 carries an awake frame: FRESH word in green, real "
                  "voltage available. The other two stay MISSING with "
@@ -142,8 +150,9 @@ int main() {
     tpms::SensorSlot s1(1, tpms::SlotConfig{});
     s1.observe(decode_replay(awake_payload(385, 68, 3120), -52, 2000));
     const tpms::SensorSlot* slots[4] = {&s1, &s1, &s1, &s1};
+    const uint8_t idx1[1] = {1};
     tpms::DrawList list;
-    tpms::compose_assign(slots, 4, 1, 0, 3000, &list);
+    tpms::compose_assign(slots, idx1, 1, 0, 0, 3000, &list);
     emit_scene({"assign", "4. Assign — which wheel is S1?",
                  "The car glyph fixes orientation (FRONT at top); the "
                  "cursor highlights the wheel under selection. The "
@@ -156,10 +165,11 @@ int main() {
     tpms::SensorSlot s1(1, tpms::SlotConfig{});
     s1.observe(decode_replay(awake_payload(385, 68, 3120), -52, 2000));
     const tpms::SensorSlot* slots[4] = {&s1, &s1, &s1, &s1};
+    const uint8_t idx1[1] = {1};
     tpms::WheelAssignment wheels;
     wheels.stage(tpms::Wheel::front_left, 1);
     tpms::DrawList list;
-    tpms::compose_assign(slots, 4, 1, 0, 3000, &list);
+    tpms::compose_assign(slots, idx1, 1, 0, 0, 3000, &list);
     tpms::add_pending_banner(wheels, &list);
     emit_scene({"assign-staged", "5. Staged — nothing committed yet",
                  "The banner names the staged binding and the keys that "
@@ -172,11 +182,12 @@ int main() {
     tpms::SensorSlot s1(1, tpms::SlotConfig{});
     s1.observe(decode_replay(awake_payload(385, 68, 3120), -52, 719000));
     const tpms::SensorSlot* slots[2] = {&s1, &s1};
+    const uint8_t idxc[2] = {0, 1};
     tpms::WheelAssignment wheels;
     wheels.stage(tpms::Wheel::front_left, 1);
     wheels.confirm();
     tpms::DrawList list;
-    tpms::compose_compare(slots, 2, wheels, 0, 720000, &list);
+    tpms::compose_compare(slots, idxc, 2, wheels, 0, 720000, &list);
     emit_scene({"compare-partial", "6. Compare — one wheel bound",
                  "Unassigned wheels are empty outlines with the word "
                  "unassigned — a candidate sensor NEVER borrows a wheel "
@@ -194,6 +205,7 @@ int main() {
     s2.observe(decode_replay(kSleepPayload, -66, 719500));
     s3.observe(decode_replay(awake_payload(402, 75, 2987), -59, 719600));
     const tpms::SensorSlot* slots[4] = {&s0, &s1, &s2, &s3};
+    const uint8_t idx4[4] = {0, 1, 2, 3};
     tpms::WheelAssignment wheels;
     wheels.stage(tpms::Wheel::front_left, 1);
     wheels.confirm();
@@ -204,7 +216,7 @@ int main() {
     wheels.stage(tpms::Wheel::rear_right, 3);
     wheels.confirm();
     tpms::DrawList list;
-    tpms::compose_compare(slots, 4, wheels, 0, 720000, &list);
+    tpms::compose_compare(slots, idx4, 4, wheels, 0, 720000, &list);
     emit_scene({"compare-all", "7. Compare — four wheels, honest states",
                  "Voltage is primary in every cell. FL fresh, FR stale "
                  "(amber word), RL missing (word, battery unavailable), "
@@ -217,11 +229,12 @@ int main() {
     s1.observe(decode_replay(awake_payload(385, 68, 3120), -57, 716000));
     s1.observe(decode_replay(kSleepPayload, -57, 719600));
     const tpms::SensorSlot* slots[1] = {&s1};
+    const uint8_t idxw[1] = {1};
     tpms::WheelAssignment wheels;
     wheels.stage(tpms::Wheel::front_left, 1);
     wheels.confirm();
     tpms::DrawList list;
-    tpms::compose_wheel(slots, 1, wheels, 0, 720000, &list);
+    tpms::compose_wheel(slots, idxw, 1, wheels, 0, 720000, &list);
     emit_scene({"wheel", "8. Wheel — voltage primary",
                  "Tyre battery voltage is the large reading (the brief's "
                  "primary outcome); pressure and temperature are "
