@@ -192,3 +192,56 @@ the sibling's crash-guard/watchdog and web/Wi-Fi stack, trend
 analytics, battery percentage, a Markdown spec export. Conditions to
 revisit: a proven offline protocol implementation plus explicit owner
 approval for live diagnostics (unchanged gate).
+
+## 6. Independent plan review resolutions (2026-11-28, NeuralWatt Flex)
+
+FIX-THEN-SHIP verdict; all HIGH/MEDIUM findings resolved in the change
+artifact before implementation:
+
+1. TPMS-003 reconciliation is now explicit: MODIFIED delta RC1-RC4
+   (D1 narrowing to UI3, K2 narrowing to UI4/UI5, W10-W13 +
+   choose_displacement_slot REMOVED, K13/K14 re-targeted), task T9
+   rewrites/retires the affected TPMS-003 tests, HANDOFF records the
+   assertion changes.
+2. Redaction is sound: the redacted export drops address fields AND
+   raw event bytes (sensor identifiers are embedded in raw payloads);
+   telemetry is preserved; mapping stays deterministic by first-seen
+   order (SL8/A6).
+3. Flash churn is bounded: snapshots at most every 300 s AND
+   dirty-gated; persisted payload = pinned events + all summaries,
+   unpinned raw event bytes stay RAM/console-only; payload under
+   6 KiB (SL9/SL10). Rebase uses wrap-safe arithmetic and renders
+   session-relative ages (SL11).
+4. Acceptance map uses dedicated composite scenarios A1-A8 (no
+   duplicate keys).
+5. Stability mechanism: rows are a fixed array; evicted rows free
+   their index; the lowest free index is filled next; "first-sighting
+   order" therefore degrades to index order after reuse (documented).
+6. Eviction tie-break: equally-unheard ties evict the HIGHEST index
+   (deliberate deviation from the sibling's min() lower-eviction).
+7. Replay guarantee narrowed: identities, summaries and latest decoded
+   values restore with provenance=replay; ring counts restore as
+   exported (lossy by design going forward, lossless in transport).
+8. Identity is on-air byte order verbatim; display hex never
+   participates in identity; the address type is an opaque u8 on load
+   (only the 6-byte MAC is validated); export↔import equality is
+   tested.
+9. Firmware wiring has a recorded owner-gated manual validation path
+   (below).
+10. Store decode edge cases: CRC32 covers version + count + entries;
+    duplicate wheel entries resolve last-wins (the assignment model
+    keeps one wheel per slot); duplicate identities across wheels
+    drop the later one (first occurrence wins); count exceeding the
+    record capacity rejects the whole record (defaults).
+
+## 7. Owner-gated manual hardware validation checklist (recorded, not automatable here)
+
+1. Flash requires explicit owner approval (unchanged gate).
+2. After flash: console `sensors` lists registry rows; `assign`/`confirm`,
+   power-cycle, verify bindings restored by identity (`wheels`).
+3. Corrupt the storage blob (owner-chosen method), power-cycle, verify
+   defaults and normal function (A3 on device).
+4. `sightings export` prints JSONL; verify pinned wheels appear with
+   events; verify a later boot rebases ages (SL11 on device).
+5. Verify NVS write count stays proportional to assignment changes and
+   5-minute dirty snapshots (SL9 on device).

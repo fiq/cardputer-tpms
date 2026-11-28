@@ -92,6 +92,34 @@ deltas:
         when: a reloaded log is rebased after a device clock restart
         then: the newest loaded row renders age zero, older rows keep their spacing, and the arithmetic is wrap-safe
   - op: ADDED
+    capability: passive-telemetry
+    requirement: A bounded replayable sightings log: one summary per device (first and last seen, frame count, best, worst and last RSSI, awake flag, min and max battery) plus a bounded event ring per device retaining raw advertisement bytes, RSSI, timestamp, awake flag, decoded values and provenance. Only valuable events are stored (raw-byte change, awake change, value change, RSSI move of at least 8 dB, or a 30-second heartbeat); identical repeats bump the count only. The first event is never dropped; the ring drops the oldest interior event. Assigned sensors are pinned: larger event rings and never evicted. Device eviction when full removes the least-recently-seen UNPINNED device. The log is best-effort and can never stall the scan path.
+    scenarios:
+      - id: SL1
+        when: identical sleep frames repeat every second
+        then: the first event is kept, at most one heartbeat event per 30 seconds is added, and the count grows every frame
+      - id: SL2
+        when: RSSI moves at least 8 dB from the last stored event
+        then: a new event is stored
+      - id: SL3
+        when: a normal device exceeds its event cap
+        then: the first event is retained and the oldest interior event is dropped
+      - id: SL4
+        when: a device is pinned (wheel-bound)
+        then: its ring cap is larger and it is never the eviction victim
+      - id: SL5
+        when: the log is full of unpinned devices and a new device is seen
+        then: the least-recently-seen unpinned device is evicted; among equally least-recent devices the earliest-registered one is evicted (deterministic)
+      - id: SL6
+        when: the log is full and every device is pinned
+        then: the new device is not tracked in the log and nothing existing is lost
+      - id: SL7
+        when: a session is exported and re-imported
+        then: identities, device summaries and every exported event round-trip exactly (the replay format); the ring is lossy by design going forward, never in transport
+      - id: SL8
+        when: an export is redacted for public use
+        then: no address field survives, raw event bytes are absent (sensor identifiers are embedded in raw payloads), the mapping to synthetic locally-administered addresses is deterministic by first-seen order, and telemetry fields are preserved exactly
+  - op: ADDED
     capability: manual-diagnostics-ui
     requirement: Acceptance composites: the owner's required end-to-end behaviors proven by the host suite as multi-module scenarios.
     scenarios:
@@ -119,32 +147,6 @@ deltas:
       - id: A8
         when: the firmware image is compiled for every environment
         then: the registry, persistence adapter, sightings snapshot and console wiring compile in all three PlatformIO environments with the passive-only fitness check green (compile-verified only; on-device validation stays owner-gated, see the manual checklist in design.md)
-    requirement: A bounded replayable sightings log: one summary per device (first and last seen, frame count, best, worst and last RSSI, awake flag, min and max battery) plus a bounded event ring per device retaining raw advertisement bytes, RSSI, timestamp, awake flag, decoded values and provenance. Only valuable events are stored (raw-byte change, awake change, value change, RSSI move of at least 8 dB, or a 30-second heartbeat); identical repeats bump the count only. The first event is never dropped; the ring drops the oldest interior event. Assigned sensors are pinned: larger event rings and never evicted. Device eviction when full removes the least-recently-seen UNPINNED device. The log is best-effort and can never stall the scan path.
-    scenarios:
-      - id: SL1
-        when: identical sleep frames repeat every second
-        then: the first event is kept, at most one heartbeat event per 30 seconds is added, and the count grows every frame
-      - id: SL2
-        when: RSSI moves at least 8 dB from the last stored event
-        then: a new event is stored
-      - id: SL3
-        when: a normal device exceeds its event cap
-        then: the first event is retained and the oldest interior event is dropped
-      - id: SL4
-        when: a device is pinned (wheel-bound)
-        then: its ring cap is larger and it is never the eviction victim
-      - id: SL5
-        when: the log is full of unpinned devices and a new device is seen
-        then: the least-recently-seen unpinned device is evicted; among equally least-recent devices the earliest-registered one is evicted (deterministic)
-      - id: SL6
-        when: the log is full and every device is pinned
-        then: the new device is not tracked in the log and nothing existing is lost
-      - id: SL7
-        when: a session is exported and re-imported
-        then: identities, device summaries and every exported event round-trip exactly (the replay format); the ring is lossy by design going forward, never in transport
-      - id: SL8
-        when: an export is redacted for public use
-        then: no address field survives, raw event bytes are absent (sensor identifiers are embedded in raw payloads), the mapping to synthetic locally-administered addresses is deterministic by first-seen order, and telemetry fields are preserved exactly
   - op: MODIFIED
     capability: manual-diagnostics-ui
     requirement: The diagnostic request allowlist contains exactly PRESSURE_TEMPERATURE (TPDataRequest 35=1). NEW_SENSOR_INFO (35=2) and WHEEL_ROTATION_DIRECTION (35=3) stay documented as protocol-defined but the encoder refuses them; no code path can produce, stage or transmit them. The eight reference PT framing candidates are recorded as guidance constants only; no request bytes are ever transmitted by this firmware (the transport stays fail-closed and physically unverified).
