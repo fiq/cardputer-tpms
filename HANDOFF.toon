@@ -1,15 +1,11 @@
 session:
-  updated: 2026-11-28T06:20Z
-  status: integration_ready_software_only_physical_acceptance_pending
-  branch: task/tpms-004-registry-persistence
-  deadline: 2026-11-28T06:30:00Z
-  deadline_note: >-
-    original run deadline passed; this is the integration session's upper
-    bound — all verification below was completed before it
+  updated: 2026-11-28T07:45:20Z
+  status: merged_main_software_verified_physical_acceptance_pending
+  branch: main
   working_tree: >-
-    clean after this handoff: the owner-requested deployment additions
-    (flash target, flake app, opencode.jsonc, docs) are committed on this
-    branch in small commits; nothing dirty remains.
+    consolidated on main; implementation and deploy additions pushed;
+    merged local feature branches removed; one worktree; recovery refs
+    retained. No hardware operations performed.
 
 goal:
   current: >-
@@ -35,6 +31,12 @@ spec:
     recorded (docs + knowledge)
 
 completed:
+  - MAIN INTEGRATION COMPLETE: final task commit 2a16321 passed GitHub CI
+    (lint, tests, build, readiness, self-test); main fast-forwarded and
+    pushed. PR creation was denied by both connector and CLI credentials,
+    so the explicitly owner-authorised integration used normal Git.
+    All local implementation branches were confirmed ancestors and removed;
+    only the main worktree remains. Recovery refs are retained.
   - DEPLOY TARGETS (owner request, this session): `project deploy` added
     (`.agentic-template/bin/tpms-deploy`, registered in the dispatcher) and
     `nix run .#deploy` flake app; owner-gated (refuses without
@@ -144,14 +146,11 @@ in_progress:
   - none (all review findings fixed and re-verified)
 
 next:
-  - root integration ONLY: PR/merge to main after CI green (explicitly
-    user-authorised); this worker does not merge. No new work, no tag.
   - owner flash via the new flash target (STATIONARY ONLY, first flash):
     TPMS_ALLOW_FLASH=1 nix run .#deploy -- cardputer; manual checklist in
     design.md section 7 — bindings survive reboot, corrupt blob boots
     clean, sightings export/rebased ages, NVS write cadence, keyboard and
     display (all physically unverified)
-  - open a PR from task/tpms-004-registry-persistence when the owner is ready
 
 decisions:
   - id: bounded_registry_separate_from_bindings
