@@ -71,7 +71,7 @@ completed:
     resolve when the sensor is re-heard; console and dashboard over registry
     rows (dashboard pseudonyms only, no MACs); release applies the consumed
     registry index.
-  - BUILD/TEST: host suite 107 cases green; automated mutation driver
+  - BUILD/TEST: host suite 106 cases green; automated mutation driver
     tools/mutate.py — 15/16 mutants killed (M16 is an equivalent mutant: CRC
     covers the version byte); default, cardputer-ui and cardputer-diag
     PlatformIO environments all SUCCESS with PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core;
@@ -171,7 +171,7 @@ files_changed:
   - PROJECT_PROFILE.toon, HANDOFF.toon
 
 tests_run:
-  - 2026-11-28 host suite 107 cases green (RG1-8, RC1-4, PS1-6, SL1-11,
+  - 2026-11-28 host suite 106 cases green (RG1-8, RC1-4, PS1-6, SL1-11,
     DG1-3, UI1-8, A1-A8 composites, source-retention regression)
   - automated mutation suite 15/16 killed (M16 equivalent); full log in
     tests/host/MUTATION_LOG.md
