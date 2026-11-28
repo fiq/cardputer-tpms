@@ -21,12 +21,20 @@ DISCOVER ──enter──▶ ASSIGN ──enter,enter──▶ COMPARE ◀─�
    └──────────────── c/x page between discover · compare · diag ──▶ DIAG
 ```
 
-### DISCOVER — candidates, no wheel words
+### DISCOVER — stable browsable list over the bounded registry
 
-Rows in stable slot order (never signal-sorted): pseudonym (S0..),
-state word (FRESH/STALE/MISSING), signal bars + dBm + the word *hint*,
-and the two ages. Selected row inverted. The screen never shows a wheel
-position: a candidate is not a wheel. Empty state says so in words.
+Up to five visible rows in stable first-sighting order (never
+signal-sorted), with an N MORE count when the registry holds more and
+cursor scrolling across the whole list. Each row: pseudonym (S0..S31,
+a stable registry index), state word (FRESH/STALE/MISSING), signal bars
++ dBm, and the two ages; the strongest nearby sensor carries a `*`
+marker (signal is presentation, never identity). A wheel word appears
+ONLY on a row the operator explicitly bound (an operator-made fact);
+an unbound row never shows one. Enter on an unbound row opens ASSIGN;
+enter on a bound row opens the BIG focused sensor view. Empty state
+says so in words. The registry holds up to 32 sensors separate from the
+four wheel bindings; bindings persist by identity (address AND address
+type) across reboots.
 
 ### ASSIGN — explicit wheel identity
 
