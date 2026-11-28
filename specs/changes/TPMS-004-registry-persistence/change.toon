@@ -12,9 +12,25 @@ change:
     - DOM-001
 
 deltas:
+  - op: MODIFIED
+    capability: manual-diagnostics-ui
+    requirement: TPMS-003 reconciliation (explicit, not silent). The DISCOVER screen now lists the whole registry including wheel-bound rows, so TPMS-003 D1 (no wheel word on DISCOVER) is narrowed to UI3 (wheel word only on operator-bound rows, never on unbound rows) and TPMS-003 K2 is narrowed to UI4/UI5 (enter on an unbound row opens ASSIGN; enter on a bound row opens the BIG view). TPMS-003 W10-W13 (four-slot displacement with a 2-minute quiet threshold) and the choose_displacement_slot contract are REMOVED because the bounded 32-row registry with protected bindings removes the starvation class they mitigated; the operator release flow (K13/K14) is retained and re-targeted at registry rows (UI7). The TPMS-003 tests affected (display_discover_lists_candidates_without_wheel_words, ui_discover_select_and_enter_opens_assign, wheels_displacement_*) are rewritten or retired in this change, and every retained assertion change is recorded in HANDOFF.
+    scenarios:
+      - id: RC1
+        when: the registry lists bound and unbound rows on DISCOVER
+        then: only operator-bound rows carry a wheel word and unbound rows never do
+      - id: RC2
+        when: the operator presses enter on a bound row
+        then: the BIG focused view opens and no binding changes
+      - id: RC3
+        when: the four-slot displacement contract is queried
+        then: it no longer exists; the registry eviction policy (RG2/RG3/RG4/RG7) is the only displacement path
+      - id: RC4
+        when: the operator release flow runs against a registry row
+        then: K13/K14 semantics hold with registry bounds (staged, confirmed once, bound rows refused)
   - op: ADDED
     capability: manual-diagnostics-ui
-    requirement: A bounded sensor registry of up to 32 sensors, separate from the four wheel bindings, keyed by sensor identity (6-byte address plus BLE address type). Registry rows are stable pseudonyms in first-sighting order; a sensor bound to a wheel is never evicted; when the registry is full a newly heard sensor deterministically evicts the longest-unheard UNBOUND sensor (ties broken by lower registry index); frames beyond the bound are counted per rejected frame, never as sensor identities.
+    requirement: A bounded sensor registry of up to 32 sensors, separate from the four wheel bindings, keyed by sensor identity (6-byte address plus BLE address type, stored in on-air byte order exactly as produced by the radio adapter; display may format hex but never participates in identity). Registry rows are stable pseudonyms in first-sighting index order; evicted rows free their index for the next newcomer (indices are reused only after eviction, so a retained sensor keeps index and counters while it exists); a sensor bound to a wheel is never evicted; when the registry is full a newly heard sensor deterministically evicts the longest-unheard UNBOUND sensor (ties evict the HIGHEST index, a deliberate deviation from the sibling which evicts the lower); frames beyond the bound are counted per rejected frame, never as sensor identities.
     scenarios:
       - id: RG1
         when: more than four distinct unbound sensors are heard
@@ -54,8 +70,8 @@ deltas:
         when: a stored record is corrupted in any single field, its CRC, its magic or its version
         then: loading yields no bindings (defaults), never a crash or partial trust
       - id: PS4
-        when: assignments are loaded whose wheel value or identity is out of range
-        then: those entries are dropped and the valid rest still loads
+        when: assignments are loaded whose wheel value is out of range, whose MAC is malformed (wrong length or all zero), or which repeat a wheel or an identity
+        then: invalid entries are dropped deterministically (first occurrence wins) and the valid rest still loads; the address type is an opaque byte and is never a rejection reason
       - id: PS5
         when: observations arrive but no assignment is confirmed
         then: no save is requested (no flash churn)
@@ -64,6 +80,45 @@ deltas:
         then: exactly one save is requested for that committed change
   - op: ADDED
     capability: passive-telemetry
+    requirement: Sightings persistence to device flash is bounded and churn-safe. Snapshots are written at most once per 300 seconds AND only when new events were recorded since the last write; the persisted payload excludes unpinned devices' raw event bytes (pinned events plus all device summaries are persisted; the full unpinned raw log stays in RAM and console export only), keeping the payload under 6 KiB so traffic can never wear flash. After a reload, stored times are rebased (shifted so the newest seen becomes zero) using wrap-safe arithmetic, so ages are session-relative and never claim wall-clock truth.
+    scenarios:
+      - id: SL9
+        when: sightings change but the snapshot interval has not elapsed, or nothing changed since the last write
+        then: no write is requested
+      - id: SL10
+        when: a persisted payload is examined
+        then: it contains pinned events and summaries only, no unpinned raw event bytes, and is under 6 KiB
+      - id: SL11
+        when: a reloaded log is rebased after a device clock restart
+        then: the newest loaded row renders age zero, older rows keep their spacing, and the arithmetic is wrap-safe
+  - op: ADDED
+    capability: manual-diagnostics-ui
+    requirement: Acceptance composites: the owner's required end-to-end behaviors proven by the host suite as multi-module scenarios.
+    scenarios:
+      - id: A1
+        when: more than four active neighbours plus the owner's bound sensors are heard in one session
+        then: all sensors up to 32 are tracked, the bound sensors keep their bindings and data, and late sensors enter by evicting the longest-unheard unbound row
+      - id: A2
+        when: a session is saved and reloaded (reboot)
+        then: wheel bindings restore by identity and resolve when the sensors are re-heard
+      - id: A3
+        when: the storage record is corrupted before boot
+        then: the device boots with defaults, no bindings, and functions normally
+      - id: A4
+        when: two sensors with the same address bytes but different address types are saved and reloaded
+        then: they persist and resolve as distinct identities
+      - id: A5
+        when: an exported session is replayed
+        then: identities, summaries and latest decoded values are restored with provenance replay; ring counts are restored as exported (the ring is lossy by design)
+      - id: A6
+        when: a redacted export is inspected
+        then: no address field survives, raw event bytes are absent, the synthetic-address mapping is deterministic by first-seen order, and telemetry fields are preserved exactly
+      - id: A7
+        when: any code path is asked for a NEW_SENSOR_INFO or WHEEL_ROTATION_DIRECTION request
+        then: no bytes exist anywhere in the output (encoder, session and staging all refuse)
+      - id: A8
+        when: the firmware image is compiled for every environment
+        then: the registry, persistence adapter, sightings snapshot and console wiring compile in all three PlatformIO environments with the passive-only fitness check green (compile-verified only; on-device validation stays owner-gated, see the manual checklist in design.md)
     requirement: A bounded replayable sightings log: one summary per device (first and last seen, frame count, best, worst and last RSSI, awake flag, min and max battery) plus a bounded event ring per device retaining raw advertisement bytes, RSSI, timestamp, awake flag, decoded values and provenance. Only valuable events are stored (raw-byte change, awake change, value change, RSSI move of at least 8 dB, or a 30-second heartbeat); identical repeats bump the count only. The first event is never dropped; the ring drops the oldest interior event. Assigned sensors are pinned: larger event rings and never evicted. Device eviction when full removes the least-recently-seen UNPINNED device. The log is best-effort and can never stall the scan path.
     scenarios:
       - id: SL1
@@ -80,16 +135,16 @@ deltas:
         then: its ring cap is larger and it is never the eviction victim
       - id: SL5
         when: the log is full of unpinned devices and a new device is seen
-        then: the least-recently-seen unpinned device is evicted, deterministically
+        then: the least-recently-seen unpinned device is evicted; among equally least-recent devices the earliest-registered one is evicted (deterministic)
       - id: SL6
         when: the log is full and every device is pinned
         then: the new device is not tracked in the log and nothing existing is lost
       - id: SL7
         when: a session is exported and re-imported
-        then: summaries and events round-trip losslessly (the replay format)
+        then: identities, device summaries and every exported event round-trip exactly (the replay format); the ring is lossy by design going forward, never in transport
       - id: SL8
         when: an export is redacted for public use
-        then: no original address survives, the mapping to synthetic locally-administered addresses is deterministic by first-seen order, and telemetry fields are preserved exactly
+        then: no address field survives, raw event bytes are absent (sensor identifiers are embedded in raw payloads), the mapping to synthetic locally-administered addresses is deterministic by first-seen order, and telemetry fields are preserved exactly
   - op: MODIFIED
     capability: manual-diagnostics-ui
     requirement: The diagnostic request allowlist contains exactly PRESSURE_TEMPERATURE (TPDataRequest 35=1). NEW_SENSOR_INFO (35=2) and WHEEL_ROTATION_DIRECTION (35=3) stay documented as protocol-defined but the encoder refuses them; no code path can produce, stage or transmit them. The eight reference PT framing candidates are recorded as guidance constants only; no request bytes are ever transmitted by this firmware (the transport stays fail-closed and physically unverified).
@@ -232,30 +287,51 @@ acceptance:
   - scenario: UI8
     test_id: host/display_discover_big_within_bounds
     layer: unit
-  - scenario: RG2
-    test_id: host/acceptance_late_sensor_enters_full_registry
+  - scenario: A1
+    test_id: host/acceptance_many_neighbors_bounds_preserved
     layer: acceptance
-  - scenario: RG4
-    test_id: host/acceptance_bound_preserved_among_many
-    layer: acceptance
-  - scenario: PS1
+  - scenario: A2
     test_id: host/acceptance_reboot_restores_bindings
     layer: acceptance
-  - scenario: PS3
+  - scenario: A3
     test_id: host/acceptance_corrupt_storage_boots_clean
     layer: acceptance
-  - scenario: RG6
+  - scenario: A4
     test_id: host/acceptance_identity_types_persist_distinctly
     layer: acceptance
-  - scenario: SL7
-    test_id: host/acceptance_replay_reconstructs_registry
+  - scenario: A5
+    test_id: host/acceptance_replay_restores_identities_and_summaries
     layer: acceptance
-  - scenario: SL8
+  - scenario: A6
     test_id: host/acceptance_redacted_export_is_public_safe
     layer: acceptance
-  - scenario: DG1
+  - scenario: A7
     test_id: host/acceptance_no_forbidden_request_bytes
     layer: acceptance
+  - scenario: A8
+    test_id: pio/all_environments_compile_with_new_modules
+    layer: integration
+  - scenario: SL9
+    test_id: host/sightings_snapshot_gated_by_interval_and_dirty
+    layer: unit
+  - scenario: SL10
+    test_id: host/sightings_persisted_payload_excludes_unpinned_raw
+    layer: unit
+  - scenario: SL11
+    test_id: host/sightings_rebase_is_wrap_safe
+    layer: unit
+  - scenario: RC1
+    test_id: host/display_bound_row_carries_wheel_word_only
+    layer: unit
+  - scenario: RC2
+    test_id: host/ui_enter_bound_opens_big
+    layer: unit
+  - scenario: RC3
+    test_id: host/registry_full_evicts_longest_unheard_unbound
+    layer: unit
+  - scenario: RC4
+    test_id: host/ui_release_registry_row
+    layer: unit
 
 tasks:
   - id: T1
@@ -282,6 +358,9 @@ tasks:
   - id: T8
     slice: ADR-004, docs, profile, wiki, handoff
     status: pending
+  - id: T9
+    slice: Reconcile TPMS-003 delivered tests (discover wheel words, enter-on-bound, displacement retirement) per RC1-RC4
+    status: pending
 
 non_goals:
   - any GATT connection, subscription, write or request transmission, including the PT read and the eight reference framings
@@ -290,7 +369,8 @@ non_goals:
   - keyboard driver changes, hardware validation, flashing, release or tag
 
 risks:
-  - firmware persistence and sightings snapshot are compile-verified only; NVS blob writes are physically unverified and stay owner-gated before any flash
-  - sightings flash snapshots bounded to 30 s and only when dirty, but wear is not measured on hardware
+  - firmware persistence and sightings snapshot are compile-verified only; NVS blob writes are physically unverified and stay owner-gated before any flash (manual validation checklist in design.md section 6)
+  - sightings flash snapshots are bounded (300 s minimum interval, dirty-gated, pinned-only raw bytes, under 6 KiB) but wear is not measured on hardware
   - the sibling repository is actively changing; only its ADR-0003/0004 and current app sources were reviewed (2026-11-28), no session interaction
-  - redaction protects addresses, not the telemetry itself; raw bytes could in principle encode identifying counters, so public exports must still be owner-reviewed
+  - the redacted export removes address fields AND raw event bytes (sensor identifiers are embedded in raw payloads); telemetry alone is retained, and any further public use still needs owner review
+  - reloaded ages are session-relative after a rebase (newest becomes zero); they are never wall-clock claims
