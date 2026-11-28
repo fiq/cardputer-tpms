@@ -298,6 +298,22 @@ decisions:
       - core/src/diagnostic.cpp
       - .agents/knowledge/contracts/CON-001-tesla-tpms-protocol-evidence.md
     consequence_if_changed: a live path could be assumed to exist
+  - id: device_deploy_targets_owner_gated
+    decision: one deploy contract (project deploy; the nix wrapper routes through it) with two gate layers — the script refuses without TPMS_ALLOW_FLASH=1, and OpenCode harness permissions (opencode.jsonc) put an ask rule on deploy/upload/pio/esptool shell commands
+    reason:
+      - deployment_target is the device flash; flashing is a physical, owner-owned action
+      - an in-repo variable alone is advisory because an agent shares the owner's shell; the ask layer makes agent-run flash-shaped shell commands wait for a human decision, and non-interactive sessions reject them instead of running
+      - the harness layer is best-effort command-text matching, not a security boundary; the script gate and stationary-only rule remain primary
+      - the script gate still informs users exactly which variable to set and how to rerun
+      - the owner's exact board revision is unverified (cardputer_unit_revision); first flash is stationary only
+    confidence: high
+    status: active
+    validation:
+      - .agentic-template/bin/tpms-deploy
+      - opencode.jsonc
+      - tools/tests/test_flash_gate.py
+      - docs/runbooks/firmware-build.md section 8
+    consequence_if_changed: agent sessions could flash or probe the device without owner approval
 
 unknowns:
   - id: vcsec_framing_unknown

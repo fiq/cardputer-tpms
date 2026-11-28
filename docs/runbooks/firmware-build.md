@@ -148,13 +148,55 @@ No Wi-Fi, cloud, Tesla API, GATT, writes, bonding or enrolment exist anywhere in
 function in the repo rejects connection/client call sites under `firmware/`,
 `apps/`, `core/` and `tools/`.
 
-## 8. Monitor — REQUIRES OWNER APPROVAL — FLASHING GATED
+## 8. Deploy targets — owner-gated (two layers)
 
-**Do not run this in agent sessions.** Flashing and serial-port access require
-explicit owner approval. There is intentionally no upload command in this
-runbook.
+**Do not run this in agent sessions.** Flashing is a physical, owner-owned
+action. The gate has two layers because an in-repo variable alone is only
+advisory — an agent shares the owner's shell and could set it:
 
-For the owner, after approval only:
+1. **Script gate** — the deploy target refuses (exit 2) unless
+   `TPMS_ALLOW_FLASH=1` is set, and the refusal message says exactly which
+   variable to set and how to rerun.
+2. **Harness permission** — `opencode.jsonc` marks shell commands matching
+   `*deploy*`, `*upload*`, `pio *` and `esptool*` as `ask`: an OpenCode agent
+   session is prompted for a human decision before running them, and
+   non-interactive sessions reject the command instead. This layer is
+   best-effort command-text matching, not a security boundary (indirect or
+   obfuscated commands can bypass it); the script gate above stays primary.
+
+The canonical deploy contract is one command:
+
+```sh
+# inside the repository; arguments pass through to the PlatformIO target
+.agentic-template/bin/project deploy cardputer
+.agentic-template/bin/project deploy cardputer-ui --port /dev/ttyACM0
+.agentic-template/bin/project deploy cardputer-diag --monitor
+```
+
+`nix run .#deploy` is a convenience wrapper that routes through the same
+contract (it executes `project deploy "$@"`); it is not a second path.
+
+With the owner's variable set, what runs: a build of the selected PlatformIO
+environment, then `pio run -e <env> -t upload`, and with `--monitor` the
+115200 serial monitor afterwards.
+
+Available environments (`firmware/platformio.ini`):
+
+| Environment | Surface |
+|---|---|
+| `cardputer` | passive-only default (no display, no keyboard, no diagnostics) |
+| `cardputer-ui` | + display, keyboard, dashboard |
+| `cardputer-diag` | + diagnostic allowlist surface (live use remains approval-gated) |
+
+Safety reminders (see HANDOFF.toon risks and the design.md hardware checklist):
+
+- **First flash is STATIONARY ONLY** — parked, or a spare sensor off the wheel;
+  never while driving.
+- The owner's exact board revision is unverified
+  (`unknowns.cardputer_unit_revision`); confirm the board marking before the
+  first flash.
+
+Equivalent direct PlatformIO invocation, for the owner only, after approval:
 
 ```sh
 cd firmware

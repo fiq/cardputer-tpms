@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Flash-gate seatbelt, harness layer. The PRIMARY gate is the script's
+  // TPMS_ALLOW_FLASH=1 requirement (.agentic-template/bin/tpms-deploy); an
+  // in-repo variable is only advisory because an agent shares the owner's
+  // shell and could set it. These rules add a second layer: shell commands
+  // that look flash-shaped prompt the human before the agent may run them.
+  //
+  // Documented behaviour and limits (opencode.ai/v2/docs/permissions) — this
+  // is best-effort matching, NOT a security boundary:
+  // - rules match the scanner-produced shell command text with simple
+  //   wildcards; obfuscated or indirect commands can bypass them;
+  // - "ask" waits for a human decision in the OpenCode client; in
+  //   non-interactive sessions an unanswered "ask" rejects the command
+  //   instead of running it;
+  // - the last matching rule wins; everything not matched keeps the base
+  //   allow policy.
+  "permissions": [
+    { "action": "shell", "resource": "*deploy*", "effect": "ask" },
+    { "action": "shell", "resource": "*upload*", "effect": "ask" },
+    { "action": "shell", "resource": "pio *", "effect": "ask" },
+    { "action": "shell", "resource": "esptool*", "effect": "ask" },
+    { "action": "shell", "resource": "*esptool*", "effect": "ask" }
+  ]
+}

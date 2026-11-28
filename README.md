@@ -29,7 +29,7 @@ state, `TPMS-BRIEF.md` for the project intent and acceptance contract, and
 - `KICKOFF.md` — the run's instructions
 - `specs/` — living capabilities, in-flight change `TPMS-001`, archive
 - `docs/intake/` — pinned external evidence (Synacktiv slide, gist schema, board revision)
-- `docs/runbooks/` — firmware build runbook (build-only; flashing gated)
+- `docs/runbooks/` — firmware build + deploy runbook (deploy targets; flashing owner-gated)
 - `docs/product/ui-information-architecture.md` — UI design, gated on live voltage
 - `docs/decisions/` — ADRs
 - `docs/wiki/` — method (inherited) and product (this project) pages
@@ -60,7 +60,9 @@ python3 tools/tpms_capture.py capture --duration 60   # passive BlueZ scan (lesc
 ```
 
 Firmware: `TPMS_BUILD_FIRMWARE=1 .agentic-template/bin/project build`
-(see `docs/runbooks/firmware-build.md`; build only — flashing is gated).
+(see `docs/runbooks/firmware-build.md`; build only). Deploy to the device:
+`.agentic-template/bin/project deploy cardputer` — owner-gated, two layers
+(script variable + OpenCode permission ask).
 
 ## Run with containers
 
@@ -85,6 +87,7 @@ compose file intentionally defines no services, and `project image` /
 | Variable | Purpose |
 |---|---|
 | `TPMS_BUILD_FIRMWARE=1` | include the ESP32-S3 cross-compile in `project build` |
+| `TPMS_ALLOW_FLASH=1` | owner approval required by `project deploy`; agents are separately held at the OpenCode permission layer |
 | `PLATFORMIO_CORE_DIR` | writable PlatformIO cache (default `/tmp/opencode/pio-core`) |
 
 No secrets are required. No `.env` is used.
@@ -92,8 +95,12 @@ No secrets are required. No `.env` is used.
 ## Infrastructure and deployment state
 
 - Local topology: Nix dev shell; host build via CMake; device build via PlatformIO.
-- Deployment target: the Cardputer's flash — **gated on explicit owner
-  approval**; nothing in this repository flashes or uploads.
+- Deployment target: the Cardputer's flash. One deploy contract:
+  `project deploy` (`nix run .#deploy` routes through it). Two gate layers:
+  the script refuses without `TPMS_ALLOW_FLASH=1` (and says so), and
+  `opencode.jsonc` harness permissions prompt a human for flash-shaped
+  agent-run shell commands (best-effort matching, not a security boundary —
+  see `docs/runbooks/firmware-build.md` section 8).
 - IaC: not applicable.
 - CI (`.github/workflows/ci.yml`) runs check, lint, test, build, ready and
   self-test through repository commands only.
