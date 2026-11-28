@@ -1,7 +1,7 @@
 change:
   id: TPMS-004
   title: Bounded sensor registry, identity persistence, replayable sightings, diagnostic allowlist reconcile
-  status: delivered
+  status: proposed
   intent: Replace the four-candidate bottleneck with a bounded 32-sensor registry separate from the four wheel bindings (stable identity, assigned sensors protected, fair deterministic eviction, UI candidate browsing); persist wheel assignments by sensor identity (address AND address type) with a versioned, corruption-safe record over an injectable storage adapter and no flash-write churn; keep a bounded replayable sightings log (raw bytes, RSSI, timestamps, provenance, counts; assigned sensors pinned; redaction on public export); and reconcile the diagnostic schema so NEW_SENSOR_INFO is excluded from any request allowlist, PT framing stays reference guidance and only the typed WheelUnitInfo decode exists with no unverified request transmission. MicroPython sibling guidance (ADR-0003/0004, state.py, sightings.py, gatt.py, scrub tool) reviewed read-only and adapted to the existing C++ journey IA (explicit confirm and undo, large legible voltage, signal-as-hint, field ages, no false identity). Passive scanner, dashboard, keyboard and the current C++ architecture preserved; diagnostics remain safely unavailable.
   audience_level: developer
   relates_to:
@@ -260,28 +260,28 @@ acceptance:
 tasks:
   - id: T1
     slice: SensorIdentity + SensorRegistry (eviction, protection, stability)
-    status: done
+    status: pending
   - id: T2
     slice: WheelAssignment over registry indices + AssignmentStore (versioned, CRC, adapter)
-    status: done
+    status: pending
   - id: T3
     slice: Sightings log (rings, pinning, export/replay, redaction)
-    status: done
+    status: pending
   - id: T4
     slice: Diagnostic allowlist reconcile (refuse NEW_SENSOR_INFO, PT framing guidance)
-    status: done
+    status: pending
   - id: T5
     slice: DISCOVER stable list + BIG view + controller browsing
-    status: done
+    status: pending
   - id: T6
     slice: Firmware wiring (registry, persistence adapter, sightings snapshot, console, dashboard)
-    status: done
+    status: pending
   - id: T7
     slice: Automated mutation driver + mutation evidence
-    status: done
+    status: pending
   - id: T8
     slice: ADR-004, docs, profile, wiki, handoff
-    status: done
+    status: pending
 
 non_goals:
   - any GATT connection, subscription, write or request transmission, including the PT read and the eight reference framings
