@@ -348,3 +348,51 @@ TEST_CASE("host/ui_release_refuses_bound_and_out_of_range", ui_release_refuses) 
   return true;
 }
 }  // namespace
+
+TEST_CASE("host/ui_enter_bound_opens_big", ui_enter_bound_opens_big) {
+  // RC2/UI5: enter on a wheel-bound row opens the BIG focused view and
+  // changes no binding.
+  UiController ui;
+  map_rows(ui, 3);
+  CHECK(ui.console_stage(Wheel::front_left, 1, 3));
+  CHECK(ui.console_confirm());
+  ui.key(UiKey::down, 3);  // select row 1 (the bound row)
+  CHECK(ui.selected() == 1);
+  ui.key(UiKey::enter, 3);
+  CHECK(ui.mode() == UiMode::wheel);
+  CHECK(ui.wheel_slot() == 1);
+  CHECK(ui.wheels().slot_of(Wheel::front_left) == 1);
+  CHECK(ui.wheels().assigned_count() == 1);
+  return true;
+}
+
+TEST_CASE("host/ui_release_stays_on_its_registry_row", ui_release_stays_row) {
+  // Staged releases hold the REGISTRY INDEX resolved at stage time: a row
+  // shift between stage and confirm can never free a different sensor.
+  UiController ui;
+  const uint8_t rows_before[3] = {0, 1, 2};
+  ui.set_row_map(rows_before, 3);
+  CHECK(ui.stage_release(1, 3));
+  CHECK(ui.pending_release_index() == 1);
+  // Rows shifted: index 1 is gone, positions now map to {0, 2, 3}.
+  const uint8_t rows_after[3] = {0, 2, 3};
+  ui.set_row_map(rows_after, 3);
+  CHECK(!ui.has_pending_release());  // stale staging dropped, never retargeted
+  CHECK(ui.consume_confirmed_release() == tpms::kNoRegistryIndex);
+
+  // And when the staged INDEX survives at a new position, confirm frees
+  // THAT index (not the stale position): {0,1,2} -> {2,1,0} keeps index 1
+  // at position 1 here, so use {0,1,2} -> {0,2,1}: index 1 moves to
+  // position 2 while position 1 now holds index 2.
+  UiController ui2;
+  const uint8_t before2[3] = {7, 8, 9};  // positions differ from indices
+  ui2.set_row_map(before2, 3);
+  CHECK(ui2.stage_release(1, 3));  // stage INDEX 8 at position 1
+  const uint8_t after2[3] = {7, 9, 8};
+  ui2.set_row_map(after2, 3);
+  CHECK(ui2.has_pending_release());
+  CHECK(ui2.pending_release() == 2);       // banner follows the index
+  ui2.key(UiKey::enter, 3);                // confirm
+  CHECK(ui2.consume_confirmed_release() == 8);  // the staged INDEX, not position
+  return true;
+}

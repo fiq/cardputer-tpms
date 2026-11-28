@@ -1,234 +1,207 @@
 session:
-  updated: 2026-11-27T22:10Z
-  status: tpms_003_ux_delivered_host_tested_keyboard_compile_only
-  branch: task/tpms-003-ux
-  deadline: 2026-11-27T22:53:15Z
-  deadline_note: absolute upper bound, not a target
+  updated: 2026-11-28T05:15Z
+  status: tpms_004_registry_persistence_sightings_delivered_host_tested_firmware_compiled
+  branch: task/tpms-004-registry-persistence
+  deadline: 2026-11-28T05:23:56Z
+  deadline_note: absolute upper bound; final ten minutes reserved for regression and handoff
 
 goal:
   current: >-
-    TPMS-003 UX (owner-directed): journey IA delivered and host-tested —
-    discover/assign/wheel/compare/diag with explicit wheel identity,
-    two-enter confirm, one-level undo, signal-as-hint-only, measurement age
-    separate from packet age, unavailable words everywhere, voltage
-    primary; Cardputer keyboard wired through the official M5Cardputer SDK
-    (TCA8418 on Adv) with edge-debounced keys — COMPILE-VERIFIED ONLY,
-    physically unverified, not ready; interactive mockup page at
-    docs/preview/index.html built from the same DrawOps
+    TPMS-004 (owner-directed, sibling MicroPython guidance adapted): bounded
+    32-sensor registry separate from the four wheel bindings (stable identity
+    = address AND address type, assigned sensors protected, deterministic
+    longest-unheard-unbound eviction, UI candidate browsing); wheel
+    assignments persisted by identity in a versioned CRC record over an
+    injectable adapter with corruption-safe defaults and change-gated writes;
+    bounded replayable sightings (raw bytes, RSSI, timestamps, provenance,
+    counts; pinned wheels; dirty+300 s gated flash snapshots; redaction on
+    public export); diagnostic allowlist reconciled (NEW_SENSOR_INFO 35=2 and
+    WHEEL_ROTATION_DIRECTION 35=3 unencodable, PT framings guidance only, no
+    transmission). DISCOVER is a stable browsable list with N MORE, a
+    strongest marker and wheel words only on operator-bound rows; the BIG
+    focused view opens on bound rows. Passive scanner, dashboard, keyboard
+    and the C++ architecture preserved.
 
 spec:
-  path: specs/changes/TPMS-003-ux
-  status: change.toon + proposal.md + design.md written and validated
-    (CHANGES OK); capability manual-diagnostics-ui (registered by
-    TPMS-002); ADR-003 recorded
+  path: specs/changes/TPMS-004-registry-persistence
+  status: change.toon + proposal.md + design.md validated (CHANGES OK); change
+    status proposed (not delivered) until supervisor verification; ADR-004
+    recorded (docs + knowledge)
 
 completed:
-  - INDEPENDENT IMPLEMENTATION REVIEW (NeuralWatt Flex, foreground) found
-    a real HIGH bug: the release flow was a SILENT NO-OP — enter/confirm
-    cleared pending_release_ (destroying the slot number) before the
-    firmware's consume could read it, while reporting success; the host
-    test had encoded the broken contract. FIXED with a confirmed-flag
-    contract (stage sets pending; enter/confirm set release_confirmed_;
-    consume_confirmed_release() is the single consumer, the slot number
-    survives until applied; K13 rewritten to the real contract); cosmetic
-    findings also fixed (console release validates the slot exists and
-    holds a sensor; released holes are skipped in slots/candidates
-    listings). Verdict before fix: FIX-THEN-SHIP; all findings addressed
-    and re-verified green
-  - SUPERVISOR REVIEW ROUND 2 (all findings fixed): the starvation-free
-    claim was WRONG and is retracted — W10 proves four fresh unbound
-    neighbors still block a late real sensor; the user-facing fix is
-    OPERATOR-CONTROLLED RELEASE: 'r' on DISCOVER (or console `release
-    <slot>`) stages freeing an unbound slot, enter/confirm applies
-    (K13/K14 host-tested, mutation M10; bound slots refused); the
-    requirement is recorded as bounded-with-manual-recovery, NOT complete
-    starvation-freedom (ADR-003, change.toon wording updated);
-    gExtraSensors relabelled to gUntrackedFrames — it counts rejected
-    FRAMES, not unique sensors (console + JSON say frames); cross-task
-    sync hardened: dropped-frames read via mux-guarded helper,
-    gScanComplete is a volatile flag consumed on the loop task, the BLE
-    callback never blocks (enqueue only, portMUX held for a bounded copy)
-  - TEST-INFRASTRUCTURE DEFECT FOUND AND FIXED (supervisor-driven re-check):
-    tests/host/main.cpp capped registration at 64 cases and silently
-    dropped the rest — five tests (incl. key edges and both release tests)
-    had NEVER RUN and earlier green claims for them were vacuous; the cap
-    is now 256 with a LOUD harness failure on overflow; all 69 cases
-    run green; mutation M10 was only observable after this fix
-  - SUPERVISOR BLOCKER FIXES (independent review): (1) slot starvation —
-    bounded candidate displacement via core
-    choose_displacement_slot (W10-W13 host-tested, mutation M9): a
-    wheel-bound slot is NEVER evicted, an unbound slot only after 2
-    minutes quiet, extra sensors beyond four are counted (console +
-    JSON), never merged, never assigned by signal; (2) blocking scan —
-    replaced the 5s blocking two-argument start() with the installed
-    NimBLE 1.4.x ASYNCHRONOUS overload start(duration, scanCompleteCB,
-    is_continue) (NimBLEScan.h line 65): loop stays responsive for
-    keyboard/console/dashboard; scan is still passive-only
-    (setActiveScan(false)); (3) cross-task races — the BLE callback now
-    only decodes and enqueues into a bounded ring under a portMUX; ALL
-    slot/controller/serial mutation happens on the loop task (dropped
-    frames counted); wheel assignments are RAM/SESSION-ONLY and every
-    surface says so (no persistence claim)
-  - TPMS-003 core: WheelAssignment (stage/confirm/cancel/undo, evict on
-    rebind, clear-all), UiController journey state machine (K1-K12),
-    KeyEdges rising-edge debouncer (KE1: held key fires once), five-screen
-    display composer with signal bars, car glyph, state strips and
-    always-visible controls (D1-D11)
-  - core honesty fix: Status.last_measurement added — a sleep frame after
-    an awake frame no longer erases measured values (report + UI render
-    from the last measurement; found by a red test, mutation-proven)
-  - layout bounds test D11 + mutation M8 after the supervisor found the
-    clipped footer in Chromium rendering; all screens verified within
-    240x135 including worst-case long values and the staged banner
-  - mutations M1-M8 recorded in MUTATION_LOG.md (undo, two-enter, v1
-    false-association regression, state word, ages, bars monotonic,
-    footer clip)
-  - preview tool + redesigned interactive mockup page
-    (docs/preview/index.html): dark terminal aesthetic, journey playback
-    with key buttons and mapped keyboard keys, all screens from the real
-    DrawOps, dashboard mock, honest diag section; regenerated after each
-    change; supervisor asked to refresh
-  - firmware: keyboard adapter over the official M5Cardputer SDK
-    (published 1.0.x KeysState mapped from word chars + hid_keys; master
-    API difference documented), display executor on M5Cardputer.Display
-    with diff repaint, console routed through the same controller,
-    dashboard JSON with wheel/ages/rssi/pending + accessible word+colour
-    page
-  - builds: host suite green (67 cases), pio default/cardputer-ui/
-    cardputer-diag all SUCCESS (RAM 13.3%, flash 24.7% on ui);
-    lint/test/check/check-changes/check-knowledge/passive-only all green
-  - independent plan review (NeuralWatt Flex, foreground): 10 findings
-    (1 blocker: compare key conflict) — all resolved and recorded in
-    specs/changes/TPMS-003-ux/design.md section 11
-  - ADR-003 + knowledge entry; ui-information-architecture.md rewritten
-    to the journey IA; TPMS-002 change artifact backfilled (delegated to
-    a Flex subagent, validated, committed)
+  - INDEPENDENT PLAN REVIEW (NeuralWatt Flex, foreground, glm-5.3-flash):
+    FIX-THEN-SHIP with 3 HIGH + 7 MEDIUM + 3 LOW findings. All fixed in the
+    spec BEFORE implementation: explicit TPMS-003 reconciliation deltas
+    RC1-RC4 (D1 narrowed to UI3, K2 narrowed to UI4/UI5, W10-W13 and
+    choose_displacement_slot REMOVED, K13/K14 re-targeted, task T9), sound
+    redaction (address fields AND raw bytes dropped on public export),
+    bounded flash churn (300 s + dirty gating, pinned-only raw, <6 KiB,
+    persist events capped at 24, pinned devices capped at 4), acceptance
+    composites A1-A8, stability mechanism, tie-break, store CRC range and
+    duplicate policy, identity byte-order, manual hardware checklist.
+  - INDEPENDENT CODE INSPECTION (NeuralWatt Flex, glm-5.3-flash, read-only):
+    12 findings including 1 BLOCKER (quadrant_slot declaration mismatch),
+    1 HIGH (release stored a position instead of the resolved index) and 4
+    MEDIUM (rebase wrap, persist pinned cap, source round-trip asymmetry,
+    EMA never updated). ALL FIXED before tests/integration: release now
+    resolves the registry index at stage time and revalidates on row-map
+    change; provenance preserved verbatim (source-retention defect found
+    by the supervisor was fixed with reading.frame.source + regression test
+    + mutation M18); protected-by-default when no binding probe is
+    installed (fail closed); persist caps; unpin ring trim; cursor clamps;
+    console confirm refuses while a binding is staged.
+  - CORE: registry.h/cpp (kRegistryMax 32, SensorIdentity, deterministic
+    eviction, fail-closed protection probe, display-only EMA RSSI, strongest
+    marker), assignment_store.h/cpp (TPAS v1 + CRC32 + strict validation +
+    in-memory-adapter testability), sightings.h/cpp (two tiers, pinned rings
+    6/64, persist window 24, heartbeat 30 s, RSSI delta 8 dB, wrap-safe
+    rebase, persist 32 B summaries + 14 B event headers), diag allowlist
+    (exactly pressure_temperature; forbidden values refused at encoder and
+    session), wheels over registry indices (quadrant_slot row-map signature;
+    displacement contract deleted), UI controller row map + enter-on-bound
+    BIG + release index resolution, display stable list (5 visible rows,
+    N MORE, scrolling, strongest marker, wheel words only when bound) and
+    the BIG focused view.
+  - FIRMWARE: main.cpp wired to the registry; NimBLE identity via
+    getNative()+getType() copied verbatim; NVS Preferences adapter for
+    assignments (write only on committed change, dangling identities
+    preserved); LittleFS sightings file (mounted with begin(false) — NEVER
+    formatted on mount failure; unavailable storage is reported and live
+    monitoring continues); dirty + 300 s snapshot cadence; stored bindings
+    resolve when the sensor is re-heard; console and dashboard over registry
+    rows (dashboard pseudonyms only, no MACs); release applies the consumed
+    registry index.
+  - BUILD/TEST: host suite 107 cases green; automated mutation driver
+    tools/mutate.py — 15/16 mutants killed (M16 is an equivalent mutant: CRC
+    covers the version byte); default, cardputer-ui and cardputer-diag
+    PlatformIO environments all SUCCESS with PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core;
+    passive-only static check PASS; lint OK.
+  - T9: TPMS-003 delivered tests reconciled — W10-W13 displacement tests
+    retired (RC3, registry eviction tests replace them), D1 narrowed to
+    UI3/RC1, K2 narrowed to UI4/UI5, and new tests for enter-on-bound BIG,
+    release index resolution, forbidden diag values, unset identity,
+    strongest marker, 5-row window/N MORE/scroll/bounds.
 
 in_progress:
-  - none
+  - final independent implementation review dispatched (NeuralWatt Flex,
+    read-only); findings to be fixed before handoff closes
 
 next:
-  - independent implementation review of the final tree was dispatched at
-    the deadline; if findings arrive, fix and re-run the gate stack
-  - physical validation remains owner-gated and STATIONARY ONLY: keyboard
-    driver, board detection (devkitc-1 fallback), display rendering and
-    the TCA8418 reader are all unverified on hardware
-  - assignment is session-only (no persistence) — revisit with owner
-  - open a PR from task/tpms-003-ux when the owner is ready
+  - supervisor verification; change status proposed -> delivered only then
+  - first hardware session (owner-gated, STATIONARY ONLY): manual checklist
+    in design.md section 7 — bindings survive reboot, corrupt blob boots
+    clean, sightings export/rebased ages, NVS write cadence, keyboard and
+    display (all physically unverified)
+  - open a PR from task/tpms-004-registry-persistence when the owner is ready
 
 decisions:
-  - id: journey_ia_explicit_wheel_identity
+  - id: bounded_registry_separate_from_bindings
     summary: >-
-      five-screen journey (discover/assign/wheel/compare/diag); unassigned
-      wheels are empty outlines — a candidate sensor never borrows a wheel
-      position; signal is a bar + dBm + the word hint, never identity
-  - id: keyboard_first_official_sdk_unverified
+      32 occupied rows max, stable index pseudonyms (reuse only after
+      eviction), bindings address registry indices; when full the
+      longest-unheard UNBOUND row is evicted, ties evict the HIGHEST index;
+      bound rows are never evicted; fail-closed protection if the probe is
+      missing; untracked frames counted per frame
+  - id: identity_is_address_and_type
     summary: >-
-      Cardputer keyboard via the official M5Cardputer SDK (TCA8418 reader
-      on Adv selected by board detection); edge-debounced through the
-      host-tested KeyEdges; COMPILE-VERIFIED ONLY — board detection on the
-      devkitc-1 fallback target is an open unknown; DIAG says so; not ready
-  - id: voltage_primary_word_plus_colour
+      SensorIdentity = 6 on-air bytes (NimBLE getNative) + opaque BLE address
+      type; the all-zero identity is the unset sentinel and is refused;
+      display hex never participates in identity
+  - id: assignments_persist_versioned_crc_adapter
     summary: >-
-      tyre battery voltage is the largest reading everywhere (brief's
-      primary outcome); every state is a word plus a colour; unavailable
-      is a word smaller than any value
-  - id: two_enter_confirm
+      TPAS v1 record {magic, version, count, wheel/type/addr per binding,
+      CRC32}; ANY corruption yields defaults (never partial trust); invalid
+      entries dropped deterministically (first occurrence wins); writes only
+      on committed change; dangling identities preserved across saves
+  - id: sightings_bounded_pinned_replayable
     summary: >-
-      assignment stages on the first enter (banner) and confirms on the
-      second; esc cancels before exiting; u undoes the last confirmed
-      change from any mode
-  - id: last_measurement_retention
+      summaries always, event rings 6 normal / 64 pinned; valuable events
+      only (raw/awake/value change, >=8 dB, 30 s heartbeat); first event
+      kept, oldest interior dropped; pinned never evicted, least-recent
+      unpinned evicted; persist pinned events (most recent 24, at most 4
+      devices) + all summaries, dirty + 300 s gated, <6 KiB; provenance
+      preserved verbatim; rebase is session-relative and wrap-safe
+  - id: diag_allowlist_pressure_temperature_only
     summary: >-
-      Status.last_measurement added to the frozen state contract: sleep
-      frames update heard-ness but never erase measured values
-  - id: mutation_m8_bounds
+      exactly TPDataRequest 35=1 encodable; NEW_SENSOR_INFO 35=2 (enrolment
+      public-key reply) and WHEEL_ROTATION_DIRECTION 35=3 refused at encoder,
+      session and staging; the eight reference PT framings are documentation
+      only; the transport stays fail-closed, live use needs a proven offline
+      protocol AND explicit owner approval
+  - id: discover_stable_list_big_view
     summary: >-
-      every screen's every op must fit 240x135 (D11); the clipped-footer
-      regression the supervisor found in Chromium is now mutation-guarded
+      five visible rows in stable first-sighting order (never signal-sorted),
+      N MORE, cursor scrolling, '*' strongest-nearby marker, wheel word only
+      on operator-bound rows; enter on an unbound row opens ASSIGN, on a
+      bound row the BIG focused view; two-enter confirm, undo, release and
+      all honesty rules retained
 
 risks:
-  - CANDIDATE MANAGEMENT IS NOT STARVATION-FREE (exact limitation): four
-    fresh unbound neighbors can hold all four slots; recovery is manual
-    (r / release, staged+confirmed); untracked-frame counts are per
-    rejected frame, not unique sensors
-  - keyboard + display physically unverified; M5 board detection on the
-    generic devkitc-1 build target may not select the TCA8418 reader
-    (published SDK selects by board id); the serial log and DIAG screen
-    state this honestly
-  - published M5Cardputer 1.0.x KeysState differs from master (no arrow
-    booleans); the adapter maps word chars + hid_keys and documents the
-    master difference
-  - no awake real frame exists anywhere in the evidence; every preview
-    value is synthetic and labelled
-  - assignment is session-only; a reboot clears bindings
-  - pre-existing advisory wiki drift in docs/wiki/method/why-this-not-a-skill.md
-    (template-era, out of scope)
+  - firmware persistence, sightings snapshots, NVS/LittleFS behaviour and the
+    manual checklist are COMPILE-VERIFIED ONLY; physically unverified; first
+    flash remains owner-gated and STATIONARY ONLY
+  - sightings snapshots bounded (300 s + dirty, pinned-only raw, <6 KiB) but
+    flash wear is not measured on hardware
+  - redaction drops addresses and raw bytes from public exports; telemetry
+    retains pressure/temperature/voltage which may still be identifying in
+    combination — owner review before publishing
+  - reloaded ages are session-relative after rebase (newest = 0), never
+    wall-clock claims
+  - the sibling repository is actively changing and was reviewed read-only
+    (2026-11-28); no session interaction, no files changed
+  - no awake real frame exists in evidence; all preview/test values synthetic
+    and labelled; live diagnostics remain unavailable by design
 
 files_changed:
-  - core/{include/tpms/wheels.h,src/wheels.cpp} — assignment model +
-    quadrant_slot
-  - core/{include/tpms/ui_controller.h,src/ui_controller.cpp} — journey
-    controller + KeyEdges
-  - core/{include/tpms/display.h,src/display.cpp} — five-screen composer
-  - core/{include/tpms/state.h,src/state.cpp,src/report.cpp} —
-    last_measurement retention
-  - tests/host/{test_wheels.cpp,test_ui_controller.cpp,test_display.cpp,
-    test_state_report.cpp,MUTATION_LOG.md,CMakeLists.txt}
-  - apps/tpms_preview/{main.cpp,CMakeLists.txt},
-    tools/render_previews.py, docs/preview/{index.html,README.md}
-  - firmware/{src/main.cpp,src/ui_display.*,src/keyboard_input.*,
-    src/dashboard.cpp,src/tpms_core_{wheels,ui_controller,display}.cpp,
-    platformio.ini}
-  - specs/changes/TPMS-003-ux/{proposal.md,change.toon,design.md}
-  - docs/decisions/0003-journey-ia-keyboard-first.md,
-    .agents/knowledge/decisions/ADR-003-journey-ia-keyboard-first.md,
-    docs/product/ui-information-architecture.md
-  - specs/changes/TPMS-002-diag-ui/change.toon (backfill)
-  - CMakeLists.txt, HANDOFF.toon
+  - core/include/tpms/{registry.h,assignment_store.h,sightings.h,wheels.h,
+    ui_controller.h,display.h,diag_session.h,state.h}
+  - core/src/{registry.cpp,assignment_store.cpp,sightings.cpp,wheels.cpp,
+    ui_controller.cpp,display.cpp,diag_session.cpp}
+  - tests/host/{test_registry.cpp,test_assignment_store.cpp,
+    test_sightings.cpp,test_diag_session.cpp,test_ui_controller.cpp,
+    test_display.cpp,test_wheels.cpp,CMakeLists.txt,MUTATION_LOG.md}
+  - tools/mutate.py
+  - firmware/src/main.cpp, firmware/src/tpms_core_{registry,assignment_store,
+    sightings}.cpp
+  - apps/tpms_preview/main.cpp, CMakeLists.txt
+  - specs/changes/TPMS-004-registry-persistence/{proposal.md,change.toon,
+    design.md}
+  - docs/decisions/0004-bounded-registry-identity-persistence.md,
+    .agents/knowledge/decisions/ADR-004-bounded-registry-identity-persistence.md
+  - PROJECT_PROFILE.toon, HANDOFF.toon
 
 tests_run:
-  - 2026-11-27 TPMS-003: host suite 64 cases green (all PASS, exit 0:
-    protocol/decode/report/state incl. measurement retention,
-    diag-session, wheels incl. displacement W10-W13, display incl. bounds
-    D11, controller incl. KE1, differential)
-  - mutations M1-M9 each observed red then restored green
-    (MUTATION_LOG.md); M9 at test level (dead-guard form); D11 added
-    after the supervisor's Chromium render found the clipped footer (y=128 -> fixed to y=126)
-  - builds: pio cardputer (default, passive-only) SUCCESS; cardputer-ui
-    SUCCESS with M5Cardputer SDK linked (RAM ~13%, flash ~25%);
-    cardputer-diag SUCCESS; host build green — re-run after the blocker
-    fixes (async scan overload, ring buffer, displacement)
-  - gates: lint OK, test OK, check all validators OK, check-changes OK,
-    check-knowledge OK, passive-only PASS (default env gates off; no
-    connect tokens; setActiveScan(false) positive check intact)
-  - NOT verified: no hardware, no keyboard input, no display output, no
-    live sensor, no flash, no live GATT in this run
+  - 2026-11-28 host suite 107 cases green (RG1-8, RC1-4, PS1-6, SL1-11,
+    DG1-3, UI1-8, A1-A8 composites, source-retention regression)
+  - automated mutation suite 15/16 killed (M16 equivalent); full log in
+    tests/host/MUTATION_LOG.md
+  - PlatformIO (PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core): cardputer
+    SUCCESS, cardputer-ui SUCCESS, cardputer-diag SUCCESS
+  - gates: lint OK, passive-only PASS (no connect tokens;
+    setActiveScan(false) positive check), check/check-changes/check-knowledge
+    green
+  - NOT verified: no hardware, no flashing, no live scan, no GATT, no
+    keyboard/display output, no real sensor frame
 
 knowledge:
   consulted:
-    - ADR-002, CON-001, DOM-001, TPMS-BRIEF.md
-    - specs/changes/TPMS-001-passive-telemetry/change.toon
-    - sibling micropy app read-only (keyboard TCA8418 facts, arrow-key
-      mapping, Recorder/diff-paint idea)
-    - upstream M5Cardputer/M5Unified master sources (Keyboard_Class,
-      TCA8418 reader selection, KeysState) via raw.githubusercontent
+    - ADR-002, ADR-003, CON-001, DOM-001, TPMS-BRIEF.md
+    - specs/changes/TPMS-003-ux/change.toon (reconciled explicitly)
+    - sibling micropy/cardputer-tpms read-only: ADR-0002/0003/0004,
+      app/state.py, app/sightings.py, app/gatt.py, tools/scrub_sightings.py
   proposals: []
   no_record: >-
-    the durable learnings (TOON parser rejects folded scalars — hit again
-    and fixed; git checkout for mutation reverts also reverts uncommitted
-    fixes — reapply from context; published SDK APIs differ from master)
-    are recorded in MUTATION_LOG.md, this file and the design doc; a
-    formal learnings entry is deferred for owner review at the deadline
+    durable learnings recorded in ADR-004, design.md (review resolutions +
+    hardware checklist), MUTATION_LOG.md and this file; a formal learnings
+    entry is deferred to owner review (same convention as TPMS-003)
 
 team_fallback:
-  current: single accountable lead; one foreground NeuralWatt Flex
-    subagent for the TPMS-002 artifact backfill (validated, committed) and
-    one for the independent plan review (10 findings, all resolved)
-  reason: supervisor direction: cheap foreground delegation for bounded
-    mechanical work, independent review preserved, one lead
+  current: one accountable lead; four cheap foreground/read-only NeuralWatt
+    Flex subagent passes (plan review, code inspection, test-fix attempt,
+    final review) plus one supervisor-driven source-retention fix
+  reason: supervisor direction; cheap valid Flex models, independent
+    review preserved, one lead
   lost_challenge: >-
-    the final implementation review could not complete before the
-    deadline; mitigated by the independent plan review, mutation evidence,
-    the deterministic gate stack (all green) and the supervisor's own
-    Chromium render check that caught the footer clip
+    the aborted test-worker pass was completed by the lead directly; the
+    final review is the remaining independent challenge (fixes land before
+    handoff closes)

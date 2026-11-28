@@ -219,3 +219,29 @@ TEST_CASE("host/diag_disable_cancels_outstanding", diag_disable_cleans) {
   CHECK(session.outstanding_request() == DiagRequest::none);
   return true;
 }
+
+TEST_CASE("host/diag_forbidden_values_refused", diag_forbidden_values) {
+  // DG1/DG2/A7: exactly one request value is allowed; NEW_SENSOR_INFO
+  // (enrolment public-key reply) and WHEEL_ROTATION_DIRECTION never
+  // produce bytes anywhere.
+  uint8_t buf[8] = {};
+  CHECK(tpms::diag_request_allowed(DiagRequest::pressure_temperature));
+  CHECK(!tpms::diag_request_allowed(DiagRequest::none));
+  CHECK(!tpms::diag_request_allowed(DiagRequest::new_sensor_info));
+  CHECK(!tpms::diag_request_allowed(DiagRequest::wheel_rotation_direction));
+  CHECK(tpms::encode_tpdata_request(DiagRequest::new_sensor_info, buf,
+                                    sizeof(buf)) == 0);
+  CHECK(tpms::encode_tpdata_request(DiagRequest::wheel_rotation_direction, buf,
+                                    sizeof(buf)) == 0);
+  DiagSession session = make_session();
+  session.enable(0);
+  CHECK(!session.begin_request(DiagRequest::new_sensor_info, 10));
+  CHECK(session.request_bytes() == nullptr);
+  CHECK(session.request_bytes_len() == 0);
+  CHECK(!session.begin_request(DiagRequest::wheel_rotation_direction, 20));
+  CHECK(session.request_bytes() == nullptr);
+  // The allowlisted read still works with the same session.
+  CHECK(session.begin_request(DiagRequest::pressure_temperature, 30));
+  CHECK(session.request_bytes_len() == 3);
+  return true;
+}

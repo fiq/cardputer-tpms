@@ -26,3 +26,4 @@ evidence:
   - specs/changes/TPMS-004-registry-persistence/change.toon
   - docs/decisions/0004-bounded-registry-identity-persistence.md
   - tests/host/MUTATION_LOG.md
+---

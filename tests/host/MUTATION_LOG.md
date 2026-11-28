@@ -126,3 +126,30 @@ is read through a mux-guarded helper; `gScanComplete` is task-shared
 volatile bool set by the NimBLE completion callback and consumed on the
 loop task; the scan remains passive-only and callback work remains
 non-blocking (enqueue only).
+
+## TPMS-004 — automated mutation run (tools/mutate.py, 2026-11-28)
+
+Every mutant is applied to a temp copy of the repo, built and run; a mutant
+SURVIVES only if the named test still passes. The working tree is never
+modified. Full run: `python3 tools/mutate.py`.
+
+| Mutant | Site | Expected red test | Result |
+|---|---|---|---|
+| M11 | registry: bound rows protected from eviction | host_registry_bound_quiet_is_protected | KILLED |
+| M12 | registry: eviction tie-break (`<=` -> `<`) | host_registry_eviction_tiebreak_deterministic | KILLED |
+| M13 | registry: reject the all-zero identity | host_registry_unset_identity_refused | KILLED |
+| M14 | identity: address type dropped from equality | host_registry_address_type_distinguishes | KILLED |
+| M15 | store: CRC check removed | host_store_corruption_is_defaults | KILLED |
+| M16 | store: version check removed | host_store_corruption_is_defaults | SURVIVED (equivalent: the CRC covers the version byte, so a version edit is still rejected) |
+| M17 | store: wheel-range validation removed | host_store_invalid_entries_dropped | KILLED |
+| M18 | sightings: event source hardcoded to advertisement | host_sightings_event_source_retained | KILLED |
+| M19 | sightings: normal ring cap ignored | host_sightings_ring_keeps_first_drops_interior | KILLED |
+| M20 | sightings: RSSI-delta threshold broken | host_sightings_rssi_delta_stores_event | KILLED |
+| M21 | sightings: pinned devices evictable | host_sightings_pinned_never_evicted | KILLED |
+| M22 | sightings: unpinned raw bytes persisted | host_sightings_persisted_payload_excludes_unpinned_raw | KILLED |
+| M23 | diag: allowlist widened to every non-none request | host/diag_forbidden_values_refused | KILLED |
+| M24 | controller: enter on a bound row opens ASSIGN | host/ui_enter_bound_opens_big | KILLED |
+| M25 | controller: release stores the position, not the index | host/ui_release_stays_on_its_registry_row | KILLED |
+| M26 | display: strongest marker off by one | host/display_discover_strongest_marker | KILLED |
+
+Result: 15/16 killed; the single survivor is an equivalent mutant (M16).

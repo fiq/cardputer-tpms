@@ -221,3 +221,14 @@ TEST_CASE("host_registry_displacement_contract_retired",
   CHECK(reg.occupied_count() == 32);
   return true;
 }
+
+TEST_CASE("host_registry_unset_identity_refused", registry_unset_identity_refused) {
+  // The all-zero identity is the persisted "no binding" sentinel and must
+  // never become a registry sensor (it could be bound then fail to save).
+  tpms::SensorRegistry reg(tpms::SlotConfig{});
+  tpms::SensorIdentity zero{};
+  CHECK(reg.observe(zero, make_reading(false, -60, 0, 1000), 1000) ==
+        tpms::kNoRegistryIndex);
+  CHECK(reg.occupied_count() == 0);
+  return true;
+}

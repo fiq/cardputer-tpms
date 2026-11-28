@@ -16,13 +16,13 @@ audience:
     - C++17 core and firmware (owner + agents)
     - Python host tooling (agents)
   right_sizing:
-    smallest_sufficient: pure C++17 decode core with host tests, one serial reporter, one passive adapter per transport (BlueZ tool, NimBLE firmware); no UI, no persistence, no history
+    smallest_sufficient: pure C++17 decode core with host tests, one passive adapter per transport (BlueZ tool, NimBLE firmware), the delivered journey IA, a bounded 32-sensor registry, identity-keyed assignment persistence and a bounded replayable sightings log (TPMS-004)
     deliberately_excluded:
       - display UI implementation (gated on live voltage, ADR-002)
-      - SD/CSV history, trends, min/max/median
+      - trends, analytics and SD/CSV export beyond the bounded sightings log
       - battery percentage or remaining-life model
       - GATT diagnostic connection (approval-gated, unknown VCSEC framing)
-      - wheel position assignment (placeholder slots by first sighting)
+      - any live diagnostic read (unchanged approval gate)
       - cloud, Wi-Fi, Tesla API, LoRa, mesh, extra hardware
     revisit_when:
       - UI gate pass rule met (>=3 awake frames from owner sensor, 1500-4300 mV, +/-50 mV, >=3 of 4 distinct sensors)
@@ -398,8 +398,15 @@ architecture:
     messaging: none
     external_services: []
   persistence:
-    kind: none
-    provider: none
+    kind: device_flash_bounded
+    provider: >-
+      NVS Preferences blob for wheel assignments (versioned, CRC32,
+      change-gated writes) and a LittleFS file for sightings snapshots
+      (versioned, CRC32, dirty + 300 s gated, pinned raw events only,
+      under 6 KiB). Both go through injectable core adapters; host tests
+      use in-memory fakes. NEVER format the filesystem on mount failure
+      (owner data loss); persistence is best-effort and live monitoring
+      never depends on it.
 
 testing:
   harness: ctest host suite + Python unittest tool tests + static fitness functions

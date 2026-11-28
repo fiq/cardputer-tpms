@@ -338,31 +338,31 @@ acceptance:
 tasks:
   - id: T1
     slice: SensorIdentity + SensorRegistry (eviction, protection, stability)
-    status: pending
+    status: done
   - id: T2
     slice: WheelAssignment over registry indices + AssignmentStore (versioned, CRC, adapter)
-    status: pending
+    status: done
   - id: T3
     slice: Sightings log (rings, pinning, export/replay, redaction)
-    status: pending
+    status: done
   - id: T4
     slice: Diagnostic allowlist reconcile (refuse NEW_SENSOR_INFO, PT framing guidance)
-    status: pending
+    status: done
   - id: T5
     slice: DISCOVER stable list + BIG view + controller browsing
-    status: pending
+    status: done
   - id: T6
     slice: Firmware wiring (registry, persistence adapter, sightings snapshot, console, dashboard)
-    status: pending
+    status: done
   - id: T7
     slice: Automated mutation driver + mutation evidence
-    status: pending
+    status: done
   - id: T8
     slice: ADR-004, docs, profile, wiki, handoff
-    status: pending
+    status: done
   - id: T9
     slice: Reconcile TPMS-003 delivered tests (discover wheel words, enter-on-bound, displacement retirement) per RC1-RC4
-    status: pending
+    status: done
 
 non_goals:
   - any GATT connection, subscription, write or request transmission, including the PT read and the eight reference framings
