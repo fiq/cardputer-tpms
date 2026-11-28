@@ -296,6 +296,16 @@ bool UiController::console_stage(Wheel wheel, uint8_t position,
   return wheels_.stage(wheel, index);  // bindings address registry rows
 }
 
+bool UiController::apply_stored_binding(Wheel wheel, uint8_t registry_index) {
+  if (registry_index >= kRegistryMax || wheels_.slot_assigned(registry_index)) {
+    return false;
+  }
+  if (!wheels_.stage(wheel, registry_index)) {
+    return false;
+  }
+  return wheels_.confirm();
+}
+
 bool UiController::console_stage_clear() { return wheels_.stage_clear(); }
 
 bool UiController::console_confirm() {

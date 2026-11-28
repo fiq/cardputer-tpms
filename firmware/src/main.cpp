@@ -32,15 +32,20 @@
 // beyond the decoded frame.
 
 #include <Arduino.h>
+#include <LittleFS.h>
 #include <NimBLEDevice.h>
+#include <Preferences.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 
+#include "tpms/assignment_store.h"
 #include "tpms/diag_session.h"
 #include "tpms/display.h"
+#include "tpms/registry.h"
+#include "tpms/sightings.h"
 #include "tpms/protocol.h"
 #include "tpms/report.h"
 #include "tpms/state.h"
@@ -60,11 +65,13 @@
 
 namespace {
 
-// Four wheels. Slot index 0..3 is assigned in order of first sighting: the
-// slot is therefore a pseudonym. A slot only becomes a wheel position when
-// an operator stages AND confirms a manual binding; sighting order and
-// signal strength are never used as identity.
-constexpr uint8_t kMaxSlots = 4;
+// TPMS-004: a bounded 32-sensor registry separate from the four wheel
+// bindings. Registry rows are stable first-sighting pseudonyms keyed by
+// identity (address bytes AND address type); a wheel binding addresses a
+// registry INDEX. Assigned sensors are never evicted; when full, the
+// longest-unheard unbound sensor is evicted deterministically. Signal
+// strength is never identity.
+constexpr uint8_t kMaxSlots = tpms::kRegistryMax;
 
 // Activity/counter summary cadence.
 constexpr uint32_t kActivityPeriodMs = 30000UL;
@@ -90,29 +97,155 @@ constexpr uint8_t kNoSlotIdx = 0xFF;
 
 tpms::SlotConfig gSlotConfig{};  // fresh window defaults to 10 minutes
 
-struct SlotEntry {
-  bool assigned;
-  NimBLEAddress address;
-  tpms::SensorSlot slot;
+tpms::UiController gUi;  // owns the wheel assignment (bindings = registry indices)
+
+tpms::SensorRegistry gRegistry(gSlotConfig);
+tpms::Sightings gSightings;
+
+// Persisted bindings last written: wheels that do not resolve this session
+// keep their stored identity, so a save never silently forgets a wheel
+// whose sensor is currently absent.
+tpms::WheelBinding gSavedBindings[tpms::kMaxBindings] = {};
+uint8_t gSavedCount = 0;
+
+// Rows shared by every surface: occupied registry rows in index order.
+const tpms::SensorSlot* gRows[tpms::kRegistryMax] = {};
+uint8_t gRowIndices[tpms::kRegistryMax] = {};
+uint8_t gRowCount = 0;
+
+void buildRows() {
+  gRowCount = gRegistry.occupied_indices(gRowIndices, tpms::kRegistryMax);
+  for (uint8_t i = 0; i < gRowCount; ++i) {
+    gRows[i] = gRegistry.slot(gRowIndices[i]);
+  }
+  gUi.set_row_map(gRowIndices, gRowCount);
+}
+
+// Registry eviction protection: a row is protected while its identity is
+// wheel-bound. Installed ALWAYS (the registry fails closed without it).
+bool registry_row_bound(void* ctx, uint8_t index) {
+  (void)ctx;
+  return gUi.wheels().slot_assigned(index);
+}
+
+// --- persistence adapters (injectable in core; real ones on device) ---
+class NvsAssignmentStorage : public tpms::StorageAdapter {
+ public:
+  bool read(uint8_t* buf, size_t cap, size_t* len_out) override {
+    Preferences prefs;
+    if (!prefs.begin("tpms", true)) {
+      return false;
+    }
+    size_t len = prefs.getBytesLength("assign");
+    if (len == 0 || len > cap) {
+      prefs.end();
+      return false;
+    }
+    len = prefs.getBytes("assign", buf, cap);
+    prefs.end();
+    *len_out = len;
+    return len > 0;
+  }
+  bool write(const uint8_t* buf, size_t len) override {
+    Preferences prefs;
+    if (!prefs.begin("tpms", false)) {
+      return false;
+    }
+    const size_t written = prefs.putBytes("assign", buf, len);
+    prefs.end();
+    return written == len;
+  }
 };
 
-// Constructed up front; `assigned` gates whether a slot has an owner yet.
-SlotEntry gSlots[kMaxSlots] = {
-    {false, NimBLEAddress(), tpms::SensorSlot(0, gSlotConfig)},
-    {false, NimBLEAddress(), tpms::SensorSlot(1, gSlotConfig)},
-    {false, NimBLEAddress(), tpms::SensorSlot(2, gSlotConfig)},
-    {false, NimBLEAddress(), tpms::SensorSlot(3, gSlotConfig)},
+class FsSightingsStorage  // LittleFS file: the snapshot blob (CRC'd anyway)
+{
+ public:
+  bool read(uint8_t* buf, size_t cap, size_t* len_out) {
+    File file = LittleFS.open("/tpms_sightings.bin", "r");
+    if (!file) {
+      return false;
+    }
+    const size_t len = file.size();
+    if (len == 0 || len > cap) {
+      file.close();
+      return false;
+    }
+    const size_t got = file.read(buf, len);
+    file.close();
+    *len_out = got;
+    return got == len;
+  }
+  bool write(const uint8_t* buf, size_t len) {
+    File file = LittleFS.open("/tpms_sightings.bin", "w");
+    if (!file) {
+      return false;
+    }
+    const size_t wrote = file.write(buf, len);
+    file.close();
+    return wrote == len;
+  }
 };
 
-// Journey IA controller: owns the wheel assignment; driven by the keyboard
-// (primary) and the serial console (secondary) with identical semantics.
-tpms::UiController gUi;
+NvsAssignmentStorage gAssignmentStorage;
+FsSightingsStorage gSightingsStorage;
+bool gStorageOk = false;  // LittleFS mounted read-write without formatting
+
+// Save ONLY when the committed binding set changes (no flash churn).
+void maybeSaveBindings() {
+  tpms::WheelBinding current[tpms::kMaxBindings];
+  uint8_t count = 0;
+  const tpms::Wheel order[tpms::kWheelCount] = {
+      tpms::Wheel::front_left, tpms::Wheel::front_right,
+      tpms::Wheel::rear_left, tpms::Wheel::rear_right};
+  for (tpms::Wheel wheel : order) {
+    const uint8_t index = gUi.wheels().slot_of(wheel);
+    if (index == tpms::kNoSlot || !gRegistry.occupied(index)) {
+      continue;
+    }
+    current[count].wheel = wheel;
+    current[count].identity = gRegistry.identity(index);
+    ++count;
+  }
+  // Keep stored identities for wheels that did not resolve this session.
+  for (uint8_t i = 0; i < gSavedCount; ++i) {
+    bool present = false;
+    for (uint8_t j = 0; j < count; ++j) {
+      present = present || current[j].wheel == gSavedBindings[i].wheel;
+    }
+    if (!present && count < tpms::kMaxBindings) {
+      current[count++] = gSavedBindings[i];
+    }
+  }
+  bool changed = count != gSavedCount;
+  for (uint8_t i = 0; i < count && !changed; ++i) {
+    changed = current[i].wheel != gSavedBindings[i].wheel ||
+              !tpms::identity_equal(current[i].identity, gSavedBindings[i].identity);
+  }
+  if (!changed) {
+    return;
+  }
+  if (tpms::save_assignments(gAssignmentStorage, current, count)) {
+    for (uint8_t i = 0; i < count; ++i) {
+      gSavedBindings[i] = current[i];
+    }
+    gSavedCount = count;
+  }
+  // Re-protect the assigned sensors in the sightings log.
+  tpms::SensorIdentity pinned[tpms::kMaxBindings];
+  uint8_t pinned_count = 0;
+  for (uint8_t i = 0; i < count; ++i) {
+    pinned[pinned_count++] = current[i].identity;
+  }
+  gSightings.set_pinned(pinned, pinned_count);
+}
+
+// Journey IA controller: driven by the keyboard (primary) and the serial
+// console (secondary) with identical semantics (declared above).
 
 NimBLEScan* gScan = nullptr;
 uint32_t gLastActivityMs = 0;
 uint32_t gLastScanStartMs = 0;
 uint32_t gLastDisplayMs = 0;
-uint8_t gAssignedCount = 0;
 
 // A newly heard sensor waits in this bounded ring until the loop task
 // folds it into the slot table. The NimBLE callback (BLE task) only
@@ -163,79 +296,44 @@ void printLine(const char* buf) {
   Serial.println(buf);
 }
 
-void printSlot(const SlotEntry& entry, uint32_t now_ms) {
+void printRow(uint8_t registry_index, uint32_t now_ms) {
+  const tpms::SensorSlot* slot = gRegistry.slot(registry_index);
+  if (slot == nullptr) {
+    return;
+  }
   char buf[kLineCap];
-  tpms::format_slot_line(entry.slot, now_ms, buf, sizeof(buf));
+  tpms::format_slot_line(*slot, now_ms, buf, sizeof(buf));
   printLine(buf);
 }
 
-// Fold one decoded frame into the slot table (LOOP TASK ONLY). Slots are
-// pseudonyms: first-sighting order with holes reused after an operator
-// release. Bounded displacement — a live candidate or a wheel-bound slot
-// is never evicted, and an unbound slot must have been quiet for
-// kCandidateQuietMs. Frames beyond the four slots are counted as
-// UNTRACKED FRAMES (per rejected frame, not unique sensors).
+// Fold one decoded frame into the registry (LOOP TASK ONLY). Identity is
+// address bytes AND address type. Assigned sensors are protected from
+// eviction; a full registry evicts the longest-unheard unbound row.
+// Frames the registry cannot accept are counted per frame (never as an
+// identity). Stored bindings resolve here when their sensor is re-heard.
 void foldFrame(const NimBLEAddress& address, const tpms::Reading& reading) {
-  for (uint8_t i = 0; i < gAssignedCount; ++i) {
-    if (gSlots[i].assigned && gSlots[i].address == address) {
-      gSlots[i].slot.observe(reading);
-      printSlot(gSlots[i], millis());
-      return;
-    }
-  }
-  // A released slot leaves a hole: new sensors fill holes first.
-  uint8_t hole = kNoSlotIdx;
-  for (uint8_t i = 0; i < kMaxSlots; ++i) {
-    if (!gSlots[i].assigned) {
-      hole = i;
-      break;
-    }
-  }
-  if (hole != kNoSlotIdx) {
-    SlotEntry& entry = gSlots[hole];
-    entry.assigned = true;
-    entry.address = address;
-    if (hole >= gAssignedCount) {
-      gAssignedCount = static_cast<uint8_t>(hole + 1);
-    }
-    entry.slot = tpms::SensorSlot(hole, gSlotConfig);
-    entry.slot.observe(reading);
-    printSlot(entry, millis());
+  tpms::SensorIdentity identity{};
+  const uint8_t* raw = address.getNative();  // 6 bytes, on-air order
+  std::memcpy(identity.addr, raw, 6);
+  identity.type = address.getType();
+  const uint32_t now_ms = millis();
+  const uint8_t index = gRegistry.observe(identity, reading, now_ms);
+  if (index == tpms::kNoRegistryIndex) {
+    ++gUntrackedFrames;
     return;
   }
-  if (gAssignedCount < kMaxSlots) {
-    SlotEntry& entry = gSlots[gAssignedCount];
-    entry.assigned = true;
-    entry.address = address;
-    ++gAssignedCount;
-    entry.slot.observe(reading);
-    printSlot(entry, millis());
-    return;
+  gSightings.observe(identity, reading, now_ms);
+  for (uint8_t i = 0; i < gSavedCount; ++i) {
+    if (tpms::identity_equal(gSavedBindings[i].identity, identity) &&
+        gUi.wheels().slot_of(gSavedBindings[i].wheel) == tpms::kNoSlot &&
+        !gUi.wheels().slot_assigned(index)) {
+      if (gUi.apply_stored_binding(gSavedBindings[i].wheel, index)) {
+        maybeSaveBindings();
+      }
+    }
   }
-  // Table full: displace only a quiet UNBOUND slot (never a wheel).
-  const tpms::SensorSlot* slots[kMaxSlots];
-  for (uint8_t i = 0; i < kMaxSlots; ++i) {
-    slots[i] = &gSlots[i].slot;
-  }
-  const uint8_t victim = tpms::choose_displacement_slot(
-      slots, gAssignedCount, gUi.wheels(), millis(), kCandidateQuietMs);
-  if (victim == tpms::kNoSlot) {
-    ++gUntrackedFrames;  // per rejected FRAME, not unique sensors
-    return;
-  }
-  SlotEntry& entry = gSlots[victim];
-  const uint32_t quiet_ms =
-      millis() - entry.slot.activity().last_seen_ms;
-  entry.address = address;
-  entry.slot = tpms::SensorSlot(victim, gSlotConfig);  // fresh pseudonym
-  entry.slot.observe(reading);
-  char buf[kLineCap];
-  std::snprintf(buf, sizeof(buf),
-                "slot=%u reused (was unbound, quiet %lus)",
-                static_cast<unsigned>(victim),
-                static_cast<unsigned long>(quiet_ms / 1000));
-  printLine(buf);
-  printSlot(entry, millis());
+  buildRows();
+  printRow(index, now_ms);
 }
 
 // Drain the pending ring (LOOP TASK ONLY).
@@ -317,31 +415,35 @@ void printHelp() {
 
 void printSlots() {
   char buf[kLineCap];
-  for (uint8_t i = 0; i < gAssignedCount; ++i) {
-    if (!gSlots[i].assigned) {
-      continue;  // released hole: no sensor to report
+  const uint32_t now_ms = millis();
+  for (uint8_t p = 0; p < gRowCount; ++p) {
+    const uint8_t index = gRowIndices[p];
+    const tpms::SensorSlot* slot = gRegistry.slot(index);
+    if (slot == nullptr) {
+      continue;
     }
-    const tpms::SensorSlot::Status st = gSlots[i].slot.status(millis());
-    const tpms::Wheel wheel = gUi.wheels().wheel_of(i);
-    const int16_t rssi = st.last.frame.rssi_dbm;
+    const tpms::SensorSlot::Status st = slot->status(now_ms);
+    const tpms::Wheel wheel = gUi.wheels().wheel_of(index);
     std::snprintf(buf, sizeof(buf),
-                  "slot=%u wheel=%s rssi=%ddBm measured=%lums ago "
+                  "pos=%u S%u wheel=%s rssi=%ddBm measured=%lums ago "
                   "packet=%lums ago",
-                  static_cast<unsigned>(i), tpms::wheel_name(wheel),
-                  static_cast<int>(rssi),
+                  static_cast<unsigned>(p), static_cast<unsigned>(index),
+                  tpms::wheel_name(wheel),
+                  static_cast<int>(st.last.frame.rssi_dbm),
                   static_cast<unsigned long>(
                       st.has_measurement ? st.measurement_age_ms : 0),
                   static_cast<unsigned long>(st.heard_age_ms));
     printLine(buf);
   }
-  if (gAssignedCount == 0) {
+  if (gRowCount == 0) {
     printLine("no sensors seen yet");
   }
   char extra[kLineCap];
   std::snprintf(extra, sizeof(extra),
-                "candidates: %u slots, %lu untracked frames (beyond 4), "
+                "registry: %u/%u rows, %lu untracked frames (beyond registry), "
                 "%lu dropped",
-                static_cast<unsigned>(gAssignedCount),
+                static_cast<unsigned>(gRowCount),
+                static_cast<unsigned>(kMaxSlots),
                 static_cast<unsigned long>(gUntrackedFrames),
                 static_cast<unsigned long>(dropped_frames()));
   printLine(extra);
@@ -353,13 +455,14 @@ void printWheels() {
       tpms::Wheel::rear_left, tpms::Wheel::rear_right};
   char buf[kLineCap];
   for (tpms::Wheel wheel : order) {
-    const uint8_t slot = gUi.wheels().slot_of(wheel);
-    if (slot == tpms::kNoSlot) {
-      std::snprintf(buf, sizeof(buf), "wheel=%s slot=unassigned",
+    const uint8_t index = gUi.wheels().slot_of(wheel);
+    if (index == tpms::kNoSlot) {
+      std::snprintf(buf, sizeof(buf), "wheel=%s row=unassigned",
                     tpms::wheel_name(wheel));
     } else {
-      std::snprintf(buf, sizeof(buf), "wheel=%s slot=%u",
-                    tpms::wheel_name(wheel), static_cast<unsigned>(slot));
+      std::snprintf(buf, sizeof(buf), "wheel=%s row=S%u (%u)",
+                    tpms::wheel_name(wheel), static_cast<unsigned>(index),
+                    static_cast<unsigned>(index));
     }
     printLine(buf);
   }
@@ -368,7 +471,7 @@ void printWheels() {
       printLine("pending: clear all wheels (confirm or cancel)");
     } else {
       std::snprintf(buf, sizeof(buf),
-                    "pending: %s = slot %u (confirm or cancel)",
+                    "pending: %s = pos %u (confirm or cancel)",
                     tpms::wheel_name(gUi.wheels().pending_wheel()),
                     static_cast<unsigned>(gUi.wheels().pending_slot()));
       printLine(buf);
@@ -378,29 +481,25 @@ void printWheels() {
   }
 }
 
-// Candidate listing for unbound sensors, strongest signal first. The words
-// matter: signal strength is a hint for a human decision, never an identity
-// proof — the operator confirms every binding explicitly.
+// Candidate listing: unbound registry rows, strongest smoothed signal
+// first. Signal is a hint for a human decision, never an identity proof.
 void printCandidates() {
-  uint8_t candidates[kMaxSlots];
+  uint8_t candidates[tpms::kRegistryMax];
   uint8_t count = 0;
-  for (uint8_t i = 0; i < gAssignedCount; ++i) {
-    if (gSlots[i].assigned && !gUi.wheels().slot_assigned(i)) {
-      candidates[count++] = i;
+  const uint32_t now_ms = millis();
+  for (uint8_t p = 0; p < gRowCount; ++p) {
+    if (!gUi.wheels().slot_assigned(gRowIndices[p])) {
+      candidates[count++] = gRowIndices[p];
     }
   }
   if (count == 0) {
     printLine("no unassigned candidates");
     return;
   }
-  // Selection sort by strongest last RSSI: bounded (<=4 slots), no heap.
   for (uint8_t i = 0; i < count; ++i) {
     for (uint8_t j = static_cast<uint8_t>(i + 1); j < count; ++j) {
-      const int16_t rssi_i =
-          gSlots[candidates[i]].slot.status(millis()).last.frame.rssi_dbm;
-      const int16_t rssi_j =
-          gSlots[candidates[j]].slot.status(millis()).last.frame.rssi_dbm;
-      if (rssi_j > rssi_i) {
+      if (gRegistry.smoothed_rssi(candidates[j]) >
+          gRegistry.smoothed_rssi(candidates[i])) {
         const uint8_t tmp = candidates[i];
         candidates[i] = candidates[j];
         candidates[j] = tmp;
@@ -409,15 +508,14 @@ void printCandidates() {
   }
   char buf[kLineCap];
   for (uint8_t i = 0; i < count; ++i) {
-    const int16_t rssi =
-        gSlots[candidates[i]].slot.status(millis()).last.frame.rssi_dbm;
     std::snprintf(buf, sizeof(buf),
-                  "candidate slot=%u sig=%ddBm (strongest signal is a hint, "
+                  "candidate S%u sig=%ddBm (strongest signal is a hint, "
                   "not identity)",
                   static_cast<unsigned>(candidates[i]),
-                  static_cast<int>(rssi));
+                  static_cast<int>(gRegistry.smoothed_rssi(candidates[i])));
     printLine(buf);
   }
+  (void)now_ms;
 }
 
 void handleConsole(uint32_t now_ms) {
@@ -456,7 +554,7 @@ void handleConsole(uint32_t now_ms) {
         if (wheel == tpms::Wheel::unassigned) {
           printLine("unknown wheel (use FL, FR, RL or RR)");
         } else if (gUi.console_stage(wheel, static_cast<uint8_t>(slot),
-                                     gAssignedCount)) {
+                                     gRowCount)) {
           char buf[64];
           std::snprintf(buf, sizeof(buf),
                         "staged: %s = slot %u — type confirm or cancel",
@@ -471,10 +569,10 @@ void handleConsole(uint32_t now_ms) {
     } else if (std::strncmp(line, "release ", 8) == 0) {
       unsigned slot = 0;
       if (std::sscanf(line, "release %u", &slot) == 1) {
-        if (slot >= gAssignedCount || !gSlots[slot].assigned) {
-          printLine("no sensor in that slot (see: slots)");
+        if (slot >= gRowCount) {
+          printLine("no sensor at that position (see: slots)");
         } else if (gUi.stage_release(static_cast<uint8_t>(slot),
-                                     gAssignedCount)) {
+                                     gRowCount)) {
           char buf[64];
           std::snprintf(buf, sizeof(buf),
                         "staged: release slot %u — type confirm or cancel",
@@ -506,12 +604,12 @@ void handleConsole(uint32_t now_ms) {
       }
     } else if (std::strncmp(line, "detail ", 7) == 0) {
       if (std::strcmp(line, "detail off") == 0) {
-        gUi.console_detail(tpms::kNoSlot, gAssignedCount);
+        gUi.console_detail(tpms::kNoRegistryIndex, gRowCount);
         printLine("detail off (compare view)");
       } else {
         unsigned slot = 0;
         if (std::sscanf(line, "detail %u", &slot) == 1) {
-          gUi.console_detail(static_cast<uint8_t>(slot), gAssignedCount);
+          gUi.console_detail(static_cast<uint8_t>(slot), gRowCount);
           char buf[48];
           std::snprintf(buf, sizeof(buf), "wheel view: slot %u", slot);
           printLine(buf);
@@ -546,40 +644,42 @@ void renderDisplay(uint32_t now_ms) {
   // Keyboard first (edge-debounced): the primary control surface.
   tpms::UiKey key;
   if (tpms::keyboard_poll(&key, 1) > 0) {
-    gUi.key(key, gAssignedCount);
+    gUi.key(key, gRowCount);
+    maybeSaveBindings();
   }
 
   if (static_cast<uint32_t>(now_ms - gLastDisplayMs) < kDisplayPeriodMs) {
     return;
   }
   gLastDisplayMs = now_ms;
-  const tpms::SensorSlot* slots[kMaxSlots];
-  for (uint8_t i = 0; i < gAssignedCount; ++i) {
-    slots[i] = &gSlots[i].slot;
-  }
+  const uint8_t strongest_index = gRegistry.strongest_nearby(now_ms, 15000);
+  const uint8_t strongest =
+      strongest_index == tpms::kNoRegistryIndex
+          ? tpms::kNoRegistryIndex
+          : gUi.position_of_index(strongest_index);
   tpms::DrawList list;
   switch (gUi.mode()) {
     case tpms::UiMode::discover:
-      tpms::compose_discover(slots, gAssignedCount, gUi.selected(), now_ms,
-                             &list);
+      tpms::compose_discover(gRows, gRowIndices, gRowCount, gUi.wheels(),
+                             gUi.selected(), strongest, now_ms, &list);
       if (gUi.has_pending_release()) {
-        tpms::add_release_banner(gUi.pending_release(), &list);
+        tpms::add_release_banner(gUi.pending_release_index(), &list);
       }
       break;
     case tpms::UiMode::assign:
-      tpms::compose_assign(slots, gAssignedCount, gUi.candidate(),
+      tpms::compose_assign(gRows, gRowIndices, gRowCount, gUi.candidate(),
                            gUi.wheel_cursor(), now_ms, &list);
       if (gUi.wheels().has_pending()) {
         tpms::add_pending_banner(gUi.wheels(), &list);
       }
       break;
     case tpms::UiMode::wheel:
-      if (gUi.wheel_slot() < gAssignedCount) {
-        tpms::compose_wheel(slots, gAssignedCount, gUi.wheels(),
+      if (gUi.wheel_slot() < gRowCount) {
+        tpms::compose_wheel(gRows, gRowIndices, gRowCount, gUi.wheels(),
                             gUi.wheel_slot(), now_ms, &list);
       } else {
-        tpms::compose_compare(slots, gAssignedCount, gUi.wheels(),
-                               gUi.compare_cursor(), now_ms, &list);
+        tpms::compose_compare(gRows, gRowIndices, gRowCount, gUi.wheels(),
+                              gUi.compare_cursor(), now_ms, &list);
       }
       break;
     case tpms::UiMode::diag:
@@ -593,7 +693,7 @@ void renderDisplay(uint32_t now_ms) {
       break;
     case tpms::UiMode::compare:
     default:
-      tpms::compose_compare(slots, gAssignedCount, gUi.wheels(),
+      tpms::compose_compare(gRows, gRowIndices, gRowCount, gUi.wheels(),
                             gUi.compare_cursor(), now_ms, &list);
       break;
   }
@@ -619,9 +719,12 @@ void startPassiveScan() {
 
 void reportActivity(uint32_t now_ms) {
   char buf[kLineCap];
-  for (uint8_t i = 0; i < gAssignedCount; ++i) {
-    tpms::format_activity_line(gSlots[i].slot, now_ms, buf, sizeof(buf));
-    printLine(buf);
+  for (uint8_t p = 0; p < gRowCount; ++p) {
+    const tpms::SensorSlot* slot = gRegistry.slot(gRowIndices[p]);
+    if (slot != nullptr) {
+      tpms::format_activity_line(*slot, now_ms, buf, sizeof(buf));
+      printLine(buf);
+    }
   }
 }
 
@@ -635,22 +738,23 @@ void reportActivity(uint32_t now_ms) {
 // assignment are part of the status so the web view matches the device.
 namespace tpms {
 String dashboard_status_json() {
-  String json = "{\"slots\":[";
+  String json = "{\"sensors\":[";
   const uint32_t now_ms = millis();
-  for (uint8_t i = 0; i < gAssignedCount; ++i) {
-    if (i > 0) {
+  for (uint8_t p = 0; p < gRowCount; ++p) {
+    if (p > 0) {
       json += ",";
     }
-    const tpms::SensorSlot::Status st = gSlots[i].slot.status(now_ms);
-    const tpms::Wheel wheel = gUi.wheels().wheel_of(i);
-    const int16_t rssi = st.last.frame.rssi_dbm;
-    json += "{\"slot\":" + String(gSlots[i].slot.slot_index());
-    json += ",\"wheel\":" + (wheel == tpms::Wheel::unassigned
+    const uint8_t index = gRowIndices[p];
+    const SensorSlot* slot = gRegistry.slot(index);
+    const SensorSlot::Status st = slot->status(now_ms);
+    const Wheel wheel = gUi.wheels().wheel_of(index);
+    json += "{\"pseudonym\":\"S" + String(index) + "\"";
+    json += ",\"wheel\":" + (wheel == Wheel::unassigned
                                  ? String("null")
                                  : String("\"") + wheel_name(wheel) + "\"");
     json += ",\"freshness\":\"" + String(
-        st.freshness == tpms::Freshness::fresh ? "fresh"
-        : st.freshness == tpms::Freshness::stale ? "stale" : "missing") + "\"";
+        st.freshness == Freshness::fresh ? "fresh"
+        : st.freshness == Freshness::stale ? "stale" : "missing") + "\"";
     if (st.has_measurement && st.last_measurement.has_pressure) {
       json += ",\"pressure_bar\":" + String(st.last_measurement.pressure_bar, 2);
     } else {
@@ -670,22 +774,30 @@ String dashboard_status_json() {
             (st.has_measurement ? String(st.measurement_age_ms) : String("null"));
     json += ",\"heard_age_ms\":" + String(st.heard_age_ms);
     json += ",\"ever_heard\":" + String(st.ever_heard ? 1 : 0);
-    json += ",\"last_rssi_dbm\":" + (rssi != 0 ? String(rssi) : String("null"));
-    json += ",\"adverts\":" + String(gSlots[i].slot.activity().advertisement_count);
-    json += ",\"sleep\":" + String(gSlots[i].slot.activity().sleep_count);
-    json += ",\"awake\":" + String(gSlots[i].slot.activity().awake_count);
-    json += ",\"rejected\":" + String(gSlots[i].slot.activity().rejected_count);
+    json += ",\"last_rssi_dbm\":" + (st.last.frame.rssi_dbm != 0
+                                          ? String(st.last.frame.rssi_dbm)
+                                          : String("null"));
+    json += ",\"adverts\":" + String(slot->activity().advertisement_count);
+    json += ",\"sleep\":" + String(slot->activity().sleep_count);
+    json += ",\"awake\":" + String(slot->activity().awake_count);
+    json += ",\"rejected\":" + String(slot->activity().rejected_count);
     json += "}";
   }
   json += "],\"assignment\":{\"bound\":" + String(gUi.wheels().assigned_count());
+  json += ",\"registry_rows\":" + String(gRowCount);
+  json += ",\"registry_capacity\":" + String(tpms::kRegistryMax);
   json += ",\"untracked_frames\":" + String(gUntrackedFrames);
   json += ",\"dropped_frames\":" + String(dropped_frames());
+  json += ",\"sightings\":{\"devices\":" + String(gSightings.device_count());
+  json += ",\"pinned_raw_retained\":" +
+          String(gSightings.device_count() > 0 ? 1 : 0);
+  json += "}";
   if (gUi.wheels().has_pending()) {
     if (gUi.wheels().pending_is_clear()) {
       json += ",\"pending\":\"clear all\"";
     } else {
       json += ",\"pending\":\"" + String(wheel_name(gUi.wheels().pending_wheel())) +
-              "=S" + String(gUi.wheels().pending_slot()) + "\"";
+              "=pos" + String(gUi.wheels().pending_slot()) + "\"";
     }
   } else {
     json += ",\"pending\":null";
@@ -705,6 +817,36 @@ void setup() {
     delay(10);
   }
   Serial.println("tpms-passive: build-only slice, flashing gated, board revision unverified");
+
+  // NEVER format on mount failure: existing files (owner data, logs) must
+  // survive. Persistence is best-effort; live monitoring never depends on it.
+  gStorageOk = LittleFS.begin(false);
+  if (!gStorageOk) {
+    Serial.println("storage: LittleFS unavailable (not formatted; sightings "
+                   "persistence disabled, live monitoring continues)");
+  }
+  gRegistry.set_binding_probe(registry_row_bound, nullptr);
+  const tpms::LoadResult loaded = tpms::load_assignments(gAssignmentStorage);
+  if (loaded.ok) {
+    gSavedCount = loaded.binding_count;
+    for (uint8_t i = 0; i < gSavedCount; ++i) {
+      gSavedBindings[i] = loaded.bindings[i];
+    }
+    Serial.printf("bindings: restored %u from flash (resolve when heard)\n",
+                  static_cast<unsigned>(gSavedCount));
+  } else {
+    Serial.println("bindings: none stored (defaults)");
+  }
+  if (gStorageOk) {
+    uint8_t buf[tpms::kSightingsRecordMaxBytes];
+    size_t len = 0;
+    if (gSightingsStorage.read(buf, sizeof(buf), &len) &&
+        gSightings.persist_decode(buf, len)) {
+      gSightings.rebase();
+      Serial.printf("sightings: restored %u devices (times rebased)\n",
+                    static_cast<unsigned>(gSightings.device_count()));
+    }
+  }
 
   NimBLEDevice::init("tpms-passive");
   gScan = NimBLEDevice::getScan();
@@ -750,18 +892,17 @@ void loop() {
   // cross-task mutation of slots, controller or serial).
   drainPending();
 
-  // Apply an operator-confirmed slot release (r key / console release):
-  // frees an UNBOUND slot so the next new sensor can take it. The slot's
-  // history is discarded deliberately; there is no undo for a release.
+  // Apply an operator-confirmed row release (r key / console release):
+  // frees an UNBOUND registry row so the next new sensor can take it.
+  // consume returns the registry INDEX resolved at stage time. There is
+  // no undo for a release; a bound row was refused at stage time.
   const uint8_t released = gUi.consume_confirmed_release();
-  if (released != tpms::kNoSlot && released < kMaxSlots &&
-      gSlots[released].assigned && !gUi.wheels().slot_assigned(released)) {
-    gSlots[released].assigned = false;
-    gSlots[released].address = NimBLEAddress();
-    gSlots[released].slot = tpms::SensorSlot(released, gSlotConfig);
+  if (released != tpms::kNoRegistryIndex &&
+      !gUi.wheels().slot_assigned(released) && gRegistry.release(released)) {
+    buildRows();
     char buf[kLineCap];
     std::snprintf(buf, sizeof(buf),
-                  "slot=%u released by operator (unbound; awaiting a new "
+                  "S%u released by operator (unbound; awaiting a new "
                   "sensor)",
                   static_cast<unsigned>(released));
     printLine(buf);
@@ -770,6 +911,18 @@ void loop() {
   if (static_cast<uint32_t>(now_ms - gLastActivityMs) >= kActivityPeriodMs) {
     gLastActivityMs = now_ms;
     reportActivity(now_ms);
+  }
+  // Sightings snapshot: at most every 300 s AND only when dirty, so
+  // traffic can never wear flash. Full unpinned raw logs stay in RAM.
+  static uint32_t last_snapshot_ms = 0;
+  if (gStorageOk && gSightings.dirty() &&
+      static_cast<uint32_t>(now_ms - last_snapshot_ms) >= 300000UL) {
+    uint8_t buf[tpms::kSightingsRecordMaxBytes];
+    const size_t len = gSightings.persist_encode(buf, sizeof(buf));
+    if (len > 0 && gSightingsStorage.write(buf, len)) {
+      gSightings.clear_dirty();
+    }
+    last_snapshot_ms = now_ms;
   }
 
   handleConsole(now_ms);

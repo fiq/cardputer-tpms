@@ -76,6 +76,10 @@ class UiController {
   // the secondary surface cannot drift from the primary one. Positions
   // are list positions (see set_row_map).
   bool console_stage(Wheel wheel, uint8_t position, uint8_t row_count);
+  // Resolve a STORED binding (identity matched at boot) onto the registry
+  // row the sensor just landed on. Staged and confirmed atomically; one
+  // wheel/row pair. Used only by the persistence boot path.
+  bool apply_stored_binding(Wheel wheel, uint8_t registry_index);
   bool console_stage_clear();
   bool console_confirm();
   void console_cancel();
