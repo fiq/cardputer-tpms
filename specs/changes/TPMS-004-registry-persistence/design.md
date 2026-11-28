@@ -245,3 +245,26 @@ artifact before implementation:
    events; verify a later boot rebases ages (SL11 on device).
 5. Verify NVS write count stays proportional to assignment changes and
    5-minute dirty snapshots (SL9 on device).
+
+## 8. Final independent review resolutions (2026-11-28, NeuralWatt Flex)
+
+Verdict FIX-THEN-SHIP. Resolved before handoff:
+
+- **BLOCKER fixed**: `persist_decode` no longer allocates `Device[40]`
+  (~145 KB) on the stack; it validates + CRCs first, then decodes
+  device-by-device directly into the member array (8 KB loopTask safe).
+- **HIGH fixed**: the firmware's 8 KiB sightings buffers are static/file
+  scope, never on the loop stack.
+- **HIGH recorded for the owner gate**: `gSightings` is 145.5 KB of .bss
+  (firmware map) on a no-PSRAM ESP32-S3; re-measure free heap before the
+  first flash and shrink `kSightingsPinnedEvents` / `kSightingsMaxDevices`
+  if starved (the bounds are constants, one-line change). A deterministic
+  host guard (`-Wframe-larger-than` on the core target) fails the build if
+  any core function grows a large automatic object again; the firmware
+  buffers are static/file scope and the decode path parses per device.
+- MEDIUM fixed: binding saves compare wheel-keyed sets (no spurious NVS
+  write while a bound sensor is absent at boot).
+- LOW fixed: eviction/strongest time comparisons are signed-diff
+  (rollover-safe); persist size bound uses `kWheelCount`; dead variable
+  removed. Persist quantisation (pressure 0.01 bar, temperature 1 degC) is
+  documented as a snapshot-only lossiness; the JSONL replay path is exact.

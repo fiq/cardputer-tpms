@@ -127,6 +127,40 @@ TEST_CASE("host_store_corruption_is_defaults",
   return true;
 }
 
+// PS3b: an UNKNOWN version with a correctly recomputed CRC is still
+// rejected. (The byte-flip corruption test cannot catch a missing version
+// guard: its CRC fails first. This test recomputes the CRC so only the
+// version check can reject the record.)
+TEST_CASE("host_store_unknown_version_rejected", store_unknown_version_rejected) {
+  tpms::WheelBinding bindings[1] = {{tpms::Wheel::front_left, make_identity(4)}};
+  uint8_t buf[tpms::kAssignmentRecordMaxBytes];
+  const size_t len = tpms::encode_assignments(bindings, 1, buf, sizeof(buf));
+  CHECK(len == 18);  // header 6 + entry 8 + crc 4
+  buf[4] = 99;       // unsupported version
+  const uint32_t crc = tpms::assignment_crc32(buf + 4, len - 8);
+  buf[len - 4] = static_cast<uint8_t>(crc & 0xFF);
+  buf[len - 3] = static_cast<uint8_t>((crc >> 8) & 0xFF);
+  buf[len - 2] = static_cast<uint8_t>((crc >> 16) & 0xFF);
+  buf[len - 1] = static_cast<uint8_t>((crc >> 24) & 0xFF);
+  class Fixed : public tpms::StorageAdapter {
+   public:
+    Fixed(const uint8_t* d, size_t n) : n_(n) { std::memcpy(d_, d, n); }
+    bool read(uint8_t* out, size_t cap, size_t* len_out) override {
+      if (n_ > cap) return false;
+      std::memcpy(out, d_, n_);
+      *len_out = n_;
+      return true;
+    }
+    bool write(const uint8_t*, size_t) override { return false; }
+    uint8_t d_[64];
+    size_t n_;
+  };
+  Fixed storage(buf, len);
+  const tpms::LoadResult loaded = tpms::load_assignments(storage);
+  CHECK(!loaded.ok);  // defaults, never a forward-compat guess
+  return true;
+}
+
 // PS4: invalid entries dropped deterministically; type is opaque.
 TEST_CASE("host_store_invalid_entries_dropped",
           store_invalid_entries_dropped) {

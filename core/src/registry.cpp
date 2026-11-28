@@ -81,7 +81,9 @@ uint8_t SensorRegistry::observe(const SensorIdentity& identity,
         continue;
       }
       const uint32_t last = rows_[i].slot.activity().last_seen_ms;
-      if (victim == kNoRegistryIndex || last <= victim_last) {
+      // Signed diff keeps ordering sane across the u32 millis rollover.
+      if (victim == kNoRegistryIndex ||
+          static_cast<int32_t>(last - victim_last) <= 0) {
         victim = i;
         victim_last = last;
       }
@@ -184,8 +186,8 @@ uint8_t SensorRegistry::strongest_nearby(uint32_t now_ms,
       continue;
     }
     const uint32_t last = rows_[i].slot.activity().last_seen_ms;
-    const uint32_t age = now_ms >= last ? now_ms - last : 0;
-    if (age > window_ms) {
+    const int32_t age = static_cast<int32_t>(now_ms - last);  // wrap-safe
+    if (age < 0 || static_cast<uint32_t>(age) > window_ms) {
       continue;
     }
     if (rows_[i].rssi_avg > best_rssi) {

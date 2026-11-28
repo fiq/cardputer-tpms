@@ -218,8 +218,13 @@ void maybeSaveBindings() {
   }
   bool changed = count != gSavedCount;
   for (uint8_t i = 0; i < count && !changed; ++i) {
-    changed = current[i].wheel != gSavedBindings[i].wheel ||
-              !tpms::identity_equal(current[i].identity, gSavedBindings[i].identity);
+    bool found = false;
+    for (uint8_t j = 0; j < gSavedCount && !found; ++j) {
+      found = current[i].wheel == gSavedBindings[j].wheel &&
+              tpms::identity_equal(current[i].identity,
+                                   gSavedBindings[j].identity);
+    }
+    changed = !found;  // wheel-keyed set comparison
   }
   if (!changed) {
     return;
@@ -838,7 +843,7 @@ void setup() {
     Serial.println("bindings: none stored (defaults)");
   }
   if (gStorageOk) {
-    uint8_t buf[tpms::kSightingsRecordMaxBytes];
+    static uint8_t buf[tpms::kSightingsRecordMaxBytes];  // never the loop stack
     size_t len = 0;
     if (gSightingsStorage.read(buf, sizeof(buf), &len) &&
         gSightings.persist_decode(buf, len)) {
@@ -915,10 +920,11 @@ void loop() {
   // Sightings snapshot: at most every 300 s AND only when dirty, so
   // traffic can never wear flash. Full unpinned raw logs stay in RAM.
   static uint32_t last_snapshot_ms = 0;
+  static uint8_t snapshot_buf[tpms::kSightingsRecordMaxBytes];  // file scope
   if (gStorageOk && gSightings.dirty() &&
       static_cast<uint32_t>(now_ms - last_snapshot_ms) >= 300000UL) {
-    uint8_t buf[tpms::kSightingsRecordMaxBytes];
-    const size_t len = gSightings.persist_encode(buf, sizeof(buf));
+    uint8_t* buf = snapshot_buf;
+    const size_t len = gSightings.persist_encode(buf, sizeof(snapshot_buf));
     if (len > 0 && gSightingsStorage.write(buf, len)) {
       gSightings.clear_dirty();
     }

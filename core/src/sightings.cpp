@@ -255,7 +255,7 @@ void Sightings::rebase() {
 
 size_t Sightings::persist_size_bound() const {
   size_t total = kPersistHeader + kPersistCrc;
-  uint8_t pinned_left = 4;
+  uint8_t pinned_left = kWheelCount;
   for (uint8_t i = 0; i < device_count_; ++i) {
     total += kPersistSummary;
     if (devices_[i].summary.pinned && pinned_left > 0) {
@@ -373,7 +373,6 @@ bool Sightings::persist_decode(const uint8_t* data, size_t len) {
   // Validate the CRC over the payload before trusting anything.
   // Walk the structure once to find the trailer offset.
   size_t pos = kPersistHeader;
-  size_t event_bytes_total = 0;
   for (size_t i = 0; i < count; ++i) {
     if (pos + kPersistSummary > len) {
       return false;
@@ -392,7 +391,6 @@ bool Sightings::persist_decode(const uint8_t* data, size_t len) {
         }
         pos += kPersistEventFixed + raw_len;
       }
-      event_bytes_total += events;
     }
   }
   if (pos + kPersistCrc != len) {
@@ -407,11 +405,16 @@ bool Sightings::persist_decode(const uint8_t* data, size_t len) {
     return false;
   }
 
-  Device loaded[kSightingsMaxDevices];
-  uint8_t loaded_count = 0;
+  // Validation + CRC above proved the structure, so decode device by
+  // device DIRECTLY into the member array: no large stack frame (the old
+  // Device[40] local was ~145 KB and overflowed the 8 KB loop stack).
+  for (uint8_t i = 0; i < kSightingsMaxDevices; ++i) {
+    devices_[i] = Device{};
+  }
+  device_count_ = 0;
   pos = kPersistHeader;
   for (size_t i = 0; i < count; ++i) {
-    Device& device = loaded[loaded_count];
+    Device& device = devices_[device_count_];
     DeviceSummary& s = device.summary;
     s = DeviceSummary{};
     s.occupied = true;
@@ -462,21 +465,19 @@ bool Sightings::persist_decode(const uint8_t* data, size_t len) {
       ev.temperature_c = ev.has_temperature ? static_cast<float>(temperature) : 0.0F;
       ev.raw_len = data[pos++];
       if (ev.raw_len > kMaxFrameLen) {
+        // Defensive: validation already proved the structure, but never
+        // leave a partially-mutated log if it somehow diverges.
+        for (uint8_t r = 0; r < kSightingsMaxDevices; ++r) {
+          devices_[r] = Device{};
+        }
+        device_count_ = 0;
         return false;
       }
       std::memcpy(ev.raw, data + pos, ev.raw_len);
       pos += ev.raw_len;
     }
-    ++loaded_count;
+    ++device_count_;
   }
-  // Commit.
-  for (uint8_t i = 0; i < kSightingsMaxDevices; ++i) {
-    devices_[i] = Device{};
-  }
-  for (uint8_t i = 0; i < loaded_count; ++i) {
-    devices_[i] = loaded[i];
-  }
-  device_count_ = loaded_count;
   dirty_ = false;
   return true;
 }

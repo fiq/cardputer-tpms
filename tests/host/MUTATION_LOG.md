@@ -140,7 +140,7 @@ modified. Full run: `python3 tools/mutate.py`.
 | M13 | registry: reject the all-zero identity | host_registry_unset_identity_refused | KILLED |
 | M14 | identity: address type dropped from equality | host_registry_address_type_distinguishes | KILLED |
 | M15 | store: CRC check removed | host_store_corruption_is_defaults | KILLED |
-| M16 | store: version check removed | host_store_corruption_is_defaults | SURVIVED (equivalent: the CRC covers the version byte, so a version edit is still rejected) |
+| M16 | store: version check removed | host_store_unknown_version_rejected | KILLED (regression recomputes the CRC, so only the version guard can reject the record) |
 | M17 | store: wheel-range validation removed | host_store_invalid_entries_dropped | KILLED |
 | M18 | sightings: event source hardcoded to advertisement | host_sightings_event_source_retained | KILLED |
 | M19 | sightings: normal ring cap ignored | host_sightings_ring_keeps_first_drops_interior | KILLED |
@@ -152,4 +152,6 @@ modified. Full run: `python3 tools/mutate.py`.
 | M25 | controller: release stores the position, not the index | host/ui_release_stays_on_its_registry_row | KILLED |
 | M26 | display: strongest marker off by one | host/display_discover_strongest_marker | KILLED |
 
-Result: 15/16 killed; the single survivor is an equivalent mutant (M16).
+Result: 16/16 killed. M16 initially survived because the corruption test
+mutated the version byte without recomputing the CRC (masking the missing
+guard); the dedicated regression now recomputes the CRC and kills it.

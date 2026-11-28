@@ -23,6 +23,12 @@ add_library(tpms_core STATIC
   core/src/ui_controller.cpp
 )
 target_include_directories(tpms_core PUBLIC core/include)
+# Deterministic stack guard: a core function with a large automatic object
+# fails the build (the TPMS-004 review found a ~145 KB stack frame that
+# only appeared on the device's small loop-task stack).
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(tpms_core PRIVATE -Wframe-larger-than=4096)
+endif()
 
 enable_testing()
 

@@ -72,8 +72,8 @@ completed:
     rows (dashboard pseudonyms only, no MACs); release applies the consumed
     registry index.
   - BUILD/TEST: host suite 106 cases green; automated mutation driver
-    tools/mutate.py — 15/16 mutants killed (M16 is an equivalent mutant: CRC
-    covers the version byte); default, cardputer-ui and cardputer-diag
+    tools/mutate.py — 16/16 mutants killed (M16 initially survived; a
+    dedicated unknown-version-with-valid-CRC regression now kills it); default, cardputer-ui and cardputer-diag
     PlatformIO environments all SUCCESS with PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core;
     passive-only static check PASS; lint OK.
   - T9: TPMS-003 delivered tests reconciled — W10-W13 displacement tests
@@ -173,7 +173,7 @@ files_changed:
 tests_run:
   - 2026-11-28 host suite 106 cases green (RG1-8, RC1-4, PS1-6, SL1-11,
     DG1-3, UI1-8, A1-A8 composites, source-retention regression)
-  - automated mutation suite 15/16 killed (M16 equivalent); full log in
+  - automated mutation suite 16/16 killed (M16 regression recomputes the CRC; M12 tied-eviction mutant re-pointed at the rollover-safe form); full log in
     tests/host/MUTATION_LOG.md
   - PlatformIO (PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core): cardputer
     SUCCESS, cardputer-ui SUCCESS, cardputer-diag SUCCESS
