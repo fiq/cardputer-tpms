@@ -83,6 +83,16 @@ TPMS-003 left three acknowledged gaps, all now owner-authorized to close:
   any framing. Explicit owner approval remains mandatory before any
   live diagnostic session.
 
+## Validation evidence
+
+Software verification passed independently on the final tree
+(`project lint`/`test`/`check`/`ready`, `tools/mutate.py` 16/16 killed,
+all three PlatformIO environments SUCCESS): see
+[`docs/validation/2026-11-28-tpms-004-independent.md`](../../../docs/validation/2026-11-28-tpms-004-independent.md).
+Delivered SOFTWARE ONLY: nothing flashed, no live scan/GATT/hardware;
+physical validation is pending and owner-gated (checklist in
+`design.md` section 7).
+
 ## Non-goals
 
 GATT connect/write of any request (including the PT read), wake
