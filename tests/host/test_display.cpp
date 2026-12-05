@@ -342,9 +342,9 @@ TEST_CASE("host/display_diag_is_honest", display_diag) {
 }
 
 TEST_CASE("host/display_discover_window_shows_more_count", display_more_count) {
-  // UI1: with more rows than fit, DISCOVER draws exactly the five
+  // UI1: with more rows than fit, DISCOVER draws exactly the three
   // visible rows plus an N MORE count for the rest — never a clipped
-  // sixth row.
+  // fourth row.
   tpms::SensorSlot s[7] = {sleep_only_slot(0, 1000), sleep_only_slot(1, 1100),
                            sleep_only_slot(2, 1200), sleep_only_slot(3, 1300),
                            sleep_only_slot(4, 1400), sleep_only_slot(5, 1500),
@@ -355,16 +355,18 @@ TEST_CASE("host/display_discover_window_shows_more_count", display_more_count) {
   tpms::DrawList list;
   tpms::compose_discover(rows, row_idx(7), 7, no_bindings, 0, tpms::kNoCursor,
                          2000, &list);
-  for (uint8_t i = 0; i < 5; ++i) {
+  for (uint8_t i = 0; i < 3; ++i) {
     char pseudo[8];
     std::snprintf(pseudo, sizeof(pseudo), "S%u", static_cast<unsigned>(i));
     CHECK(find_text(list, pseudo) != nullptr);
   }
-  CHECK(find_text(list, "S5") == nullptr);  // below the fold: not drawn
+  CHECK(find_text(list, "S3") == nullptr);  // below the fold: not drawn
+  CHECK(find_text(list, "S4") == nullptr);
+  CHECK(find_text(list, "S5") == nullptr);
   CHECK(find_text(list, "S6") == nullptr);
   const tpms::DrawOp* more = find_text(list, " MORE");
   CHECK(more != nullptr);
-  CHECK(std::strcmp(more->text, "2 MORE") == 0);  // 7 rows - 5 visible
+  CHECK(std::strcmp(more->text, "4 MORE") == 0);  // 7 rows - 3 visible
   return true;
 }
 
@@ -410,6 +412,51 @@ TEST_CASE("host/display_discover_wheel_word_only_when_bound",
   return true;
 }
 
+TEST_CASE("host/display_discover_primary_row_is_large", discover_row_size) {
+  // UI9: DISCOVER renders the primary row line — name, state word and
+  // the bound wheel word — at kDiscoverRowSize (2x) for legibility,
+  // with at most kDiscoverVisibleRows rows on screen; the signal hint
+  // and the ages stay size-1 meta. Regression guard for the
+  // illegible-screen report (2026-12-05).
+  tpms::SensorSlot s0 = sleep_only_slot(0, 1000);
+  tpms::SensorSlot s1 = sleep_only_slot(1, 1400);
+  const tpms::SensorSlot* slots[2] = {&s0, &s1};
+  tpms::WheelAssignment wheels;
+  CHECK(wheels.stage(tpms::Wheel::front_left, 1));  // registry index 1
+  CHECK(wheels.confirm());
+
+  tpms::DrawList list;
+  tpms::compose_discover(slots, row_idx(2), 2, wheels, 0, tpms::kNoCursor,
+                         2400, &list);
+  const tpms::DrawOp* name = find_text(list, "S0");
+  CHECK(name != nullptr);
+  // Literals pinned on purpose: this test IS the legibility contract.
+  // A size-1 regression must fail here even if the constant changes with
+  // it (tautology guard, mutation-verified 2026-12-05).
+  CHECK(name->text_size == 2);
+  const tpms::DrawOp* state = find_text(list, "MISSING");
+  CHECK(state != nullptr);
+  CHECK(state->text_size == 2);
+  const tpms::DrawOp* wheel_word = find_text(list, "FL");
+  CHECK(wheel_word != nullptr);
+  CHECK(wheel_word->text_size == 2);
+  const tpms::DrawOp* ages = find_text(list, "pkt");
+  CHECK(ages != nullptr);
+  CHECK(ages->text_size == 1);
+  const tpms::DrawOp* sig = find_text(list, "dBm");
+  CHECK(sig != nullptr);
+  CHECK(sig->text_size == 1);
+
+  // Rows are spaced by the stride and stay inside the listing area
+  // (above the footer line at y=124).
+  CHECK(name->y == tpms::kDiscoverFirstRowY);
+  const tpms::DrawOp* name1 = find_text(list, "S1");
+  CHECK(name1 != nullptr);
+  CHECK(name1->y == tpms::kDiscoverFirstRowY + tpms::kDiscoverRowStride);
+  CHECK(tpms::kDiscoverFirstRowY + tpms::kDiscoverRowStride + 16 < 124);
+  return true;
+}
+
 TEST_CASE("host/display_discover_strongest_marker", discover_strongest) {
   // UI6: the strongest nearby row carries a presentation-only "*"
   // marker on its own line; with no strongest row the marker is absent.
@@ -422,7 +469,9 @@ TEST_CASE("host/display_discover_strongest_marker", discover_strongest) {
   tpms::compose_discover(slots, row_idx(2), 2, no_bindings, 0, 1, 2400, &list);
   const tpms::DrawOp* marker = find_text(list, "*");
   CHECK(marker != nullptr);
-  CHECK(marker->y == 16 + 19);  // row 1's line: strongest, not selected
+  // Row 1's primary line (16px-tall size-2 rows, 32px stride), strongest
+  // rather than selected.
+  CHECK(marker->y == tpms::kDiscoverFirstRowY + tpms::kDiscoverRowStride);
 
   tpms::compose_discover(slots, row_idx(2), 2, no_bindings, 0,
                          tpms::kNoCursor, 2400, &list);

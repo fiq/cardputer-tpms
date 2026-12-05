@@ -23,11 +23,13 @@ DISCOVER ──enter──▶ ASSIGN ──enter,enter──▶ COMPARE ◀─�
 
 ### DISCOVER — stable browsable list over the bounded registry
 
-Up to five visible rows in stable first-sighting order (never
+Up to three visible rows in stable first-sighting order (never
 signal-sorted), with an N MORE count when the registry holds more and
-cursor scrolling across the whole list. Each row: pseudonym (S0..S31,
-a stable registry index), state word (FRESH/STALE/MISSING), signal bars
-+ dBm, and the two ages; the strongest nearby sensor carries a `*`
+cursor scrolling across the whole list. Each row is two lines: a 2x
+primary line — pseudonym (S0..S31, a stable registry index), state word
+(FRESH/STALE/MISSING) and, when bound, the wheel word — plus a size-1
+meta line with signal bars + dBm and the two ages; the strongest nearby
+sensor carries a `*`
 marker (signal is presentation, never identity). A wheel word appears
 ONLY on a row the operator explicitly bound (an operator-made fact);
 an unbound row never shows one. Enter on an unbound row opens ASSIGN;

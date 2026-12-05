@@ -43,6 +43,10 @@ constexpr uint8_t kGridTitleSize = 1;    // headers, state words, meta
 constexpr uint8_t kGridValueSize = 2;    // primary value in a grid cell
 constexpr uint8_t kDetailValueSize = 3;  // single-wheel large reading
 constexpr uint8_t kDetailSecondSize = 2; // pressure / temperature on wheel
+// DISCOVER rows render their primary line (name, state word, wheel word)
+// at 2x for legibility on the 240x135 panel; the signal hint and ages
+// stay size-1 meta on the row's second line (illegibility fix, 2026-12-05).
+constexpr uint8_t kDiscoverRowSize = 2;
 
 // No cursor highlight (serial-only use); otherwise the quadrant ordinal.
 constexpr uint8_t kNoCursor = 0xFF;
@@ -71,15 +75,19 @@ struct DrawList {
 // in index order (the listing), `row_indices[p]` the registry index of
 // row p (bindings address indices), `row_count` their number.
 //
-// DISCOVER: the stable candidate list — five visible rows in first-
+// DISCOVER: the stable candidate list — three visible rows in first-
 // sighting index order (NEVER signal-sorted), an N MORE count when more
 // rows exist, cursor scrolling across the whole list, a strongest marker
 // on the strongest nearby row (smoothed RSSI, display only), and the
 // wheel word ONLY on rows the operator explicitly bound (RC1; narrows
 // TPMS-003 D1 because the registry now lists bound rows too — an
 // operator-made fact, never an inference). `selected` is a list
-// position; `strongest` a list position or kNoCursor.
-constexpr uint8_t kDiscoverVisibleRows = 5;
+// position; `strongest` a list position or kNoCursor. Each row is two
+// lines: a kDiscoverRowSize primary line (name, marker, state word,
+// wheel word) and a size-1 meta line (signal hint, ages) 18px below it.
+constexpr uint8_t kDiscoverVisibleRows = 3;
+constexpr int16_t kDiscoverFirstRowY = 16;  // primary line of row 0
+constexpr int16_t kDiscoverRowStride = 32;   // px between row origins
 void compose_discover(const SensorSlot* const* rows,
                       const uint8_t* row_indices, uint8_t row_count,
                       const WheelAssignment& wheels, uint8_t selected,

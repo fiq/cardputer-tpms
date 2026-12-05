@@ -1,11 +1,13 @@
 session:
-  updated: 2026-11-28T07:45:20Z
-  status: merged_main_software_verified_physical_acceptance_pending
-  branch: main
+  updated: 2026-12-05T00:00:00Z
+  status: display_legibility_fix_on_task_branch_awaiting_supervisor_flash
+  branch: fix/legible-display
   working_tree: >-
-    consolidated on main; implementation and deploy additions pushed;
-    merged local feature branches removed; one worktree; recovery refs
-    retained. No hardware operations performed.
+    urgent user report (illegible Cardputer screen) fixed on task branch
+    fix/legible-display: DISCOVER primary row (name, state word, wheel
+    word) now 2x with 3 visible rows and 32px stride; host suite, lint
+    and the cardputer-ui PlatformIO build verified. No hardware
+    operations performed; supervisor handles flash.
 
 goal:
   current: >-
@@ -143,7 +145,9 @@ completed:
     strongest marker, 5-row window/N MORE/scroll/bounds.
 
 in_progress:
-  - none (all review findings fixed and re-verified)
+  - display legibility fix (task branch fix/legible-display): code, tests
+    and builds verified; awaiting supervisor flash + on-device
+    confirmation of the 2x DISCOVER rows
 
 next:
   - owner flash via the new flash target (STATIONARY ONLY, first flash):
@@ -188,11 +192,13 @@ decisions:
       protocol AND explicit owner approval
   - id: discover_stable_list_big_view
     summary: >-
-      five visible rows in stable first-sighting order (never signal-sorted),
-      N MORE, cursor scrolling, '*' strongest-nearby marker, wheel word only
-      on operator-bound rows; enter on an unbound row opens ASSIGN, on a
-      bound row the BIG focused view; two-enter confirm, undo, release and
-      all honesty rules retained
+      THREE visible rows (2026-12-05 legibility fix) in stable first-sighting
+      order (never signal-sorted), N MORE, cursor scrolling, '*' strongest
+      marker, wheel word only on operator-bound rows; each row is a 2x
+      primary line (name, state word, wheel word, kDiscoverRowSize) plus a
+      size-1 meta line (signal bars + dBm, ages) 18px below, 32px stride;
+      enter on an unbound row opens ASSIGN, on a bound row the BIG focused
+      view; two-enter confirm, undo, release and all honesty rules retained
 
 risks:
   - firmware persistence, sightings snapshots, NVS/LittleFS behaviour and the
@@ -211,6 +217,11 @@ risks:
     and labelled; live diagnostics remain unavailable by design
 
 files_changed:
+  - 2026-12-05 legibility fix: core/include/tpms/display.h (kDiscoverRowSize
+    2, kDiscoverVisibleRows 3, kDiscoverFirstRowY/kDiscoverRowStride),
+    core/src/display.cpp (compose_discover two-line 2x row layout),
+    tests/host/test_display.cpp (UI1/UI6 updated, new UI9, marker at 2x),
+    docs/product/ui-information-architecture.md, HANDOFF.toon
   - core/include/tpms/{registry.h,assignment_store.h,sightings.h,wheels.h,
     ui_controller.h,display.h,diag_session.h,state.h}
   - core/src/{registry.cpp,assignment_store.cpp,sightings.cpp,wheels.cpp,
@@ -235,6 +246,17 @@ files_changed:
   - PROJECT_PROFILE.toon, HANDOFF.toon
 
 tests_run:
+  - 2026-12-05 legibility fix (branch fix/legible-display): project test OK
+    (host suite 108 cases green, incl. new UI9 discover_row_size);
+    project lint OK (warning gate, passive-only, git diff --check)
+  - 2026-12-05 red proof for the fix: kDiscoverRowSize 2->1 and
+    kDiscoverVisibleRows 3->5 mutations both turn tests red (UI9, UI1,
+    bounds); constants restored, 108 cases green again. The first UI9
+    draft compared against the constant itself (tautology — mutation
+    survived); fixed by pinning literal sizes 2/1 in UI9.
+  - 2026-12-05 firmware build from the nix environment
+    (PLATFORMIO_CORE_DIR=/tmp/opencode/pio-core): pio run -e
+    cardputer-ui SUCCESS (RAM 64.5%, Flash 26.1%)
   - 2026-11-28 host suite 106 cases green (RG1-8, RC1-4, PS1-6, SL1-11,
     DG1-3, UI1-8, A1-A8 composites, source-retention regression)
   - automated mutation suite 16/16 killed (M16 regression recomputes the CRC; M12 tied-eviction mutant re-pointed at the rollover-safe form); full log in

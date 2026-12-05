@@ -189,12 +189,14 @@ void compose_discover(const SensorSlot* const* rows,
   }
 
   // Scrolling window: the selected row stays visible (stable list, never
-  // signal-sorted; the strongest row carries a marker instead).
+  // signal-sorted; the strongest row carries a marker instead). An
+  // out-of-range selection (kNoCursor) shows the top of the list.
+  const uint8_t sel = selected < row_count ? selected : 0;
   const uint8_t start =
       row_count <= kDiscoverVisibleRows
           ? 0
-          : (selected >= kDiscoverVisibleRows
-                 ? static_cast<uint8_t>(selected - kDiscoverVisibleRows + 1)
+          : (sel >= kDiscoverVisibleRows
+                 ? static_cast<uint8_t>(sel - kDiscoverVisibleRows + 1)
                  : 0);
   const uint8_t visible =
       static_cast<uint8_t>(row_count - start < kDiscoverVisibleRows
@@ -203,51 +205,62 @@ void compose_discover(const SensorSlot* const* rows,
   for (uint8_t p = 0; p < visible; ++p) {
     const uint8_t list_pos = static_cast<uint8_t>(start + p);
     const uint8_t registry_index = row_indices[list_pos];
-    const int16_t y = static_cast<int16_t>(16 + p * 19);
+    const int16_t y =
+        static_cast<int16_t>(kDiscoverFirstRowY + p * kDiscoverRowStride);
     const bool is_sel = list_pos == selected;
     if (is_sel) {
-      add_rect(out, 0, static_cast<int16_t>(y - 2), kScreenWidth, 18,
-               kColorBannerBg);
+      add_rect(out, 0, static_cast<int16_t>(y - 2), kScreenWidth,
+               static_cast<int16_t>(kDiscoverRowStride - 4), kColorBannerBg);
     }
     const uint16_t name_color = is_sel ? kColorBannerText : kColorLabel;
     const uint16_t meta_color = is_sel ? kColorBannerText : kColorMuted;
 
+    // Primary line (kDiscoverRowSize, 16px tall): name, marker, signal
+    // hint, state word and the operator-bound wheel word. The signal
+    // stays a size-1 hint (bars + dBm word) vertically centered in the
+    // row; ages sit on the size-1 meta line 18px below.
     char name[10];
     slot_pseudo(registry_index, name, sizeof(name));
-    add_text(out, 5, y, kGridTitleSize, name_color, name);
+    add_text(out, 5, y, kDiscoverRowSize, name_color, name);
 
     // Strongest nearby marker: presentation only, order never changes.
     if (list_pos == strongest) {
-      add_text(out, 27, y, kGridTitleSize, is_sel ? kColorBannerText : kColorFresh, "*");
+      add_text(out, 46, y, kDiscoverRowSize,
+               is_sel ? kColorBannerText : kColorFresh, "*");
     }
 
     const SensorSlot::Status st = rows[list_pos]->status(now_ms);
-    add_signal_bars(out, 34, y, st.last.frame.rssi_dbm);
+    // Bars and dBm are centred in the 16px line (y+4..y+12).
+    add_signal_bars(out, 62, static_cast<int16_t>(y + 4),
+                    st.last.frame.rssi_dbm);
     char sig[12];
     if (st.last.frame.rssi_dbm != 0) {
       std::snprintf(sig, sizeof(sig), "%ddBm", static_cast<int>(st.last.frame.rssi_dbm));
     } else {
       std::snprintf(sig, sizeof(sig), "sig ?");
     }
-    add_text(out, 50, y, kGridTitleSize, meta_color, sig);
+    add_text(out, 78, static_cast<int16_t>(y + 4), kGridTitleSize, meta_color,
+             sig);
 
     const Wheel wheel = wheels.wheel_of(registry_index);
     if (wheel != Wheel::unassigned) {
       // Operator-made fact, never an inference (RC1): bound rows carry
       // their wheel word; unbound rows never do.
-      const int16_t wx = static_cast<int16_t>(kScreenWidth - 3 - 6 * 2);
-      add_text(out, wx, y, kGridTitleSize,
+      const int16_t wx =
+          static_cast<int16_t>(kScreenWidth - 3 - 6 * kDiscoverRowSize * 2);
+      add_text(out, wx, y, kDiscoverRowSize,
                is_sel ? kColorBannerText : kColorLabel, wheel_name(wheel));
     }
 
     const char* word = freshness_word(st.freshness);
     const uint16_t word_color =
         is_sel ? kColorBannerText : freshness_color(st.freshness);
-    const int16_t word_w = static_cast<int16_t>(6 * std::strlen(word));
-    const int16_t word_x =
-        static_cast<int16_t>(kScreenWidth - 3 - word_w -
-                             (wheel != Wheel::unassigned ? 16 : 0));
-    add_text(out, word_x, y, kGridTitleSize, word_color, word);
+    const int16_t word_w =
+        static_cast<int16_t>(6 * kDiscoverRowSize * std::strlen(word));
+    const int16_t word_x = static_cast<int16_t>(
+        kScreenWidth - 3 - word_w -
+        (wheel != Wheel::unassigned ? 6 * kDiscoverRowSize * 2 + 8 : 0));
+    add_text(out, word_x, y, kDiscoverRowSize, word_color, word);
 
     char meas[8];
     char pkt[8];
@@ -260,15 +273,17 @@ void compose_discover(const SensorSlot* const* rows,
     } else {
       std::snprintf(ages, sizeof(ages), "no meas pkt %s", pkt);
     }
-    add_text(out, 50, static_cast<int16_t>(y + 10), kGridTitleSize, meta_color,
+    add_text(out, 78, static_cast<int16_t>(y + 18), kGridTitleSize, meta_color,
              ages);
   }
   if (row_count > static_cast<uint8_t>(start + visible)) {
     char more[16];
     std::snprintf(more, sizeof(more), "%u MORE",
                   static_cast<unsigned>(row_count - start - visible));
-    add_text(out, 5, static_cast<int16_t>(16 + visible * 19), kGridTitleSize,
-             kColorMissing, more);
+    add_text(out, 5,
+             static_cast<int16_t>(kDiscoverFirstRowY +
+                                  visible * kDiscoverRowStride),
+             kGridTitleSize, kColorMissing, more);
   }
 
   add_footer(out, "up/dn=browse enter=sel r=free");
